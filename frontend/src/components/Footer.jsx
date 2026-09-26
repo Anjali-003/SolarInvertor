@@ -216,7 +216,7 @@ import { useNavigate } from "react-router-dom";
 
 import P from "../theme/colors";
 
-export default function Footer() {
+export default function Footer({ paths = {} }) {
   const navigate = useNavigate();
 
   // =====================================================
@@ -230,9 +230,8 @@ export default function Footer() {
 
     {
       name: "Plant",
-      path: "/",
       label: "Plant",
-      path: "/home",
+      path: paths.plant ?? "/home",
 
       icon: (
         <svg
@@ -290,7 +289,7 @@ export default function Footer() {
 
     {
       name: "Parameters",
-      path: "/fault",
+      path: paths.parameters ?? "/fault",
 
       icon: (
         <svg
@@ -350,7 +349,7 @@ export default function Footer() {
 
     {
       name: "Reports",
-      path: "/device-details",
+      path: paths.reports ?? "/device-details",
 
       icon: (
         <svg

@@ -868,18 +868,18 @@ export default function DeviceDetails() {
 
   const formattedDate = lastUpdated
     ? lastUpdated.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
     : "--";
 
   const formattedTime = lastUpdated
     ? lastUpdated.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      })
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
     : "--";
 
   // =====================================================

@@ -1,6 +1,5 @@
 const pool = require("../config/database");
 
-
 /**
  * Aggregate LKWH readings into hourly energy.
  *
@@ -19,63 +18,40 @@ const pool = require("../config/database");
  *
  * 0.500 kWh
  */
-async function aggregateHourlyLKWH(
-    imei,
-    currentRecordedAt
-) {
+async function aggregateHourlyLKWH(imei, currentRecordedAt) {
+  try {
+    if (!imei || !currentRecordedAt) {
+      return;
+    }
 
-    try {
+    // =====================================================
+    // CURRENT TIME
+    // =====================================================
 
-        if (!imei || !currentRecordedAt) {
-            return;
-        }
+    const currentTime = new Date(currentRecordedAt);
 
+    if (Number.isNaN(currentTime.getTime())) {
+      console.error("Invalid recorded time:", currentRecordedAt);
 
-        // =====================================================
-        // CURRENT TIME
-        // =====================================================
+      return;
+    }
 
-        const currentTime =
-            new Date(currentRecordedAt);
+    // =====================================================
+    // CURRENT HOUR
+    // =====================================================
 
-        if (Number.isNaN(currentTime.getTime())) {
+    const hourStart = new Date(currentTime);
 
-            console.error(
-                "Invalid recorded time:",
-                currentRecordedAt
-            );
+    hourStart.setMinutes(0, 0, 0);
 
-            return;
-        }
+    const hourStartSQL = formatMySQLDateTime(hourStart);
 
+    // =====================================================
+    // GET CURRENT READING
+    // =====================================================
 
-        // =====================================================
-        // CURRENT HOUR
-        // =====================================================
-
-        const hourStart =
-            new Date(currentTime);
-
-        hourStart.setMinutes(
-            0,
-            0,
-            0
-        );
-
-
-        const hourStartSQL =
-            formatMySQLDateTime(
-                hourStart
-            );
-
-
-        // =====================================================
-        // GET CURRENT READING
-        // =====================================================
-
-        const [currentRows] =
-            await pool.execute(
-                `
+    const [currentRows] = await pool.execute(
+      `
                 SELECT
                     lkwh,
                     recorded_at
@@ -85,36 +61,25 @@ async function aggregateHourlyLKWH(
                 ORDER BY id DESC
                 LIMIT 1
                 `,
-                [
-                    imei,
-                    currentRecordedAt
-                ]
-            );
+      [imei, currentRecordedAt],
+    );
 
+    if (currentRows.length === 0) {
+      return;
+    }
 
-        if (currentRows.length === 0) {
-            return;
-        }
+    const currentLKWH = Number(currentRows[0].lkwh);
 
+    if (!Number.isFinite(currentLKWH)) {
+      return;
+    }
 
-        const currentLKWH =
-            Number(
-                currentRows[0].lkwh
-            );
+    // =====================================================
+    // GET PREVIOUS READING
+    // =====================================================
 
-
-        if (!Number.isFinite(currentLKWH)) {
-            return;
-        }
-
-
-        // =====================================================
-        // GET PREVIOUS READING
-        // =====================================================
-
-        const [previousRows] =
-            await pool.execute(
-                `
+    const [previousRows] = await pool.execute(
+      `
                 SELECT
                     lkwh,
                     recorded_at
@@ -126,77 +91,53 @@ async function aggregateHourlyLKWH(
                     id DESC
                 LIMIT 1
                 `,
-                [
-                    imei,
-                    currentRecordedAt
-                ]
-            );
+      [imei, currentRecordedAt],
+    );
 
+    // First ever reading
+    if (previousRows.length === 0) {
+      console.log(`First LKWH reading for ${imei}: ${currentLKWH}`);
 
-        // First ever reading
-        if (previousRows.length === 0) {
+      return;
+    }
 
-            console.log(
-                `First LKWH reading for ${imei}: ${currentLKWH}`
-            );
+    const previousLKWH = Number(previousRows[0].lkwh);
 
-            return;
-        }
+    if (!Number.isFinite(previousLKWH)) {
+      return;
+    }
 
+    // =====================================================
+    // CALCULATE DELTA
+    // =====================================================
 
-        const previousLKWH =
-            Number(
-                previousRows[0].lkwh
-            );
+    let delta = currentLKWH - previousLKWH;
 
+    // =====================================================
+    // HANDLE LKWH RESET
+    // =====================================================
 
-        if (!Number.isFinite(previousLKWH)) {
-            return;
-        }
+    if (delta < 0) {
+      console.log(`LKWH reset detected for ${imei}`, {
+        previousLKWH,
+        currentLKWH,
+        recordedAt: currentRecordedAt,
+      });
 
+      delta = 0;
+    }
 
-        // =====================================================
-        // CALCULATE DELTA
-        // =====================================================
+    // No energy generated
+    if (delta <= 0) {
+      return;
+    }
 
-        let delta =
-            currentLKWH -
-            previousLKWH;
+    // =====================================================
+    // CHECK CURRENT HOUR
+    // =====================================================
 
-
-        // =====================================================
-        // HANDLE LKWH RESET
-        // =====================================================
-
-        if (delta < 0) {
-
-            console.log(
-                `LKWH reset detected for ${imei}`,
-                {
-                    previousLKWH,
-                    currentLKWH,
-                    recordedAt:
-                        currentRecordedAt
-                }
-            );
-
-            delta = 0;
-        }
-
-
-        // No energy generated
-        if (delta <= 0) {
-            return;
-        }
-
-
-        // =====================================================
-        // CHECK CURRENT HOUR
-        // =====================================================
-
-        const [hourRows] =
-            await pool.execute(
-                `
+    const [hourRows] = await pool.execute(
+      `
                 SELECT
                     id,
                     start_lkwh,
@@ -207,21 +148,16 @@ async function aggregateHourlyLKWH(
                   AND hour_end = ?
                 LIMIT 1
                 `,
-                [
-                    imei,
-                    hourStartSQL
-                ]
-            );
+      [imei, hourStartSQL],
+    );
 
+    // =====================================================
+    // CREATE FIRST RECORD
+    // =====================================================
 
-        // =====================================================
-        // CREATE FIRST RECORD
-        // =====================================================
-
-        if (hourRows.length === 0) {
-
-            await pool.execute(
-                `
+    if (hourRows.length === 0) {
+      await pool.execute(
+        `
                 INSERT INTO hourly_energy
                 (
                     imei,
@@ -232,107 +168,65 @@ async function aggregateHourlyLKWH(
                 )
                 VALUES (?, ?, ?, ?, ?)
                 `,
-                [
-                    imei,
-                    hourStartSQL,
-                    previousLKWH,
-                    currentLKWH,
-                    delta
-                ]
-            );
+        [imei, hourStartSQL, previousLKWH, currentLKWH, delta],
+      );
 
+      console.log(
+        `Hourly energy created: ${imei} | ${hourStartSQL} | ${delta} kWh`,
+      );
 
-            console.log(
-                `Hourly energy created: ${imei} | ${hourStartSQL} | ${delta} kWh`
-            );
+      return;
+    }
 
-            return;
-        }
+    // =====================================================
+    // UPDATE EXISTING HOUR
+    // =====================================================
 
+    const hour = hourRows[0];
 
-        // =====================================================
-        // UPDATE EXISTING HOUR
-        // =====================================================
+    const newEnergy = Number(hour.energy_kwh) + delta;
 
-        const hour =
-            hourRows[0];
-
-
-        const newEnergy =
-            Number(hour.energy_kwh) +
-            delta;
-
-
-        await pool.execute(
-            `
+    await pool.execute(
+      `
             UPDATE hourly_energy
             SET
                 end_lkwh = ?,
                 energy_kwh = ?
             WHERE id = ?
             `,
-            [
-                currentLKWH,
-                newEnergy,
-                hour.id
-            ]
-        );
+      [currentLKWH, newEnergy, hour.id],
+    );
 
+    console.log(
+      `Hourly energy updated: ${imei} | ${hourStartSQL} | ${newEnergy} kWh`,
+    );
+  } catch (err) {
+    console.error("HOURLY ENERGY AGGREGATION ERROR:", err);
 
-        console.log(
-            `Hourly energy updated: ${imei} | ${hourStartSQL} | ${newEnergy} kWh`
-        );
-
-    } catch (err) {
-
-        console.error(
-            "HOURLY ENERGY AGGREGATION ERROR:",
-            err
-        );
-
-        throw err;
-    }
+    throw err;
+  }
 }
-
 
 /**
  * Convert JavaScript Date
  * into MySQL DATETIME.
  */
 function formatMySQLDateTime(date) {
+  const year = date.getFullYear();
 
-    const year =
-        date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
 
-    const month =
-        String(
-            date.getMonth() + 1
-        ).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
-    const day =
-        String(
-            date.getDate()
-        ).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
 
-    const hours =
-        String(
-            date.getHours()
-        ).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
 
-    const minutes =
-        String(
-            date.getMinutes()
-        ).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
 
-    const seconds =
-        String(
-            date.getSeconds()
-        ).padStart(2, "0");
-
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-
 module.exports = {
-    aggregateHourlyLKWH
+  aggregateHourlyLKWH,
 };

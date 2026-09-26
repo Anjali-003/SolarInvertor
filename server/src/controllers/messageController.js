@@ -49,9 +49,14 @@ LIMIT 1
       });
     }
 
-    const decrypted = decrypt(rows[0].payload, rows[0].iv, rows[0].auth_tag);
+    let parsed;
 
-    const parsed = JSON.parse(decrypted);
+    if (rows[0].iv && rows[0].auth_tag) {
+      const decrypted = decrypt(rows[0].payload, rows[0].iv, rows[0].auth_tag);
+      parsed = JSON.parse(decrypted);
+    } else {
+      parsed = JSON.parse(rows[0].payload);
+    }
 
     parsed.created_at = rows[0].created_at;
 

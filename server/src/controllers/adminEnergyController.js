@@ -64,8 +64,8 @@ function getWeekRange(now, offset = 0) {
 
   const day = start.getDay();
 
-  // Move to Sunday
-  start.setDate(start.getDate() - day);
+  // Move to Saturday
+  start.setDate(start.getDate() - ((day + 1) % 7));
 
   // Move backward/forward by whole weeks
   start.setDate(start.getDate() + offset * 7);

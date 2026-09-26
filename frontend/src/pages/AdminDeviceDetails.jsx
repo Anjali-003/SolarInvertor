@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import AdminDeviceFooter from "../components/AdminDeviceFooter";
 import AdminDevicePageHeader from "../components/AdminDevicePageHeader";
 import DeviceInfo from "../components/DeviceInfo";
+import DownloadReportCard from "../components/DownloadReportCard";
 import PageBackground from "../components/PageBackground";
 import P from "../theme/colors";
 
@@ -160,6 +161,11 @@ export default function AdminDeviceDetails() {
 
   const payload = latest?.payload || {};
 
+  const location =
+    typeof device.location === "string" && device.location.includes(" - ")
+      ? device.location.slice(device.location.indexOf(" - ") + 3)
+      : device.location;
+
   // =====================================================
   // DEVICE STATUS
   // =====================================================
@@ -220,11 +226,6 @@ export default function AdminDeviceDetails() {
                     HEADER
                 ================================================= */}
 
-        <AdminDevicePageHeader
-          title="DEVICE DETAILS"
-          backPath="/admin/devices"
-        />
-
         {/* =================================================
                     DEVICE INFO
                 ================================================= */}
@@ -245,33 +246,27 @@ export default function AdminDeviceDetails() {
             padding: "0 20px 20px",
           }}
         >
-          <h2
-            style={{
-              fontSize: 15,
-              fontWeight: 800,
-              color: P.textWhite,
-              marginBottom: 12,
-              marginTop: 4,
-              letterSpacing: 0.5,
-              fontFamily: "'DM Sans', sans-serif",
-            }}
-          >
-            DEVICE INFORMATION
-          </h2>
-
-          {/* =================================================
-                        INFORMATION CARD
-                    ================================================= */}
-
           <div
             style={{
-              background: P.surface,
-              border: `1px solid ${P.border}`,
+              background: "rgba(22, 38, 45, 0.88)",
+              border: "1px solid rgba(255,255,255,0.08)",
               borderRadius: 14,
-              padding: "8px 16px",
+              padding: "14px 16px 8px",
               boxShadow: P.shadowCardRaised,
             }}
           >
+            <div
+              style={{
+                fontSize: 20,
+                fontWeight: 500,
+                color: "#ffffff",
+                marginBottom: 10,
+                fontFamily: "'DM Sans', sans-serif",
+              }}
+            >
+              Details
+            </div>
+
             <DetailRow
               label="DEVICE NO."
               value={device.imei || device.device_id || device.id || "--"}
@@ -293,7 +288,7 @@ export default function AdminDeviceDetails() {
               }
             />
 
-            <DetailRow label="LOCATION" value={device.location || "--"} />
+            <DetailRow label="LOCATION" value={location || "--"} />
 
             {/* =================================================
                             STATUS
@@ -306,13 +301,13 @@ export default function AdminDeviceDetails() {
                 alignItems: "center",
                 gap: 20,
                 padding: "14px 0",
-                borderBottom: `1px solid ${P.border}`,
+                borderBottom: "2px solid rgba(255,255,255,0.95)",
               }}
             >
               <span
                 style={{
                   fontSize: 10,
-                  color: P.textMuted,
+                  color: "rgba(255,255,255,0.75)",
                   fontWeight: 600,
                   letterSpacing: 0.8,
                   fontFamily: "'Inter', sans-serif",
@@ -372,7 +367,7 @@ export default function AdminDeviceDetails() {
               <div
                 style={{
                   fontSize: 10,
-                  color: P.textLight,
+                  color: "rgba(255,255,255,0.75)",
                   fontWeight: 600,
                   letterSpacing: 0.8,
                   fontFamily: "'Inter', sans-serif",
@@ -393,7 +388,7 @@ export default function AdminDeviceDetails() {
                   style={{
                     fontSize: 14,
                     fontWeight: 700,
-                    color: P.textPrimary,
+                    color: "#ffffff",
                     fontFamily: "'DM Sans', sans-serif",
                     lineHeight: 1.2,
                     whiteSpace: "nowrap",
@@ -407,7 +402,7 @@ export default function AdminDeviceDetails() {
                     marginTop: 3,
                     fontSize: 12,
                     fontWeight: 600,
-                    color: P.textMuted,
+                    color: "rgba(255,255,255,0.65)",
                     fontFamily: "'Inter', sans-serif",
                     lineHeight: 1.2,
                     whiteSpace: "nowrap",
@@ -417,6 +412,13 @@ export default function AdminDeviceDetails() {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div style={{ marginTop: 28 }}>
+            <DownloadReportCard
+              selectedDeviceId={device.imei}
+              imei={device.imei}
+            />
           </div>
         </div>
 
@@ -446,13 +448,13 @@ function DetailRow({ label, value }) {
         alignItems: "center",
         gap: 20,
         padding: "14px 0",
-        borderBottom: `1px solid ${P.border}`,
+        borderBottom: "2px solid rgba(255,255,255,0.95)",
       }}
     >
       <span
         style={{
           fontSize: 10,
-          color: P.textMuted,
+          color: "rgba(255,255,255,0.75)",
           fontWeight: 600,
           letterSpacing: 0.8,
           fontFamily: "'Inter', sans-serif",
@@ -466,7 +468,7 @@ function DetailRow({ label, value }) {
         style={{
           fontSize: 14,
           fontWeight: 700,
-          color: P.textPrimary,
+          color: "#ffffff",
           fontFamily: "'DM Sans', sans-serif",
           textAlign: "right",
           overflowWrap: "anywhere",
