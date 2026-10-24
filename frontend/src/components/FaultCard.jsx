@@ -1,108 +1,183 @@
-export default function ParameterRow({
-    label,
-    value,
-    unit = "",
-    valueColor = null,
-    last = false
-}) {
-    const displayValue =
-        value === null ||
-        value === undefined ||
-        value === ""
-            ? "--"
-            : value;
+import P from "../theme/colors";
 
+export default function FaultCard({
+    faults = []
+}) {
     return (
         <div
             style={{
-                minHeight:
-                    42,
+                background:
+                    "rgba(22, 38, 45, 0.88)",
 
-                display:
-                    "grid",
+                border:
+                    "1px solid rgba(255,255,255,0.08)",
 
-                gridTemplateColumns:
-                    "minmax(0, 1fr) minmax(90px, auto)",
-
-                alignItems:
-                    "center",
-
-                gap:
-                    16,
+                borderRadius:
+                    14,
 
                 padding:
-                    "4px 10px",
+                    "16px 12px",
 
-                borderBottom:
-                    last
-                        ? "none"
-                        : "2px solid rgba(255,255,255,0.75)",
+                boxShadow:
+                    P.shadowCardRaised,
 
-                boxSizing:
-                    "border-box"
+                marginBottom:
+                    16
             }}
         >
             <div
                 style={{
                     fontSize:
-                        14,
+                        18,
 
                     fontWeight:
-                        500,
+                        700,
 
                     color:
-                        "rgba(255,255,255,0.85)",
-
-                    fontFamily:
-                        "'Inter', sans-serif",
-
-                    minWidth:
-                        0
-                }}
-            >
-                {label}
-            </div>
-
-            <div
-                style={{
-                    fontSize:
-                        14,
-
-                    fontWeight:
-                        500,
-
-                    color:
-                        valueColor ||
                         "#ffffff",
 
-                    textAlign:
-                        "left",
+                    marginBottom:
+                        10,
 
                     fontFamily:
-                        "'Inter', sans-serif",
-
-                    whiteSpace:
-                        "nowrap"
+                        "'DM Sans', sans-serif"
                 }}
             >
-                {displayValue}
+                Faults
+            </div>
 
-                {unit &&
-                    displayValue !== "--" && (
-                        <>
-                            {" "}
+            {faults.length === 0 ? (
+                <div
+                    style={{
+                        display:
+                            "flex",
 
-                            <span
+                        alignItems:
+                            "center",
+
+                        justifyContent:
+                            "space-between",
+
+                        gap:
+                            16,
+
+                        padding:
+                            "12px 10px 5px",
+
+                        color:
+                            "#ffffff",
+
+                        fontSize:
+                            15,
+
+                        fontFamily:
+                            "'Inter', sans-serif"
+                    }}
+                >
+                    <span>
+                        No Faults
+                    </span>
+
+                    <span
+                        style={{
+                            color:
+                                P.green,
+
+                            fontWeight:
+                                700
+                        }}
+                    >
+                        -
+                    </span>
+                </div>
+            ) : (
+                <div>
+                    {faults.map(
+                        (
+                            fault,
+                            index
+                        ) => (
+                            <div
+                                key={
+                                    fault.key
+                                }
                                 style={{
-                                    color:
-                                        "rgba(255,255,255,0.6)"
+                                    display:
+                                        "flex",
+
+                                    alignItems:
+                                        "center",
+
+                                    justifyContent:
+                                        "space-between",
+
+                                    gap:
+                                        14,
+
+                                    padding:
+                                        "11px 10px",
+
+                                    borderBottom:
+                                        index <
+                                        faults.length - 1
+                                            ? "1px solid rgba(255,255,255,0.08)"
+                                            : "none"
                                 }}
                             >
-                                {unit}
-                            </span>
-                        </>
+                                <span
+                                    style={{
+                                        fontSize:
+                                            14,
+
+                                        color:
+                                            "#ffffff",
+
+                                        fontFamily:
+                                            "'Inter', sans-serif",
+
+                                        lineHeight:
+                                            1.3
+                                    }}
+                                >
+                                    {
+                                        fault.title
+                                    }
+                                </span>
+
+                                <span
+                                    style={{
+                                        fontSize:
+                                            11,
+
+                                        fontWeight:
+                                            800,
+
+                                        color:
+                                            P.red,
+
+                                        background:
+                                            P.surfaceRed,
+
+                                        border:
+                                            `1px solid ${P.red}`,
+
+                                        borderRadius:
+                                            20,
+
+                                        padding:
+                                            "4px 8px",
+
+                                        whiteSpace:
+                                            "nowrap"
+                                    }}
+                                >
+                                    ACTIVE
+                                </span>
+                            </div>
+                        )
                     )}
-            </div>
+                </div>
+            )}
         </div>
     );
 }

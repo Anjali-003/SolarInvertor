@@ -531,11 +531,18 @@ const {
         "../utils/normalizeInverterPayload"
     );
 
+// const {
+//     aggregateHourlyLKWH
+// } =
+//     require(
+//         "../services/hourlyEnergyService"
+//     );
+
 const {
-    aggregateHourlyLKWH
+    processGenerationReading
 } =
     require(
-        "../services/hourlyEnergyService"
+        "../services/generationService"
     );
 
 
@@ -859,26 +866,74 @@ client.on(
             // UPDATE RATED CAPACITY
             // =================================================
 
-            if (
-                Number.isFinite(
-                    normalized.ratedCapacityKw
-                ) &&
-                normalized.ratedCapacityKw > 0
-            ) {
+            // if (
+            //     Number.isFinite(
+            //         normalized.ratedCapacityKw
+            //     ) &&
+            //     normalized.ratedCapacityKw > 0
+            // ) {
 
-                await pool.execute(
-                    `
-                    UPDATE devices
-                    SET rated_capacity_kw = ?
-                    WHERE imei = ?
-                    `,
-                    [
-                        normalized.ratedCapacityKw,
-                        topicInfo.imei
-                    ]
-                );
-            }
+            //     await pool.execute(
+            //         `
+            //         UPDATE devices
+            //         SET rated_capacity_kw = ?
+            //         WHERE imei = ?
+            //         `,
+            //         [
+            //             normalized.ratedCapacityKw,
+            //             topicInfo.imei
+            //         ]
+            //     );
+            // }
 
+
+            // =====================================================
+// UPDATE RATED CAPACITY ONLY WHEN CHANGED
+// =====================================================
+
+const incomingCapacityKw =
+    Number(normalized.ratedCapacityKw);
+
+const storedCapacityKw =
+    device.rated_capacity_kw == null
+        ? null
+        : Number(device.rated_capacity_kw);
+
+if (
+    Number.isFinite(incomingCapacityKw) &&
+    incomingCapacityKw > 0 &&
+    (
+        storedCapacityKw === null ||
+        !Number.isFinite(storedCapacityKw) ||
+        Math.abs(
+            incomingCapacityKw - storedCapacityKw
+        ) > 0.000001
+    )
+) {
+    const [updateResult] = await pool.execute(
+        `
+        UPDATE devices
+        SET rated_capacity_kw = ?
+        WHERE imei = ?
+          AND (
+              rated_capacity_kw IS NULL
+              OR ABS(rated_capacity_kw - ?) > 0.000001
+          )
+        `,
+        [
+            incomingCapacityKw,
+            topicInfo.imei,
+            incomingCapacityKw
+        ]
+    );
+
+    if (updateResult.affectedRows > 0) {
+        console.log(
+            `Rated capacity updated for ${topicInfo.imei}: ` +
+            `${storedCapacityKw} -> ${incomingCapacityKw} kW`
+        );
+    }
+}
 
             // =================================================
             // SAVE RAW MESSAGE
@@ -960,25 +1015,78 @@ client.on(
 
 
                 // =============================================
+// ESTABLISH BASELINE AFTER MANUAL RESET
+// =============================================
+
+// try {
+
+//     await pool.execute(
+//         `
+//         UPDATE generation_reset_state
+
+//         SET
+//             baseline_lkwh = ?,
+//             baseline_set_at = ?
+
+//         WHERE imei = ?
+//           AND baseline_lkwh IS NULL
+//           AND reset_at IS NOT NULL
+//         `,
+//         [
+//             cumulativeEnergy,
+//             recordedAt,
+//             topicInfo.imei
+//         ]
+//     );
+
+// } catch (baselineError) {
+
+//     console.error(
+//         `Failed to establish generation baseline for ${topicInfo.imei}:`,
+//         baselineError
+//     );
+// }
+
+
+                // =============================================
                 // UPDATE HOURLY ENERGY
                 // =============================================
 
+                // try {
+
+                //     await aggregateHourlyLKWH(
+                //         topicInfo.imei,
+                //         recordedAt
+                //     );
+
+                // } catch (
+                //     aggregationError
+                // ) {
+
+                //     console.error(
+                //         "Hourly aggregation failed:",
+                //         aggregationError
+                //     );
+                // }
+
+
                 try {
 
-                    await aggregateHourlyLKWH(
-                        topicInfo.imei,
-                        recordedAt
-                    );
+    await processGenerationReading(
+        topicInfo.imei,
+        cumulativeEnergy,
+        recordedAt
+    );
 
-                } catch (
-                    aggregationError
-                ) {
+} catch (
+    generationError
+) {
 
-                    console.error(
-                        "Hourly aggregation failed:",
-                        aggregationError
-                    );
-                }
+    console.error(
+        "Generation state update failed:",
+        generationError
+    );
+}
             }
 
 
