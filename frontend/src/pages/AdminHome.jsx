@@ -324,6 +324,33 @@ void main() {
                             </span>
                         </button>
 
+                        {/* SEND COMMAND BUTTON */}
+<button
+    className="admin-action-btn"
+    onClick={() => navigate("/admin/send-command")}
+    style={actionBtn}
+>
+    <div style={btnIconWrap}>
+        <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={P.textWhite}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d="M22 2L11 13" />
+            <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+        </svg>
+    </div>
+
+    <span style={btnLabel}>
+        Send Command
+    </span>
+</button>
+
                         
                     </div>
                 </div>

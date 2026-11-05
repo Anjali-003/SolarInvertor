@@ -1,38 +1,78 @@
-const jwt =
-  require("jsonwebtoken");
+// const jwt =
+//   require("jsonwebtoken");
 
-module.exports =
-  (req, res, next) => {
+// module.exports =
+//   (req, res, next) => {
+
+//     try {
+
+//       const token =
+//         req.headers.authorization
+//         ?.split(" ")[1];
+
+//       if (!token) {
+//         return res.status(401).json({
+//           error:
+//             "No token provided"
+//         });
+//       }
+
+//       const decoded =
+//         jwt.verify(
+//           token,
+//           process.env.JWT_SECRET
+//         );
+
+//       req.admin = decoded;
+
+//       next();
+
+//     } catch (err) {
+
+//       return res.status(401).json({
+//         error:
+//           "Unauthorized"
+//       });
+
+//     }
+// };
+
+
+const jwt = require("jsonwebtoken");
+
+module.exports = (req, res, next) => {
 
     try {
 
-      const token =
-        req.headers.authorization
-        ?.split(" ")[1];
+        const token =
+            req.headers.authorization
+                ?.split(" ")[1];
 
-      if (!token) {
-        return res.status(401).json({
-          error:
-            "No token provided"
-        });
-      }
+        if (!token) {
+            return res.status(401).json({
+                error: "No token provided"
+            });
+        }
 
-      const decoded =
-        jwt.verify(
-          token,
-          process.env.JWT_SECRET
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
         );
 
-      req.admin = decoded;
+        if (decoded.type !== "admin") {
+            return res.status(403).json({
+                error: "Admin access required"
+            });
+        }
 
-      next();
+        req.admin = decoded;
+
+        next();
 
     } catch (err) {
 
-      return res.status(401).json({
-        error:
-          "Unauthorized"
-      });
-
+        return res.status(401).json({
+            error: "Unauthorized"
+        });
     }
 };
