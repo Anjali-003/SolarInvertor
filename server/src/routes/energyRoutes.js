@@ -21,10 +21,10 @@ router.get(
     energyController.getEnergyChart
 );
 
-router.post(
-    "/reset",
-    energyController.resetGeneration
-);
+// router.post(
+//     "/reset",
+//     energyController.resetGeneration
+// );
 
 
 module.exports = router;
