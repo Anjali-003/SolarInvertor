@@ -202,18 +202,35 @@ function calculateCUF(generatedEnergy, capacityKw, totalHours) {
 }
 
 // WEEK RANGE
+// function getWeekRange(now, offset = 0) {
+//     const start = startOfDay(now);
+//     const day = start.getDay();
+
+//     // Move to Sunday
+//     start.setDate(start.getDate() - day);
+
+//     // Apply week offset
+//     start.setDate(start.getDate() + offset * 7);
+
+//     const end = new Date(start);
+//     end.setDate(end.getDate() + 7);
+
+//     return { start, end };
+// }
 function getWeekRange(now, offset = 0) {
-    const start = startOfDay(now);
-    const day = start.getDay();
+    const lastDay = startOfDay(now);
 
-    // Move to Sunday
-    start.setDate(start.getDate() - day);
+    lastDay.setDate(
+        lastDay.getDate() + offset * 7
+    );
 
-    // Apply week offset
-    start.setDate(start.getDate() + offset * 7);
+    const start = new Date(lastDay);
 
-    const end = new Date(start);
-    end.setDate(end.getDate() + 7);
+    start.setDate(start.getDate() - 6);
+
+    const end = new Date(lastDay);
+
+    end.setDate(end.getDate() + 1);
 
     return { start, end };
 }
@@ -266,13 +283,39 @@ async function getTodayPowerChart(imei, now, offset = 0) {
     end.setDate(end.getDate() + 1);
 
     const [rows] = await pool.execute(
-        `
+        // `
+        // SELECT
+
+        //     FROM_UNIXTIME(
+        //         FLOOR(
+        //             UNIX_TIMESTAMP(recorded_at) / 300
+        //         ) * 300
+        //     ) AS bucket_time,
+
+        //     AVG(
+        //         power_kw
+        //     ) AS power_kw
+
+        // FROM solar_power_history
+
+        // WHERE imei = ?
+        //   AND recorded_at >= ?
+        //   AND recorded_at < ?
+
+        // GROUP BY
+        //     bucket_time
+
+        // ORDER BY
+        //     bucket_time ASC
+        // `,
+        // TESTING PURPOSES ONLY
+         `
         SELECT
 
             FROM_UNIXTIME(
                 FLOOR(
-                    UNIX_TIMESTAMP(recorded_at) / 300
-                ) * 300
+                    UNIX_TIMESTAMP(recorded_at) / 120
+                ) * 120
             ) AS bucket_time,
 
             AVG(
@@ -434,7 +477,7 @@ async function getWeekEnergyChart(
 
 
         chart.push({
-
+date: toMysqlDate(date),
             label:
                 date.toLocaleDateString(
                     "en-US",
@@ -449,28 +492,46 @@ async function getWeekEnergyChart(
     }
 
 
-    const [rows] =
-        await pool.execute(
-            `
-            SELECT
-                record_date,
-                generated_kwh
+    // const [rows] =
+    //     await pool.execute(
+    //         `
+    //         SELECT
+    //             record_date,
+    //             generated_kwh
 
-            FROM daily_energy
+    //         FROM daily_energy
 
-            WHERE imei = ?
-              AND record_date >= ?
-              AND record_date < ?
+    //         WHERE imei = ?
+    //           AND record_date >= ?
+    //           AND record_date < ?
 
-            ORDER BY
-                record_date ASC
-            `,
-            [
-                imei,
-                toMysqlDate(start),
-                toMysqlDate(end)
-            ]
-        );
+    //         ORDER BY
+    //             record_date ASC
+    //         `,
+    //         [
+    //             imei,
+    //             toMysqlDate(start),
+    //             toMysqlDate(end)
+    //         ]
+    //     );
+
+    const [rows] = await pool.execute(
+    `
+    SELECT
+        DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date,
+        generated_kwh
+    FROM daily_energy
+    WHERE imei = ?
+      AND record_date >= ?
+      AND record_date < ?
+    ORDER BY record_date ASC
+    `,
+    [
+        imei,
+        toMysqlDate(start),
+        toMysqlDate(end)
+    ]
+);
 
 
     for (
@@ -534,29 +595,40 @@ async function getWeekEnergyChart(
         );
 
 
-    return {
+    // return {
 
-        chart,
+    //     chart,
 
-        total:
-            Number(
-                total.toFixed(3)
-            ),
+    //     total:
+    //         Number(
+    //             total.toFixed(3)
+    //         ),
 
-        range: {
+    //     range: {
 
-            start:
-                toMysqlDate(start),
+    //         start:
+    //             toMysqlDate(start),
 
-            end:
-                toMysqlDate(
-                    new Date(
-                        end.getTime() -
-                        86400000
-                    )
-                )
-        }
-    };
+    //         end:
+    //             toMysqlDate(
+    //                 new Date(
+    //                     end.getTime() -
+    //                     86400000
+    //                 )
+    //             )
+    //     }
+    // };
+    const lastDate = new Date(end);
+lastDate.setDate(lastDate.getDate() - 1);
+
+return {
+    chart,
+    total: Number(total.toFixed(3)),
+    range: {
+        start: toMysqlDate(start),
+        end: toMysqlDate(lastDate)
+    }
+};
 }
 
 
@@ -699,32 +771,20 @@ async function getMonthEnergyChart(
         );
 
 
-    for (
-        const row of rows
+    for (const row of rows) {
+
+    const index = Number(row.day_number) - 1;
+
+    if (
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < chart.length
     ) {
-
-        const index =
-            Number(
-                row.day_number
-            ) - 1;
-
-
-        if (
-            index >= 0 &&
-            index <
-                chart.length
-        ) {
-
-            chart[
-                index
-            ].value =
-                Number(
-                    Number(
-                        row.generated_kwh
-                    ).toFixed(3)
-                );
-        }
+        chart[index].value = Number(
+            Number(row.generated_kwh).toFixed(3)
+        );
     }
+}
 
 
     const total =
@@ -1335,24 +1395,49 @@ async (
         // =============================================
         // CURRENT GENERATION STATE
         // =============================================
+const [stateRows] = await pool.execute(
+    `
+    SELECT
+        current_lkwh,
+        today_generated_kwh,
+        month_generated_kwh,
+        continuous_generation_kwh,
 
-        const [stateRows] =
-            await pool.execute(
-                `
-                SELECT
-                    current_lkwh,
-                    today_generated_kwh,
-                    month_generated_kwh,
-                    continuous_generation_kwh
+        DATE_FORMAT(
+            state_date,
+            '%Y-%m-%d'
+        ) AS state_date,
 
-                FROM generation_state
+        DATE_FORMAT(
+            state_month,
+            '%Y-%m-%d'
+        ) AS state_month
 
-                WHERE imei = ?
+    FROM generation_state
 
-                LIMIT 1
-                `,
-                [imei]
-            );
+    WHERE imei = ?
+
+    LIMIT 1
+    `,
+    [imei]
+);
+        // const [stateRows] =
+        //     await pool.execute(
+        //         `
+        //         SELECT
+        //             current_lkwh,
+        //             today_generated_kwh,
+        //             month_generated_kwh,
+        //             continuous_generation_kwh
+
+        //         FROM generation_state
+
+        //         WHERE imei = ?
+
+        //         LIMIT 1
+        //         `,
+        //         [imei]
+        //     );
 
 
         const state =
@@ -1360,20 +1445,34 @@ async (
             null;
 
 
-        const today =
-            state
-                ? Number(
-                    state.today_generated_kwh
-                )
-                : 0;
+        // const today =
+        //     state
+        //         ? Number(
+        //             state.today_generated_kwh
+        //         )
+        //         : 0;
 
 
-        const monthly =
-            state
-                ? Number(
-                    state.month_generated_kwh
-                )
-                : 0;
+        // const monthly =
+        //     state
+        //         ? Number(
+        //             state.month_generated_kwh
+        //         )
+        //         : 0;
+
+
+        const currentDate = toMysqlDate(now);
+const currentMonth = toMysqlDate(monthStart);
+
+const today =
+    state?.state_date === currentDate
+        ? Number(state.today_generated_kwh)
+        : 0;
+
+const monthly =
+    state?.state_month === currentMonth
+        ? Number(state.month_generated_kwh)
+        : 0;
 
 
         /*

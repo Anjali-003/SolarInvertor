@@ -921,10 +921,29 @@ export default function GenerationChartCard({
     const getItemDate = (item, index, mode) => {
 
         // Prefer a proper backend date field.
+        // if (item?.date) {
+        //     const date = new Date(item.date);
+        //     if (!Number.isNaN(date.getTime())) return date;
+        // }
         if (item?.date) {
-            const date = new Date(item.date);
-            if (!Number.isNaN(date.getTime())) return date;
+
+    const match = String(item.date).match(
+        /^(\d{4})-(\d{2})-(\d{2})$/
+    );
+
+    if (match) {
+
+        const date = new Date(
+            Number(match[1]),
+            Number(match[2]) - 1,
+            Number(match[3])
+        );
+
+        if (!Number.isNaN(date.getTime())) {
+            return date;
         }
+    }
+}
 
         // Try YYYY-MM-DD label
         const raw = String(item?.label ?? "").trim();
@@ -1029,7 +1048,8 @@ export default function GenerationChartCard({
     };
 
     // TODAY SOLAR POWER GRAPH
-    const SolarPowerLineChart = ({ data }) => {
+    // const SolarPowerLineChart = ({ data }) => {
+    const SolarPowerLineChart = ({ data, todayOffset }) => {
         const safeData = Array.isArray(data) ? data : [];
 
         if (safeData.length === 0) {
@@ -1053,8 +1073,21 @@ export default function GenerationChartCard({
             const [hourString, minuteString] = label.split(":");
             const hour = Number(hourString);
             const minute = Number(minuteString);
-            if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
-            return hour * 60 + minute;
+            // if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+            // return hour * 60 + minute;
+
+            if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+) {
+    return null;
+}
+
+return hour * 60 + minute;
         };
 
         const formatMinutes = (totalMinutes) => {
@@ -1091,9 +1124,23 @@ export default function GenerationChartCard({
         const actualLastMinute = validData[validData.length - 1].minutes;
         const interval = TODAY_X_INTERVAL_MINUTES;
 
-        const displayStartMinute = Math.floor(actualFirstMinute / interval) * interval;
-        const displayEndMinute = Math.ceil(actualLastMinute / interval) * interval;
-        const displayTimeRange = Math.max(displayEndMinute - displayStartMinute, interval);
+        // const displayStartMinute = Math.floor(actualFirstMinute / interval) * interval;
+        // const displayEndMinute = Math.ceil(actualLastMinute / interval) * interval;
+        // const displayTimeRange = Math.max(displayEndMinute - displayStartMinute, interval);
+
+        const displayStartMinute =
+    Math.floor(actualFirstMinute / interval) * interval;
+
+let displayEndMinute =
+    Math.ceil(actualLastMinute / interval) * interval;
+
+// Ensure the X-axis always has at least one full interval.
+if (displayEndMinute <= displayStartMinute) {
+    displayEndMinute = displayStartMinute + interval;
+}
+
+const displayTimeRange =
+    displayEndMinute - displayStartMinute;
 
         // FIXED X TICKS
         const xTicks = [];
@@ -1333,6 +1380,15 @@ for (
 
                     {/* LINE */}
                     <path d={linePath} fill="none" stroke="#ffffff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+
+                    {points.length === 1 && (
+    <circle
+        cx={points[0].x}
+        cy={points[0].y}
+        r="4"
+        fill="#ffffff"
+    />
+)}
 
                     {/* OPTIONAL POINTS */}
                     {SHOW_TODAY_POINTS && points.map((point, index) => {
@@ -1695,7 +1751,11 @@ for (
 
             {/* GRAPH */}
             {chartMode === "today" ? (
-                <SolarPowerLineChart data={chartData} />
+                // <SolarPowerLineChart data={chartData} />
+                <SolarPowerLineChart
+    data={chartData}
+    todayOffset={todayOffset}
+/>
             ) : (
                 <EnergyBarChart data={chartData} mode={chartMode} />
             )}

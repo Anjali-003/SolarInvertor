@@ -498,8 +498,880 @@
 
 
 
+// import {
+//     useEffect,
+//     useState
+// } from "react";
+
+// import { useInverter } from "../context/Context";
+
+// import Footer from "../components/Footer";
+// import DeviceInfo from "../components/DeviceInfo";
+// import PowerFlowCard from "../components/PowerFlowCard";
+// import GenerationSummary from "../components/GenerationSummary";
+// import CUFSummary from "../components/CUFSummary";
+// import GenerationChartCard from "../components/GenerationChartCard";
+// import GenerationEcoCard from "../components/GenerationEcoCard";
+// import PageBackground from "../components/PageBackground";
+// import { sanitizeReading, isValidReading } from "../utils/sanitizeReading";
+
+
+// export default function Home() {
+
+//     // =====================================================
+//     // CONTEXT
+//     // =====================================================
+
+//     const {
+//         data,
+//         lastUpdated,
+
+//         energy,
+//         cuf,
+
+//         devices,
+//         selectedDeviceId,
+
+//         refreshEnergy,
+//         refreshLatest,
+
+//         chartData,
+//         chartMeta,
+//         fetchEnergyChart
+
+//     } = useInverter();
+
+
+//     // =====================================================
+//     // CHART STATE
+//     // =====================================================
+
+//     const [chartMode, setChartMode] =
+//         useState("today");
+
+//     const [refreshing, setRefreshing] =
+//         useState(false);
+
+
+//     const [todayOffset, setTodayOffset] =
+//         useState(0);
+
+//     const [weekOffset, setWeekOffset] =
+//         useState(0);
+
+//     const [monthOffset, setMonthOffset] =
+//         useState(0);
+
+//     const [yearOffset, setYearOffset] =
+//         useState(0);
+
+
+//     // =====================================================
+//     // RESET CHART NAVIGATION WHEN DEVICE CHANGES
+//     // =====================================================
+
+//     useEffect(() => {
+
+//         setChartMode("today");
+
+//         setTodayOffset(0);
+//         setWeekOffset(0);
+//         setMonthOffset(0);
+//         setYearOffset(0);
+
+//     }, [
+//         selectedDeviceId
+//     ]);
+
+
+//     // =====================================================
+//     // CURRENT ACTIVE CHART OFFSET
+//     // =====================================================
+
+//     const activeOffset =
+
+//         chartMode === "today"
+//             ? todayOffset
+
+//             : chartMode === "week"
+//                 ? weekOffset
+
+//                 : chartMode === "month"
+//                     ? monthOffset
+
+//                     : chartMode === "year"
+//                         ? yearOffset
+
+//                         : 0;
+
+
+//     // =====================================================
+//     // FETCH CHART
+//     // =====================================================
+
+//     // useEffect(() => {
+
+//     //     if (
+//     //         !selectedDeviceId ||
+//     //         !fetchEnergyChart
+//     //     ) {
+//     //         return;
+//     //     }
+
+
+//     //     fetchEnergyChart(
+//     //         chartMode,
+//     //         activeOffset
+//     //     );
+
+//     // }, [
+//     //     chartMode,
+//     //     activeOffset,
+//     //     selectedDeviceId,
+//     //     fetchEnergyChart
+//     // ]);
+
+
+// //     useEffect(() => {
+// //     if (!selectedDeviceId || !fetchEnergyChart) {
+// //         return;
+// //     }
+
+// //     // Fetch immediately when device, mode or offset changes.
+// //     fetchEnergyChart(chartMode, activeOffset);
+
+// //     // Refresh the currently selected chart every minute.
+// //     const intervalId = setInterval(() => {
+// //         fetchEnergyChart(chartMode, activeOffset);
+// //     }, 60000);
+
+// //     return () => {
+// //         clearInterval(intervalId);
+// //     };
+
+// // }, [
+// //     chartMode,
+// //     activeOffset,
+// //     selectedDeviceId,
+// //     fetchEnergyChart
+// // ]);
+
+
+// useEffect(() => {
+
+//   if (!selectedDeviceId || !fetchEnergyChart) {
+//     return;
+//   }
+
+//   // Fetch when device, period or offset changes.
+//   fetchEnergyChart(chartMode, activeOffset);
+
+//   // Refresh current chart every 60 seconds.
+//   const intervalId = setInterval(() => {
+//     fetchEnergyChart(chartMode, activeOffset);
+//   }, 60000);
+
+//   return () => {
+//     clearInterval(intervalId);
+//   };
+
+// }, [
+//   chartMode,
+//   activeOffset,
+//   selectedDeviceId,
+//   fetchEnergyChart
+// ]);
+
+
+//     // =====================================================
+//     // MANUAL REFRESH
+//     // =====================================================
+
+//     const handleRefreshEnergy =
+//         async () => {
+
+//             if (refreshing) {
+//                 return;
+//             }
+
+
+//             try {
+
+//                 setRefreshing(true);
+
+
+//                 await Promise.all([
+
+//                     refreshLatest?.(),
+
+//                     refreshEnergy?.(),
+
+//                     fetchEnergyChart?.(
+//                         chartMode,
+//                         activeOffset
+//                     )
+
+//                 ]);
+
+//             } catch (err) {
+
+//                 console.error(
+//                     "Energy refresh failed:",
+//                     err
+//                 );
+
+//             } finally {
+
+//                 setRefreshing(false);
+//             }
+//         };
+
+
+//     // // =====================================================
+//     // // PARAMETER HELPER
+//     // // =====================================================
+
+//     // const getParameterValue =
+//     //     (parameter) => {
+
+//     //         return (
+//     //             data?.[parameter] ??
+//     //             "--"
+//     //         );
+//     //     };
+
+
+//     // // =====================================================
+//     // // DC POWER
+//     // //
+//     // // DCV1 × DCI1 = Watts
+//     // // Convert Watts -> kW
+//     // // =====================================================
+
+//     // const getDCPower = () => {
+
+//     //     const voltage =
+//     //         Number(
+//     //             data?.DCV1
+//     //         );
+
+//     //     const current =
+//     //         Number(
+//     //             data?.DCI1
+//     //         );
+
+
+//     //     if (
+//     //         !isValidReading(voltage, "voltage") ||
+//     //         !isValidReading(current, "current")
+//     //     ) {
+
+//     //         return "--";
+//     //     }
+
+
+//     //     return (
+//     //         voltage *
+//     //         current
+//     //     ).toFixed(2);
+//     // };
+
+
+//     // // =====================================================
+//     // // SOLAR POWER
+//     // //
+//     // // PPOW = Watts
+//     // // Convert to kW
+//     // // =====================================================
+
+//     // const getSolarPower = () => {
+
+//     //     const power =
+//     //         Number(
+//     //             data?.PPOW
+//     //         );
+
+
+//     //     if (
+//     //         !isValidReading(power, "powerW")
+//     //     ) {
+
+//     //         return "--";
+//     //     }
+
+
+//     //     return (
+//     //         power
+//     //     )
+//     // };
+
+
+//     // // =====================================================
+//     // // TOTAL GENERATION
+//     // // =====================================================
+
+//     // const totalGeneration =
+//     //     sanitizeReading(
+//     //         getParameterValue("LKWH"),
+//     //         "energyKWh"
+//     //     );
+
+
+
+
+
+
+
+//     // =====================================================
+//     // DEVICE TYPE
+//     // =====================================================
+
+//     const deviceType =
+//         Number(
+//             data?.deviceType ??
+//             data?.VD
+//         );
+
+
+//     // // =====================================================
+//     // // GRID / AC POWER DISPLAY
+//     // //
+//     // // VD5:
+//     // // Keep existing calculation for now.
+//     // //
+//     // // VD7:
+//     // // APOW is apparent power from the inverter protocol.
+//     // // =====================================================
+
+//     // const getGridPower = () => {
+
+//     //     // -------------------------------------------------
+//     // // VD = 7
+//     // // -------------------------------------------------
+
+//     //     if (deviceType === 7) {
+
+//     //         const apparentPower =
+//     //             Number(
+//     //                 data?.APOW
+//     //             );
+
+
+//     //         if (
+//     //             !Number.isFinite(
+//     //                 apparentPower
+//     //             ) ||
+//     //             apparentPower < 0
+//     //         ) {
+//     //             return "--";
+//     //         }
+
+
+//     //         return apparentPower.toFixed(2);
+//     //     }
+
+
+//     //     // -------------------------------------------------
+//     // // VD = 5
+//     // // Existing behaviour
+//     // // -------------------------------------------------
+
+//     //     const voltage =
+//     //         Number(
+//     //             data?.DCV1
+//     //         );
+
+//     //     const current =
+//     //         Number(
+//     //             data?.DCI1
+//     //         );
+
+
+//     //     if (
+//     //         !isValidReading(
+//     //             voltage,
+//     //             "voltage"
+//     //         ) ||
+//     //         !isValidReading(
+//     //             current,
+//     //             "current"
+//     //         )
+//     //     ) {
+//     //         return "--";
+//     //     }
+
+
+//     //     return (
+//     //         voltage *
+//     //         current
+//     //     ).toFixed(2);
+//     // };
+
+
+
+
+//     const getPowerFlowValue = () => {
+
+//         // =================================================
+//         // VD = 7
+//         //
+//         // EXPW = export power
+//         // =================================================
+
+//         if (deviceType === 7) {
+
+//             const apparentPower =
+//                 Number(
+//                     data?.EXPW
+//                 );
+
+//             if (
+//                 !Number.isFinite(apparentPower) ||
+//                 apparentPower < 0
+//             ) {
+//                 return "--";
+//             }
+
+//             return apparentPower.toFixed(2);
+//         }
+
+
+//         // =================================================
+//         // VD = 5
+//         //
+//         // Preserve existing behaviour:
+//         // DCV1 × DCI1
+//         // =================================================
+
+//         if (deviceType === 5) {
+
+//             const voltage =
+//                 Number(
+//                     data?.DCV1
+//                 );
+
+//             const current =
+//                 Number(
+//                     data?.DCI1
+//                 );
+
+//             if (
+//                 !isValidReading(
+//                     voltage,
+//                     "voltage"
+//                 ) ||
+//                 !isValidReading(
+//                     current,
+//                     "current"
+//                 )
+//             ) {
+//                 return "--";
+//             }
+
+//             return (
+//                 voltage *
+//                 current
+//             ).toFixed(2);
+//         }
+
+
+//         return "--";
+//     };
+
+
+//     // =====================================================
+//     // SOLAR POWER
+//     //
+//     // VD5:
+//     // PPOW
+//     //
+//     // VD7:
+//     // DCP1 + DCP2
+//     // =====================================================
+
+//     const getSolarPower = () => {
+
+//         // -------------------------------------------------
+//         // VD = 7
+//         // -------------------------------------------------
+
+//         if (deviceType === 7) {
+
+//             const dcp1 =
+//                 Number(
+//                     data?.DCP1
+//                 );
+
+//             const dcp2 =
+//                 Number(
+//                     data?.DCP2
+//                 );
+
+
+//             if (
+//                 !Number.isFinite(dcp1) ||
+//                 !Number.isFinite(dcp2) ||
+//                 dcp1 < 0 ||
+//                 dcp2 < 0
+//             ) {
+//                 return "--";
+//             }
+
+
+//             return (
+//                 dcp1 +
+//                 dcp2
+//             ).toFixed(2);
+//         }
+
+
+//         // -------------------------------------------------
+//         // VD = 5
+//         // -------------------------------------------------
+
+//         const power =
+//             Number(
+//                 data?.PPOW
+//             );
+
+
+//         if (
+//             !isValidReading(
+//                 power,
+//                 "powerW"
+//             )
+//         ) {
+//             return "--";
+//         }
+
+
+//         return power;
+//     };
+
+
+//     // =====================================================
+//     // TOTAL GENERATION
+//     //
+//     // Context normalizes:
+//     //
+//     // VD5 -> LKWH + LKWL
+//     // VD7 -> LKWH_H + LKWH_L
+//     //
+//     // into:
+//     //
+//     // data.cumulativeEnergy
+//     // =====================================================
+
+//     const totalGeneration =
+//         sanitizeReading(
+//             data?.cumulativeEnergy,
+//             "energyKWh"
+//         );
+// console.log(
+//     "RAW cumulativeEnergy:",
+//     data?.cumulativeEnergy
+// );
+
+// console.log(
+//     "SANITIZED totalGeneration:",
+//     totalGeneration
+// );
+//     // =====================================================
+//     // PAGE
+//     // =====================================================
+
+//     return (
+
+//         <PageBackground>
+
+//             <div
+//                 style={{
+//                     minHeight:
+//                         "100vh",
+
+//                     paddingBottom:
+//                         "90px",
+
+//                     fontFamily:
+//                         "'Inter', sans-serif",
+
+//                     width:
+//                         "100%",
+
+//                     boxSizing:
+//                         "border-box",
+
+//                     // "clip" instead of "hidden" so the sticky header
+//                     // in DeviceInfo keeps working (see PageBackground).
+//                     overflowX:
+//                         "clip"
+//                 }}
+//             >
+
+
+//                 {/* =================================================
+//                     DEVICE SUMMARY
+//                 ================================================= */}
+
+//                 <DeviceInfo
+//                     data={
+//                         data
+//                     }
+
+//                     lastUpdated={
+//                         lastUpdated
+//                     }
+
+//                     devices={
+//                         devices
+//                     }
+
+//                     selectedDeviceId={
+//                         selectedDeviceId
+//                     }
+
+//                     stickyTop={
+//                         0
+//                     }
+//                 />
+
+
+//                 {/* =================================================
+//                     MAIN CONTENT
+//                 ================================================= */}
+
+//                 <div
+//                     style={{
+//                         width:
+//                             "100%",
+
+//                         maxWidth:
+//                             520,
+
+//                         margin:
+//                             "0 auto",
+
+//                         padding:
+//                             "0 20px 20px",
+
+//                         boxSizing:
+//                             "border-box"
+//                     }}
+//                 >
+
+
+//                     {/* =================================================
+//                         POWER FLOW
+//                     ================================================= */}
+
+//                     <PowerFlowCard
+
+//                         // dcPower={
+//                         //     getDCPower()
+//                         // }
+//                         // gridPower={
+//                         //     getGridPower()
+//                         // }
+
+
+//                         deviceType={
+//                             deviceType
+//                         }
+
+//                         ist={
+//                             data?.IST
+//                         }
+
+//                         powerFlowValue={
+//                             getPowerFlowValue()
+//                         }
+
+//                         solarPower={
+//                             getSolarPower()
+//                         }
+
+//                         st3={
+//                             data?.ST3
+//                         }
+
+//                         stInterval={
+//                             data?.STINTERVAL
+//                         }
+
+//                         lastUpdated={
+//                             lastUpdated
+//                         }
+
+//                     />
+
+
+//                     {/* =================================================
+//                         GENERATION SUMMARY
+//                     ================================================= */}
+
+//                     <GenerationSummary
+
+//                         energy={
+//                             energy
+//                         }
+
+//                         total={
+//                             totalGeneration
+//                         }
+
+//                     />
+
+
+//                     {/* =================================================
+//                         CUF SUMMARY
+//                     ================================================= */}
+
+//                     <CUFSummary
+
+//                         cuf={
+//                             cuf
+//                         }
+
+//                     />
+
+
+//                     {/* =================================================
+//                         GENERATION CHART
+//                     ================================================= */}
+
+//                     <GenerationChartCard
+
+//                         data={
+//                             data
+//                         }
+
+//                         chartMode={
+//                             chartMode
+//                         }
+
+//                         setChartMode={
+//                             setChartMode
+//                         }
+
+//                         chartData={
+//                             chartData
+//                         }
+
+//                         chartMeta={
+//                             chartMeta
+//                         }
+
+
+//                         // ---------------------------------------------
+//                         // TODAY
+//                         // ---------------------------------------------
+
+//                         todayOffset={
+//                             todayOffset
+//                         }
+
+//                         setTodayOffset={
+//                             setTodayOffset
+//                         }
+
+
+//                         // ---------------------------------------------
+//                         // WEEK
+//                         // ---------------------------------------------
+
+//                         weekOffset={
+//                             weekOffset
+//                         }
+
+//                         setWeekOffset={
+//                             setWeekOffset
+//                         }
+
+
+//                         // ---------------------------------------------
+//                         // MONTH
+//                         // ---------------------------------------------
+
+//                         monthOffset={
+//                             monthOffset
+//                         }
+
+//                         setMonthOffset={
+//                             setMonthOffset
+//                         }
+
+
+//                         // ---------------------------------------------
+//                         // YEAR
+//                         // ---------------------------------------------
+
+//                         yearOffset={
+//                             yearOffset
+//                         }
+
+//                         setYearOffset={
+//                             setYearOffset
+//                         }
+
+
+//                         // ---------------------------------------------
+//                         // REFRESH
+//                         // ---------------------------------------------
+
+//                         refreshing={
+//                             refreshing
+//                         }
+
+//                         handleRefreshEnergy={
+//                             handleRefreshEnergy
+//                         }
+
+//                     />
+
+
+//                     {/* =================================================
+//                         CO2 SAVED / TREES PLANTED
+//                     ================================================= */}
+
+
+//                     <GenerationEcoCard
+//                         totalGenerationKWh={
+//                             totalGeneration
+//                         }
+//                     />
+
+
+//                 </div>
+
+
+//                 {/* =================================================
+//                     FOOTER
+//                 ================================================= */}
+
+//                 <Footer
+//                     data={
+//                         data
+//                     }
+//                 />
+
+
+//             </div>
+
+//         </PageBackground>
+//     );
+// }
+
+
+
+
+
+
+
+
+
 import {
     useEffect,
+    useRef,
     useState
 } from "react";
 
@@ -513,8 +1385,23 @@ import CUFSummary from "../components/CUFSummary";
 import GenerationChartCard from "../components/GenerationChartCard";
 import GenerationEcoCard from "../components/GenerationEcoCard";
 import PageBackground from "../components/PageBackground";
-import { sanitizeReading, isValidReading } from "../utils/sanitizeReading";
 
+import {
+    sanitizeReading,
+    isValidReading
+} from "../utils/sanitizeReading";
+
+
+// =====================================================
+// REFRESH CONFIGURATION
+// =====================================================
+
+const REFRESH_INTERVAL_MS = 60000;
+
+
+// =====================================================
+// HOME
+// =====================================================
 
 export default function Home() {
 
@@ -552,7 +1439,6 @@ export default function Home() {
     const [refreshing, setRefreshing] =
         useState(false);
 
-
     const [todayOffset, setTodayOffset] =
         useState(0);
 
@@ -567,17 +1453,53 @@ export default function Home() {
 
 
     // =====================================================
+    // CHART DEVICE AND REFRESH TRACKING
+    // =====================================================
+
+    const [chartDeviceId, setChartDeviceId] =
+        useState(selectedDeviceId);
+
+    const manualRefreshIdRef =
+        useRef(0);
+
+    const manualRefreshInProgressRef =
+        useRef(false);
+
+
+    // =====================================================
     // RESET CHART NAVIGATION WHEN DEVICE CHANGES
     // =====================================================
 
     useEffect(() => {
 
+        // Invalidate any previous manual refresh.
+        manualRefreshIdRef.current++;
+
+        manualRefreshInProgressRef.current = false;
+
+        setRefreshing(false);
+
+        // Reset chart navigation.
         setChartMode("today");
 
         setTodayOffset(0);
         setWeekOffset(0);
         setMonthOffset(0);
         setYearOffset(0);
+
+        // Mark chart navigation as belonging
+        // to the newly selected device.
+        setChartDeviceId(selectedDeviceId);
+
+        return () => {
+
+            // Invalidate manual refresh on device
+            // change or component unmount.
+            manualRefreshIdRef.current++;
+
+            manualRefreshInProgressRef.current = false;
+
+        };
 
     }, [
         selectedDeviceId
@@ -606,7 +1528,7 @@ export default function Home() {
 
 
     // =====================================================
-    // FETCH CHART
+    // FETCH CHART AND AUTO REFRESH
     // =====================================================
 
     useEffect(() => {
@@ -618,16 +1540,61 @@ export default function Home() {
             return;
         }
 
+        // Wait until chart navigation has been reset
+        // for the newly selected device.
+        //
+        // This prevents unnecessary requests using
+        // the previous device's period and offset.
+
+        if (
+            chartDeviceId !== selectedDeviceId
+        ) {
+            return;
+        }
+
+        // Initial fetch when device, period
+        // or offset changes.
 
         fetchEnergyChart(
             chartMode,
             activeOffset
         );
 
+
+        // Automatically refresh the currently
+        // selected chart every 60 seconds.
+
+        const intervalId = setInterval(() => {
+
+            // Avoid overlapping with manual refresh.
+            if (
+                manualRefreshInProgressRef.current
+            ) {
+                return;
+            }
+
+            fetchEnergyChart(
+                chartMode,
+                activeOffset
+            );
+
+        }, REFRESH_INTERVAL_MS);
+
+
+        // Stop the previous interval when device,
+        // period or offset changes, or Home unmounts.
+
+        return () => {
+
+            clearInterval(intervalId);
+
+        };
+
     }, [
         chartMode,
         activeOffset,
         selectedDeviceId,
+        chartDeviceId,
         fetchEnergyChart
     ]);
 
@@ -636,139 +1603,70 @@ export default function Home() {
     // MANUAL REFRESH
     // =====================================================
 
-    const handleRefreshEnergy =
-        async () => {
+    const handleRefreshEnergy = async () => {
 
-            if (refreshing) {
-                return;
-            }
+        if (
+            !selectedDeviceId ||
+            chartDeviceId !== selectedDeviceId ||
+            manualRefreshInProgressRef.current
+        ) {
+            return;
+        }
 
+        // Unique identity for this manual refresh.
+        const refreshId =
+            ++manualRefreshIdRef.current;
 
-            try {
+        // Immediately prevent duplicate manual requests.
+        manualRefreshInProgressRef.current = true;
 
-                setRefreshing(true);
+        setRefreshing(true);
 
+        try {
 
-                await Promise.all([
+            // Refresh all dashboard values in parallel.
 
-                    refreshLatest?.(),
+            await Promise.all([
 
-                    refreshEnergy?.(),
+                refreshLatest?.(),
 
-                    fetchEnergyChart?.(
-                        chartMode,
-                        activeOffset
-                    )
+                refreshEnergy?.(),
 
-                ]);
+                fetchEnergyChart?.(
+                    chartMode,
+                    activeOffset
+                )
 
-            } catch (err) {
+            ]);
 
-                console.error(
-                    "Energy refresh failed:",
-                    err
-                );
+        } catch (err) {
 
-            } finally {
+            console.error(
+                "Energy refresh failed:",
+                err
+            );
+
+        } finally {
+
+            // Only the currently active manual refresh
+            // can reset the refresh button.
+            //
+            // An old device's refresh must not affect
+            // the newly selected device.
+
+            if (
+                refreshId === manualRefreshIdRef.current
+            ) {
+
+                manualRefreshInProgressRef.current = false;
 
                 setRefreshing(false);
+
             }
-        };
 
+        }
 
-    // // =====================================================
-    // // PARAMETER HELPER
-    // // =====================================================
-
-    // const getParameterValue =
-    //     (parameter) => {
-
-    //         return (
-    //             data?.[parameter] ??
-    //             "--"
-    //         );
-    //     };
-
-
-    // // =====================================================
-    // // DC POWER
-    // //
-    // // DCV1 × DCI1 = Watts
-    // // Convert Watts -> kW
-    // // =====================================================
-
-    // const getDCPower = () => {
-
-    //     const voltage =
-    //         Number(
-    //             data?.DCV1
-    //         );
-
-    //     const current =
-    //         Number(
-    //             data?.DCI1
-    //         );
-
-
-    //     if (
-    //         !isValidReading(voltage, "voltage") ||
-    //         !isValidReading(current, "current")
-    //     ) {
-
-    //         return "--";
-    //     }
-
-
-    //     return (
-    //         voltage *
-    //         current
-    //     ).toFixed(2);
-    // };
-
-
-    // // =====================================================
-    // // SOLAR POWER
-    // //
-    // // PPOW = Watts
-    // // Convert to kW
-    // // =====================================================
-
-    // const getSolarPower = () => {
-
-    //     const power =
-    //         Number(
-    //             data?.PPOW
-    //         );
-
-
-    //     if (
-    //         !isValidReading(power, "powerW")
-    //     ) {
-
-    //         return "--";
-    //     }
-
-
-    //     return (
-    //         power
-    //     )
-    // };
-
-
-    // // =====================================================
-    // // TOTAL GENERATION
-    // // =====================================================
-
-    // const totalGeneration =
-    //     sanitizeReading(
-    //         getParameterValue("LKWH"),
-    //         "energyKWh"
-    //     );
-
-
-
-
-
+    };
 
 
     // =====================================================
@@ -782,82 +1680,9 @@ export default function Home() {
         );
 
 
-    // // =====================================================
-    // // GRID / AC POWER DISPLAY
-    // //
-    // // VD5:
-    // // Keep existing calculation for now.
-    // //
-    // // VD7:
-    // // APOW is apparent power from the inverter protocol.
-    // // =====================================================
-
-    // const getGridPower = () => {
-
-    //     // -------------------------------------------------
-    // // VD = 7
-    // // -------------------------------------------------
-
-    //     if (deviceType === 7) {
-
-    //         const apparentPower =
-    //             Number(
-    //                 data?.APOW
-    //             );
-
-
-    //         if (
-    //             !Number.isFinite(
-    //                 apparentPower
-    //             ) ||
-    //             apparentPower < 0
-    //         ) {
-    //             return "--";
-    //         }
-
-
-    //         return apparentPower.toFixed(2);
-    //     }
-
-
-    //     // -------------------------------------------------
-    // // VD = 5
-    // // Existing behaviour
-    // // -------------------------------------------------
-
-    //     const voltage =
-    //         Number(
-    //             data?.DCV1
-    //         );
-
-    //     const current =
-    //         Number(
-    //             data?.DCI1
-    //         );
-
-
-    //     if (
-    //         !isValidReading(
-    //             voltage,
-    //             "voltage"
-    //         ) ||
-    //         !isValidReading(
-    //             current,
-    //             "current"
-    //         )
-    //     ) {
-    //         return "--";
-    //     }
-
-
-    //     return (
-    //         voltage *
-    //         current
-    //     ).toFixed(2);
-    // };
-
-
-
+    // =====================================================
+    // POWER FLOW VALUE
+    // =====================================================
 
     const getPowerFlowValue = () => {
 
@@ -882,6 +1707,7 @@ export default function Home() {
             }
 
             return apparentPower.toFixed(2);
+
         }
 
 
@@ -921,10 +1747,11 @@ export default function Home() {
                 voltage *
                 current
             ).toFixed(2);
+
         }
 
-
         return "--";
+
     };
 
 
@@ -956,7 +1783,6 @@ export default function Home() {
                     data?.DCP2
                 );
 
-
             if (
                 !Number.isFinite(dcp1) ||
                 !Number.isFinite(dcp2) ||
@@ -966,11 +1792,11 @@ export default function Home() {
                 return "--";
             }
 
-
             return (
                 dcp1 +
                 dcp2
             ).toFixed(2);
+
         }
 
 
@@ -983,7 +1809,6 @@ export default function Home() {
                 data?.PPOW
             );
 
-
         if (
             !isValidReading(
                 power,
@@ -993,8 +1818,8 @@ export default function Home() {
             return "--";
         }
 
-
         return power;
+
     };
 
 
@@ -1016,15 +1841,8 @@ export default function Home() {
             data?.cumulativeEnergy,
             "energyKWh"
         );
-console.log(
-    "RAW cumulativeEnergy:",
-    data?.cumulativeEnergy
-);
 
-console.log(
-    "SANITIZED totalGeneration:",
-    totalGeneration
-);
+
     // =====================================================
     // PAGE
     // =====================================================
@@ -1034,7 +1852,9 @@ console.log(
         <PageBackground>
 
             <div
+
                 style={{
+
                     minHeight:
                         "100vh",
 
@@ -1050,11 +1870,14 @@ console.log(
                     boxSizing:
                         "border-box",
 
-                    // "clip" instead of "hidden" so the sticky header
-                    // in DeviceInfo keeps working (see PageBackground).
+                    // "clip" instead of "hidden" so the
+                    // sticky header in DeviceInfo works.
+
                     overflowX:
                         "clip"
+
                 }}
+
             >
 
 
@@ -1063,6 +1886,7 @@ console.log(
                 ================================================= */}
 
                 <DeviceInfo
+
                     data={
                         data
                     }
@@ -1082,6 +1906,7 @@ console.log(
                     stickyTop={
                         0
                     }
+
                 />
 
 
@@ -1090,7 +1915,9 @@ console.log(
                 ================================================= */}
 
                 <div
+
                     style={{
+
                         width:
                             "100%",
 
@@ -1105,7 +1932,9 @@ console.log(
 
                         boxSizing:
                             "border-box"
+
                     }}
+
                 >
 
 
@@ -1114,14 +1943,6 @@ console.log(
                     ================================================= */}
 
                     <PowerFlowCard
-
-                        // dcPower={
-                        //     getDCPower()
-                        // }
-                        // gridPower={
-                        //     getGridPower()
-                        // }
-
 
                         deviceType={
                             deviceType
@@ -1282,13 +2103,13 @@ console.log(
                         CO2 SAVED / TREES PLANTED
                     ================================================= */}
 
-
                     <GenerationEcoCard
+
                         totalGenerationKWh={
                             totalGeneration
                         }
-                    />
 
+                    />
 
                 </div>
 
@@ -1298,14 +2119,17 @@ console.log(
                 ================================================= */}
 
                 <Footer
+
                     data={
                         data
                     }
-                />
 
+                />
 
             </div>
 
         </PageBackground>
+
     );
+
 }
