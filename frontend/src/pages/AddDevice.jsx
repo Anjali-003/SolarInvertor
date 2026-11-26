@@ -8014,6 +8014,7 @@ import P from "../theme/colors";
 import {
   isDeviceSaved,
   saveDeviceMeta,
+  isValidImei,
 } from "../utils/deviceMeta";
 
 
@@ -8354,7 +8355,10 @@ setResolvedImei("");
     try {
         // Backend accepts serial number and resolves it to IMEI
         const res = await fetch(
+
             `/api/user/devices/${encodeURIComponent(scannedCode)}`
+            // VPSCHANGE
+            // `${API_BASE}/api/user/devices/${encodeURIComponent(scannedCode)}`
         );
 
         const result = await res.json();
@@ -8365,13 +8369,19 @@ setResolvedImei("");
         }
 
         // Retrieve actual IMEI from backend
-        const actualImei = result?.device?.imei;
+        const actualImei = String(
 
-        if (!/^\d{15}$/.test(String(actualImei ?? ""))) {
-            setError("Invalid IMEI returned by server");
-            return;
-        }
+    result?.device?.imei ?? ""
 
+).trim();
+
+if (!isValidImei(actualImei)) {
+
+    setError("Invalid IMEI returned by server");
+
+    return;
+
+}
         // Store actual IMEI for later operations
         setResolvedImei(actualImei);
 
@@ -8609,10 +8619,13 @@ const getSelectedDeviceConfig = () => {
 
         // const cleanImei =
         //     imei.trim();
-        const cleanImei = resolvedImei;
+        const cleanImei = String(
 
+    resolvedImei ?? ""
 
-        if (!cleanImei) {
+).trim();
+
+if (!isValidImei(cleanImei)) {
 
             setError(
                 "Please scan or enter the device code"
@@ -8630,7 +8643,10 @@ const getSelectedDeviceConfig = () => {
 
         const res =
             await fetch(
+
                 `/api/user/devices/${encodeURIComponent(cleanImei)}`
+                // VPSCHANGE
+                // `${API_BASE}/api/user/devices/${encodeURIComponent(cleanImei)}`
             );
 
 
@@ -8654,6 +8670,24 @@ const getSelectedDeviceConfig = () => {
             return;
         }
 
+        const verifiedImei = String(
+
+    result?.device?.imei ?? ""
+
+).trim();
+
+if (
+    !isValidImei(verifiedImei) ||
+    verifiedImei !== cleanImei
+) {
+
+    setError("Invalid device IMEI returned by server");
+
+    setPopup(null);
+
+    return;
+
+}
 
         // =====================================================
         // GET SELECTED DEVICE CONFIG
@@ -8777,10 +8811,15 @@ const getSelectedDeviceConfig = () => {
     setError("");
 
     // const cleanImei = imei.trim();
-    const cleanImei = resolvedImei;
+    const cleanImei = String(
 
-    // ONLY REQUIRE NON-EMPTY CODE
-    if (!cleanImei) {
+    resolvedImei ?? ""
+
+).trim();
+
+// REQUIRE VALID RESOLVED IMEI
+
+if (!isValidImei(cleanImei)) {
       setError("Please scan or enter the device code");
       setPopup("details");
       return;
@@ -8807,6 +8846,9 @@ const getSelectedDeviceConfig = () => {
     try {
       // VERIFY DEVICE EXISTS ON SERVER
       const res = await fetch(`/api/user/devices/${encodeURIComponent(cleanImei)}`);
+      // VPSCHANGE
+      // const res = await fetch(`${API_BASE}/api/user/devices/${encodeURIComponent(cleanImei)}`);
+      
       const result = await res.json();
 
       if (!res.ok) {
@@ -8822,7 +8864,24 @@ const getSelectedDeviceConfig = () => {
       //     ? Number(rating.match(/[\d.]+/)?.[0])
       //     : null;
 
+const verifiedImei = String(
 
+    result?.device?.imei ?? ""
+
+).trim();
+
+if (
+    !isValidImei(verifiedImei) ||
+    verifiedImei !== cleanImei
+) {
+
+    setError("Invalid device IMEI returned by server");
+
+    setPopup("details");
+
+    return;
+
+}
 
       const {
     deviceVersion,
@@ -8842,26 +8901,46 @@ const getSelectedDeviceConfig = () => {
       //   addedAt: new Date().toISOString(),
       // });
 
-  saveDeviceMeta(cleanImei, {
-    nickname: nickname.trim(),
+  const savedSuccessfully = saveDeviceMeta(
 
-    deviceType: productType,
+    verifiedImei,
 
-    model,
+    {
 
-    deviceVersion,
+        nickname: nickname.trim(),
 
-    rating:
-        deviceVersion === 7
+        deviceType: productType,
+
+        model,
+
+        deviceVersion,
+
+        rating: deviceVersion === 7
             ? rating
             : null,
 
-    ratedCapacityKw,
+        ratedCapacityKw,
 
-    location: address.trim(),
+        location: address.trim(),
 
-    addedAt: new Date().toISOString(),
-});
+        serial_number:
+            result.device.serial_number ?? null,
+
+        addedAt: new Date().toISOString(),
+
+    }
+
+);
+
+if (!savedSuccessfully) {
+
+    setError("Unable to save device on this phone");
+
+    setPopup("details");
+
+    return;
+
+}
 
       // REFRESH DEVICE LIST
       await refreshDevices();

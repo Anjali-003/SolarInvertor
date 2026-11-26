@@ -220,8 +220,29 @@ exports.lookupDeviceByImei = async (req, res) => {
 
         const inventory = inventoryRows[0];
 
-        const resolvedImei = inventory.imei;
+const resolvedImei = String(
 
+    inventory.imei ?? ""
+
+).trim();
+
+if (!/^\d{15}$/.test(resolvedImei)) {
+
+    console.error(
+
+        "Invalid IMEI in factory inventory:",
+
+        inventory
+
+    );
+
+    return res.status(500).json({
+
+        error: "Invalid IMEI mapping in factory inventory"
+
+    });
+
+}
         // =====================================================
         // 3. FETCH REGISTERED DEVICE
         // =====================================================

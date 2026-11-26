@@ -1149,7 +1149,7 @@ else if (deviceType === 7) {
               Details
             </div>
 
-            <DetailRow label="DEVICE NO." value={device.imei || "--"} />
+            <DetailRow label="DEVICE NO." value={device.serial_number || "--"} />
 
             <DetailRow label="DEVICE TYPE" value={device.deviceType || "--"} />
 
