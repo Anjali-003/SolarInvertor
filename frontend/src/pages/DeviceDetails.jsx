@@ -963,11 +963,11 @@ const device =
         Date.now() -
         lastUpdated.getTime()
       ) >=
-      3 * 60 * 1000;
+      5 * 60 * 1000;
 
 
     const intervalTooLarge =
-      stInterval / 4 >= 1;
+      stInterval / 5 > 1;
 
 
     const statusFromST3 =

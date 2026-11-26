@@ -295,7 +295,7 @@ const stInterval =
 
 const intervalTooLarge =
     hasSTInterval
-        ? stInterval / 4 >= 1
+        ? stInterval / 5 > 1
         : null;
 
 
@@ -321,7 +321,7 @@ const dataTooOld =
             Date.now() -
             updatedAt
         ) >=
-        3 * 60 * 1000
+        5 * 60 * 1000
         : null;
 
 
