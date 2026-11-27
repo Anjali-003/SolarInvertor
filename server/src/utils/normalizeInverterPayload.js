@@ -98,11 +98,21 @@ function normalizeVD5(payload) {
         LKWL !== -1
     ) {
 
-        cumulativeEnergy =
-            combineUint16(
-                LKWH,
-                LKWL
-            );
+        // cumulativeEnergy =
+        //     combineUint16(
+        //         LKWH,
+        //         LKWL
+        //     );
+        const combinedEnergy =
+    combineUint16(
+        LKWH,
+        LKWL
+    );
+
+cumulativeEnergy =
+    combinedEnergy !== null
+        ? combinedEnergy / 10
+        : null;
     }
 
 

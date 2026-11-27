@@ -1157,7 +1157,7 @@ console.log(
                     {/* =================================================
                         GENERATION SUMMARY
                     ================================================= */}
-
+{/* 
                     <GenerationSummary
 
                         energy={
@@ -1169,7 +1169,13 @@ console.log(
                         }
 
                     />
+ */}
 
+ <GenerationSummary
+    energy={energy}
+    total={cumulativeEnergy}
+    deviceType={data?.deviceType}
+/>
 
                     {/* =================================================
                         CUF SUMMARY

@@ -569,7 +569,7 @@ const systemStatusColor =
                 />
 
 
-                <ParameterRow
+                {/* <ParameterRow
                     label="Today Gen"
                     value={
                         sanitizeReading(
@@ -578,8 +578,19 @@ const systemStatusColor =
                         )
                     }
                     unit="kWh"
-                />
-
+                /> */}
+<ParameterRow
+    label="Today Gen"
+    value={
+        sanitizeReading(
+            energy?.today != null
+                ? Number(energy.today) / 10
+                : null,
+            "energyKWh"
+        )
+    }
+    unit="kWh"
+/>
 
                 <ParameterRow
                     label="Total Gen"
