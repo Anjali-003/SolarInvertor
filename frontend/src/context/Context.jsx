@@ -1602,26 +1602,49 @@ export function InverterProvider({ children }) {
       // VD = 5
       // =====================================================
 
+      // if (deviceType === 5) {
+
+      //   const lkwhHigh = Number(payload.LKWH);
+      //   const lkwhLow = Number(payload.LKWL);
+
+      //   if (
+      //     Number.isFinite(lkwhHigh) &&
+      //     Number.isFinite(lkwhLow) &&
+      //     lkwhHigh !== -1 &&
+      //     lkwhLow !== -1
+      //   ) {
+
+      //     cumulativeEnergy = combineUint16(
+      //       lkwhHigh,
+      //       lkwhLow
+      //     );
+
+      //   }
+
+      // }
+
       if (deviceType === 5) {
+    const lkwhHigh = Number(payload.LKWH);
+    const lkwhLow = Number(payload.LKWL);
 
-        const lkwhHigh = Number(payload.LKWH);
-        const lkwhLow = Number(payload.LKWL);
+    if (
+        Number.isFinite(lkwhHigh) &&
+        Number.isFinite(lkwhLow) &&
+        lkwhHigh !== -1 &&
+        lkwhLow !== -1
+    ) {
+        const combinedEnergy =
+            combineUint16(
+                lkwhHigh,
+                lkwhLow
+            );
 
-        if (
-          Number.isFinite(lkwhHigh) &&
-          Number.isFinite(lkwhLow) &&
-          lkwhHigh !== -1 &&
-          lkwhLow !== -1
-        ) {
-
-          cumulativeEnergy = combineUint16(
-            lkwhHigh,
-            lkwhLow
-          );
-
-        }
-
-      }
+        cumulativeEnergy =
+            combinedEnergy !== null
+                ? combinedEnergy / 10
+                : null;
+    }
+}
 
       // =====================================================
       // VD = 7
