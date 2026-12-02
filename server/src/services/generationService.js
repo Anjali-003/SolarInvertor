@@ -628,6 +628,10 @@ function getMonthKey(date) {
     );
 }
 
+function getYearKey(date) {
+    return `${date.getFullYear()}-01-01`;
+}
+
 // =====================================================
 // PROCESS GENERATION READING
 // =====================================================
@@ -658,6 +662,7 @@ async function processGenerationReading(
 
     const recordDate = toMysqlDate(readingDate);
     const monthKey = getMonthKey(readingDate);
+    const yearKey = getYearKey(readingDate);
 
     const connection = await pool.getConnection();
 
@@ -668,35 +673,74 @@ async function processGenerationReading(
         // LOCK CURRENT GENERATION STATE
         // =====================================================
 
+        // const [stateRows] = await connection.execute(
+        //     `
+        //     SELECT
+        //         current_lkwh,
+        //         last_lkwh,
+        //         today_generated_kwh,
+        //         month_generated_kwh,
+        //         continuous_generation_kwh,
+
+        //         DATE_FORMAT(
+        //             state_date,
+        //             '%Y-%m-%d'
+        //         ) AS state_date,
+
+        //         DATE_FORMAT(
+        //             state_month,
+        //             '%Y-%m-%d'
+        //         ) AS state_month,
+
+        //         last_reading_at
+
+        //     FROM generation_state
+
+        //     WHERE imei = ?
+
+        //     FOR UPDATE
+        //     `,
+        //     [imei]
+        // );
+
+
+
+
         const [stateRows] = await connection.execute(
-            `
-            SELECT
-                current_lkwh,
-                last_lkwh,
-                today_generated_kwh,
-                month_generated_kwh,
-                continuous_generation_kwh,
+    `
+    SELECT
+        current_lkwh,
+        last_lkwh,
+        today_generated_kwh,
+        month_generated_kwh,
+        year_generated_kwh,
+        continuous_generation_kwh,
 
-                DATE_FORMAT(
-                    state_date,
-                    '%Y-%m-%d'
-                ) AS state_date,
+        DATE_FORMAT(
+            state_date,
+            '%Y-%m-%d'
+        ) AS state_date,
 
-                DATE_FORMAT(
-                    state_month,
-                    '%Y-%m-%d'
-                ) AS state_month,
+        DATE_FORMAT(
+            state_month,
+            '%Y-%m-%d'
+        ) AS state_month,
 
-                last_reading_at
+        DATE_FORMAT(
+            state_year,
+            '%Y-%m-%d'
+        ) AS state_year,
 
-            FROM generation_state
+        last_reading_at
 
-            WHERE imei = ?
+    FROM generation_state
 
-            FOR UPDATE
-            `,
-            [imei]
-        );
+    WHERE imei = ?
+
+    FOR UPDATE
+    `,
+    [imei]
+);
 
         // =====================================================
         // FIRST READING
@@ -714,33 +758,66 @@ async function processGenerationReading(
              * Today and Month generation start at zero.
              */
 
-            await connection.execute(
-                `
-                INSERT INTO generation_state
-                (
-                    imei,
-                    current_lkwh,
-                    last_lkwh,
-                    today_generated_kwh,
-                    month_generated_kwh,
-                    continuous_generation_kwh,
-                    state_date,
-                    state_month,
-                    last_reading_at
-                )
+            // await connection.execute(
+            //     `
+            //     INSERT INTO generation_state
+            //     (
+            //         imei,
+            //         current_lkwh,
+            //         last_lkwh,
+            //         today_generated_kwh,
+            //         month_generated_kwh,
+            //         continuous_generation_kwh,
+            //         state_date,
+            //         state_month,
+            //         last_reading_at
+            //     )
 
-                VALUES (?, ?, ?, 0, 0, ?, ?, ?, ?)
-                `,
-                [
-                    imei,
-                    lkwh,
-                    lkwh,
-                    lkwh,
-                    recordDate,
-                    monthKey,
-                    readingDate
-                ]
-            );
+            //     VALUES (?, ?, ?, 0, 0, ?, ?, ?, ?)
+            //     `,
+            //     [
+            //         imei,
+            //         lkwh,
+            //         lkwh,
+            //         lkwh,
+            //         recordDate,
+            //         monthKey,
+            //         readingDate
+            //     ]
+            // );
+
+
+
+            await connection.execute(
+    `
+    INSERT INTO generation_state
+    (
+        imei,
+        current_lkwh,
+        last_lkwh,
+        today_generated_kwh,
+        month_generated_kwh,
+        year_generated_kwh,
+        continuous_generation_kwh,
+        state_date,
+        state_month,
+        state_year,
+        last_reading_at
+    )
+
+    VALUES (?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?)
+    `,
+    [
+        imei,
+        lkwh,
+        lkwh,
+        lkwh,
+        recordDate,
+        monthKey,
+        yearKey,
+        readingDate
+    ]
+);
 
             // Establish today's initial baseline.
 
@@ -786,12 +863,16 @@ async function processGenerationReading(
 
         let monthGenerated =
             Number(state.month_generated_kwh) || 0;
+        
+            let yearGenerated =
+    Number(state.year_generated_kwh) || 0;
 
         let continuousGeneration =
             Number(state.continuous_generation_kwh) || 0;
 
         const previousDate = state.state_date || null;
         const previousMonth = state.state_month || null;
+        const previousYear = state.state_year || null;
 
         // =====================================================
         // REJECT INVALID OR OUT-OF-ORDER READINGS
@@ -839,6 +920,8 @@ async function processGenerationReading(
 
         const newDay = previousDate !== recordDate;
         const newMonth = previousMonth !== monthKey;
+        const newYear = previousYear !== yearKey;
+
 
         if (newDay) {
             todayGenerated = 0;
@@ -847,6 +930,9 @@ async function processGenerationReading(
         if (newMonth) {
             monthGenerated = 0;
         }
+        if (newYear) {
+    yearGenerated = 0;
+}
 
         // =====================================================
         // CALCULATE GENERATION
@@ -856,40 +942,74 @@ async function processGenerationReading(
 
         todayGenerated += delta;
         monthGenerated += delta;
+        yearGenerated += delta;
         continuousGeneration += delta;
 
         // =====================================================
         // UPDATE GENERATION STATE
         // =====================================================
 
+        // await connection.execute(
+        //     `
+        //     UPDATE generation_state
+
+        //     SET
+        //         current_lkwh = ?,
+        //         last_lkwh = ?,
+        //         today_generated_kwh = ?,
+        //         month_generated_kwh = ?,
+        //         continuous_generation_kwh = ?,
+        //         state_date = ?,
+        //         state_month = ?,
+        //         last_reading_at = ?
+
+        //     WHERE imei = ?
+        //     `,
+        //     [
+        //         lkwh,
+        //         lkwh,
+        //         todayGenerated,
+        //         monthGenerated,
+        //         continuousGeneration,
+        //         recordDate,
+        //         monthKey,
+        //         readingDate,
+        //         imei
+        //     ]
+        //);
+
         await connection.execute(
-            `
-            UPDATE generation_state
+    `
+    UPDATE generation_state
 
-            SET
-                current_lkwh = ?,
-                last_lkwh = ?,
-                today_generated_kwh = ?,
-                month_generated_kwh = ?,
-                continuous_generation_kwh = ?,
-                state_date = ?,
-                state_month = ?,
-                last_reading_at = ?
+    SET
+        current_lkwh = ?,
+        last_lkwh = ?,
+        today_generated_kwh = ?,
+        month_generated_kwh = ?,
+        year_generated_kwh = ?,
+        continuous_generation_kwh = ?,
+        state_date = ?,
+        state_month = ?,
+        state_year = ?,
+        last_reading_at = ?
 
-            WHERE imei = ?
-            `,
-            [
-                lkwh,
-                lkwh,
-                todayGenerated,
-                monthGenerated,
-                continuousGeneration,
-                recordDate,
-                monthKey,
-                readingDate,
-                imei
-            ]
-        );
+    WHERE imei = ?
+    `,
+    [
+        lkwh,
+        lkwh,
+        todayGenerated,
+        monthGenerated,
+        yearGenerated,
+        continuousGeneration,
+        recordDate,
+        monthKey,
+        yearKey,
+        readingDate,
+        imei
+    ]
+);
 
         // =====================================================
         // UPDATE DAILY ENERGY

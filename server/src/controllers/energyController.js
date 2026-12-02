@@ -1395,12 +1395,41 @@ async (
         // =============================================
         // CURRENT GENERATION STATE
         // =============================================
+// const [stateRows] = await pool.execute(
+//     `
+//     SELECT
+//         current_lkwh,
+//         today_generated_kwh,
+//         month_generated_kwh,
+//         continuous_generation_kwh,
+
+//         DATE_FORMAT(
+//             state_date,
+//             '%Y-%m-%d'
+//         ) AS state_date,
+
+//         DATE_FORMAT(
+//             state_month,
+//             '%Y-%m-%d'
+//         ) AS state_month
+
+//     FROM generation_state
+
+//     WHERE imei = ?
+
+//     LIMIT 1
+//     `,
+//     [imei]
+// );
+
+
 const [stateRows] = await pool.execute(
     `
     SELECT
         current_lkwh,
         today_generated_kwh,
         month_generated_kwh,
+        year_generated_kwh,
         continuous_generation_kwh,
 
         DATE_FORMAT(
@@ -1411,12 +1440,15 @@ const [stateRows] = await pool.execute(
         DATE_FORMAT(
             state_month,
             '%Y-%m-%d'
-        ) AS state_month
+        ) AS state_month,
+
+        DATE_FORMAT(
+            state_year,
+            '%Y-%m-%d'
+        ) AS state_year
 
     FROM generation_state
-
     WHERE imei = ?
-
     LIMIT 1
     `,
     [imei]
@@ -1463,6 +1495,7 @@ const [stateRows] = await pool.execute(
 
         const currentDate = toMysqlDate(now);
 const currentMonth = toMysqlDate(monthStart);
+const currentYear = toMysqlDate(yearStart);
 
 const today =
     state?.state_date === currentDate
@@ -1514,41 +1547,52 @@ const monthly =
         // YEAR ENERGY
         // =============================================
 
-        const [yearRows] =
-            await pool.execute(
-                `
-                SELECT
-                    COALESCE(
-                        SUM(
-                            generated_kwh
-                        ),
-                        0
-                    ) AS generated_kwh
+        // const [yearRows] =
+        //     await pool.execute(
+        //         `
+        //         SELECT
+        //             COALESCE(
+        //                 SUM(
+        //                     generated_kwh
+        //                 ),
+        //                 0
+        //             ) AS generated_kwh
 
-                FROM daily_energy
+        //         FROM daily_energy
 
-                WHERE imei = ?
-                  AND record_date >= ?
-                  AND record_date <= ?
-                `,
-                [
-                    imei,
-                    toMysqlDate(
-                        yearStart
-                    ),
-                    toMysqlDate(
-                        now
-                    )
-                ]
-            );
+        //         WHERE imei = ?
+        //           AND record_date >= ?
+        //           AND record_date <= ?
+        //         `,
+        //         [
+        //             imei,
+        //             toMysqlDate(
+        //                 yearStart
+        //             ),
+        //             toMysqlDate(
+        //                 now
+        //             )
+        //         ]
+        //     );
+
+//   const yearly =
+//             Number(
+//                 yearRows[0]
+//                     ?.generated_kwh ||
+//                 0
+//             );
 
 
-        const yearly =
-            Number(
-                yearRows[0]
-                    ?.generated_kwh ||
-                0
-            );
+        // =====================================================
+// YEAR ENERGY FROM GENERATION STATE
+// =====================================================
+
+const yearly =
+    state?.state_year === currentYear
+        ? Number(state.year_generated_kwh)
+        : 0;
+
+
 
 
         // =============================================
