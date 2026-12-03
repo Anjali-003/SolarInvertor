@@ -209,6 +209,29 @@ exports.registerDevice = async (req, res) => {
     // 5. Save device in database
     // --------------------------------------------------
 
+    //-------------------------------------------------------------- Anjali's Code---------------------------------------------------------
+    //  await pool.execute(
+    //         `
+    //         INSERT INTO devices
+    //         (
+    //             imei,
+    //             vendor_id,
+    //             solution,
+    //             device_version,
+    //             mqtt_password
+    //         )
+    //         VALUES (?, ?, ?, ?, ?)
+    //         `,
+    //         [
+    //             imei,
+    //             null,
+    //             solution,
+    //             deviceVersion,
+    //             mqttPassword
+    //         ]
+    //     );
+
+    // -------------------------------------------Mahendra's Code----------------------------------------------------
     await pool.execute(
       `
             INSERT INTO devices
