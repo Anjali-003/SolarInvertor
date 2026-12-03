@@ -123,29 +123,43 @@
 // export const userApiFetch = (url, options = {}) =>
 //     apiFetch(url, options, "user");
 
+
 // export const adminApiFetch = (url, options = {}) =>
 //     apiFetch(url, options, "admin");
+
+
 
 import axios from "axios";
 
 const api = axios.create({
-  // baseURL: "http://localhost:3000/api"
-  //VPSCHANGE
-  baseURL: "/api",
+
+    baseURL: "http://localhost:3000/api"
+    //VPSCHANGE
+        // baseURL: "/api"
+
+
 });
 
 api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("adminToken");
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    (config) => {
 
-    return config;
-  },
+        const token =
+            localStorage.getItem("adminToken");
 
-  (error) => Promise.reject(error),
+        if (token) {
+
+            config.headers.Authorization =
+                `Bearer ${token}`;
+
+        }
+
+        return config;
+
+    },
+
+    (error) => Promise.reject(error)
+
 );
 
 export default api;

@@ -230,6 +230,7 @@ export default function Footer({ paths = {} }) {
 
     {
       name: "Plant",
+      // path: "/",
       label: "Plant",
       path: paths.plant ?? "/home",
 

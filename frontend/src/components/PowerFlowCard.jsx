@@ -17,81 +17,137 @@ import inverterImage from "../assets/inverter.png";
 //   return { inverterConnected, gridConnected, label };
 // }
 
+
 function parseGridStatus(st3) {
-  const val = Number(st3);
+    const val =
+        Number(st3);
 
-  if (!Number.isFinite(val)) {
+    if (!Number.isFinite(val)) {
+        return {
+            inverterConnected: false,
+            gridConnected: false,
+            label: "NO DATA"
+        };
+    }
+
+    // ST3 bit 0
+    const inverterConnected =
+        Boolean(
+            val &
+            (1 << 0)
+        );
+
+    // ST3 bit 1
+    const gridConnected =
+        Boolean(
+            val &
+            (1 << 1)
+        );
+
+    let label =
+        "DISCONNECTED";
+
+    if (
+        inverterConnected &&
+        gridConnected
+    ) {
+        label =
+            "GRID CONNECTED";
+
+    } else if (
+        inverterConnected
+    ) {
+        label =
+            "OFF-GRID";
+
+    } else if (
+        gridConnected
+    ) {
+        label =
+            "GRID ONLY";
+    }
+
     return {
-      inverterConnected: false,
-      gridConnected: false,
-      label: "NO DATA",
+        inverterConnected,
+        gridConnected,
+        label
     };
-  }
-
-  // ST3 bit 0
-  const inverterConnected = Boolean(val & (1 << 0));
-
-  // ST3 bit 1
-  const gridConnected = Boolean(val & (1 << 1));
-
-  let label = "DISCONNECTED";
-
-  if (inverterConnected && gridConnected) {
-    label = "GRID CONNECTED";
-  } else if (inverterConnected) {
-    label = "OFF-GRID";
-  } else if (gridConnected) {
-    label = "GRID ONLY";
-  }
-
-  return {
-    inverterConnected,
-    gridConnected,
-    label,
-  };
 }
 
-function getInverterStatus({ st3, stInterval, lastUpdated }) {
-  // =====================================================
-  // ST3 BIT 2
-  // =====================================================
+function getInverterStatus({
+    st3,
+    stInterval,
+    lastUpdated
+}) {
+    // =====================================================
+    // ST3 BIT 2
+    // =====================================================
 
-  const status3 = Number(st3 ?? 0);
+    const status3 =
+        Number(st3 ?? 0);
 
-  const statusFromST3 = Boolean(status3 & (1 << 2));
+    const statusFromST3 =
+        Boolean(
+            status3 &
+            (1 << 2)
+        );
 
-  // =====================================================
-  // STINTERVAL
-  // =====================================================
 
-  const interval = Number(stInterval ?? 0);
+    // =====================================================
+    // STINTERVAL
+    // =====================================================
 
-  const intervalTooLarge = interval / 4 >= 1;
+    const interval =
+        Number(stInterval ?? 0);
 
-  // =====================================================
-  // LAST UPDATED
-  // =====================================================
+    const intervalTooLarge =
+        interval / 4 >= 1;
 
-  const updatedAt = lastUpdated ? new Date(lastUpdated).getTime() : null;
 
-  const dataTooOld = !updatedAt || Date.now() - updatedAt >= 3 * 60 * 1000;
+    // =====================================================
+    // LAST UPDATED
+    // =====================================================
 
-  // =====================================================
-  // FINAL INVERTER STATUS
-  // =====================================================
+    const updatedAt =
+        lastUpdated
+            ? new Date(lastUpdated).getTime()
+            : null;
 
-  const inverterOn = statusFromST3 && !dataTooOld && !intervalTooLarge;
+    const dataTooOld =
+        !updatedAt ||
+        (
+            Date.now() -
+            updatedAt
+        ) >=
+        3 * 60 * 1000;
 
-  return {
-    inverterOn,
-    statusText: inverterOn ? "INVERTER ON" : "INVERTER OFF",
 
-    statusColor: inverterOn ? P.green : P.red,
+    // =====================================================
+    // FINAL INVERTER STATUS
+    // =====================================================
 
-    statusFromST3,
-    intervalTooLarge,
-    dataTooOld,
-  };
+    const inverterOn =
+        statusFromST3 &&
+        !dataTooOld &&
+        !intervalTooLarge;
+
+
+    return {
+        inverterOn,
+        statusText:
+            inverterOn
+                ? "INVERTER ON"
+                : "INVERTER OFF",
+
+        statusColor:
+            inverterOn
+                ? P.green
+                : P.red,
+
+        statusFromST3,
+        intervalTooLarge,
+        dataTooOld
+    };
 }
 
 // function parseGridStatus(st3) {
@@ -150,14 +206,10 @@ function getInverterStatus({ st3, stInterval, lastUpdated }) {
 //     };
 // }
 
+
 function TowerIcon({ size = 44, color }) {
   return (
-    <svg
-      width={size}
-      height={size * (502 / 502)}
-      viewBox="0 0 502.002 502.002"
-      style={{ color }}
-    >
+    <svg width={size} height={size * (502 / 502)} viewBox="0 0 502.002 502.002" style={{ color }}>
       <g>
         <path
           fill="currentColor"
@@ -202,12 +254,7 @@ function TowerIcon({ size = 44, color }) {
 
 function SolarIcon({ size = 46, color }) {
   return (
-    <svg
-      width={size}
-      height={size * (244 / 260)}
-      viewBox="0 0 260 244"
-      style={{ color }}
-    >
+    <svg width={size} height={size * (244 / 260)} viewBox="0 0 260 244" style={{ color }}>
       <path
         fill="currentColor"
         d="M258,54v-8h-25.176c-0.596-3.416-1.941-6.576-3.86-9.307l17.806-17.806l-5.656-5.657l-17.803,17.802
@@ -243,19 +290,148 @@ function SolarIcon({ size = 46, color }) {
 // } = parseGridStatus(st3);
 
 export default function PowerFlowCard({
-  dcPower = "--",
-  solarPower = "--",
-  st3 = null,
-  stInterval = null,
-  lastUpdated = null,
+    solarPower = "--",
+    st3 = null,
+    stInterval = null,
+    lastUpdated = null,
+        deviceType = null,
+    ist = null,
+    powerFlowValue = "--"
 }) {
-  const { inverterConnected, gridConnected, label } = parseGridStatus(st3);
 
-  const { inverterOn, statusText, statusColor } = getInverterStatus({
-    st3,
-    stInterval,
-    lastUpdated,
-  });
+    // const {
+    //     inverterConnected,
+    //     gridConnected,
+    //     label
+    // } =
+    //     parseGridStatus(
+    //         st3
+    //     );
+
+
+    // const {
+    //     inverterOn,
+    //     statusText,
+    //     statusColor
+    // } =
+    //     getInverterStatus({
+    //         st3,
+    //         stInterval,
+    //         lastUpdated
+    //     });
+
+
+    // =====================================================
+// DEVICE TYPE
+// =====================================================
+
+const vd =
+    Number(deviceType);
+
+
+// =====================================================
+// GRID STATUS
+//
+// VD5:
+// Existing ST3 logic.
+//
+// VD7:
+// Grid status is not available.
+// =====================================================
+
+let inverterConnected = false;
+let gridConnected = false;
+let label = "--";
+
+
+if (vd === 5) {
+
+    const gridStatus =
+        parseGridStatus(
+            st3
+        );
+
+    inverterConnected =
+        gridStatus.inverterConnected;
+
+    gridConnected =
+        gridStatus.gridConnected;
+
+    label =
+        gridStatus.label;
+}
+
+
+// =====================================================
+// INVERTER STATUS
+// =====================================================
+
+let inverterOn = false;
+
+let statusText =
+    "INVERTER OFF";
+
+let statusColor =
+    P.red;
+
+
+// -----------------------------------------------------
+// VD = 5
+//
+// Keep existing logic:
+// ST3 + STINTERVAL + lastUpdated
+// -----------------------------------------------------
+
+if (vd === 5) {
+
+    const inverterStatus =
+        getInverterStatus({
+            st3,
+            stInterval,
+            lastUpdated
+        });
+
+
+    inverterOn =
+        inverterStatus.inverterOn;
+
+    statusText =
+        inverterStatus.statusText;
+
+    statusColor =
+        inverterStatus.statusColor;
+}
+
+
+// -----------------------------------------------------
+// VD = 7
+//
+// IST:
+// 0 = inverter OFF
+// 1 = inverter ON
+// -----------------------------------------------------
+
+else if (vd === 7) {
+
+    const istValue =
+        Number(ist);
+
+
+    inverterOn =
+        istValue === 1;
+
+
+    statusText =
+        inverterOn
+            ? "INVERTER ON"
+            : "INVERTER OFF";
+
+
+    statusColor =
+        inverterOn
+            ? P.green
+            : P.red;
+}
 
   return (
     <div
@@ -278,45 +454,17 @@ export default function PowerFlowCard({
           fontFamily: "'DM Sans', sans-serif",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-          }}
-        >
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
           {/* GRID */}
-          <div
-            style={{
-              textAlign: "center",
-              width: 90,
-              minWidth: 0,
-              paddingTop: 50,
-            }}
-          >
+          <div style={{ textAlign: "center", width: 90, minWidth: 0, paddingTop: 50 }}>
             {/* <TowerIcon size={44} color={P.textAmberBright} /> */}
             <TowerIcon size={44} color="#ffffff" />
-            <div
-              style={{
-                marginTop: 4,
-                fontSize: 16,
-                fontWeight: 700,
-                color: "#ffffff",
-                lineHeight: 1,
-              }}
-            >
-              {dcPower}
+            <div style={{ marginTop: 4, fontSize: 16, fontWeight: 700, color: "#ffffff", lineHeight: 1 }}>
+              {/* {dcPower} */}
+              {/* {gridPower} */}
+              {powerFlowValue}
             </div>
-            <div
-              style={{
-                marginTop: 3,
-                fontSize: 11,
-                color: "#ffffff",
-                fontWeight: 500,
-              }}
-            >
-              VA
-            </div>
+            <div style={{ marginTop: 3, fontSize: 11, color: "#ffffff", fontWeight: 500 }}>VA</div>
           </div>
 
           {/* arrow: grid -> inverter (points right, into inverter) */}
@@ -325,33 +473,13 @@ export default function PowerFlowCard({
             <path d="M22 3L30 10L22 17" stroke={gridConnected ? P.green : P.textLight} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg> */}
 
-          <svg
-            width="30"
-            height="18"
-            viewBox="0 0 34 20"
-            fill="none"
-            style={{ marginTop: 70, flexShrink: 0 }}
-          >
-            <line
-              x1="30"
-              y1="10"
-              x2="8"
-              y2="10"
-              stroke={inverterConnected ? P.green : P.textLight}
-              strokeWidth="6"
-              strokeLinecap="round"
-            />
-            <path
-              d="M12 3L4 10L12 17"
-              stroke={inverterConnected ? P.green : P.textLight}
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+          <svg width="30" height="18" viewBox="0 0 34 20" fill="none" style={{ marginTop: 70, flexShrink: 0 }}>
+            <line x1="30" y1="10" x2="8" y2="10" stroke={inverterConnected ? P.green : P.textLight} strokeWidth="6" strokeLinecap="round" />
+            <path d="M12 3L4 10L12 17" stroke={inverterConnected ? P.green : P.textLight} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
 
           {/* INVERTER */}
-          {/* <div style={{ textAlign: "center", width: 96, minWidth: 0 }}>
+        {/* <div style={{ textAlign: "center", width: 96, minWidth: 0 }}>
             <div
               style={{
                 width: 70,
@@ -405,114 +533,73 @@ export default function PowerFlowCard({
           </div> */}
 
           {/* INVERTER */}
-          <div
-            style={{
-              textAlign: "center",
-              width: 125,
-              minWidth: 0,
-            }}
-          >
-            <img
-              src={inverterImage}
-              alt="Inverter"
-              style={{
-                width: 135,
-                height: 135,
-                objectFit: "contain",
-                display: "block",
-                margin: "0 auto",
-              }}
-            />
+<div
+    style={{
+        textAlign: "center",
+        width: 125,
+        minWidth: 0,
+    }}
+>
+    <img
+        src={inverterImage}
+        alt="Inverter"
+        style={{
+            width: 135,
+            height: 135,
+            objectFit: "contain",
+            display: "block",
+            margin: "0 auto",
+        }}
+    />
 
-            {/* INVERTER ON / OFF */}
-            <div
-              style={{
-                marginTop: 2,
-                fontSize: 13,
-                fontWeight: 800,
-                color: inverterOn ? P.green : P.red,
-                letterSpacing: 0.4,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {/* {inverterStatusLabel} */}
-              {statusText}
-            </div>
+       {/* INVERTER ON / OFF */}
+    <div
+        style={{
+            marginTop: 2,
+            fontSize: 13,
+            fontWeight: 800,
+            // color: inverterOn
+            //     ? P.green
+            //     : P.red,
+            color: statusColor,
+            letterSpacing: 0.4,
+            whiteSpace: "nowrap",
+        }}
+    >
+        {/* {inverterStatusLabel} */}
+        {statusText}
+    </div>
 
-            {/* status */}
-            <div
-              style={{
-                marginTop: 8,
-                fontSize: 11,
-                fontWeight: 700,
-                color: "#ffffff",
-                letterSpacing: 0.3,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {label}
-              {/* {connectionLabel} */}
-            </div>
-          </div>
+    {/* status */}
+    <div
+        style={{
+            marginTop: 8,
+            fontSize: 11,
+            fontWeight: 700,
+            color: "#ffffff",
+            letterSpacing: 0.3,
+            whiteSpace: "nowrap",
+        }}
+    >
+        {label}
+        {/* {connectionLabel} */}
+    </div>
+</div>
 
           {/* arrow: solar -> inverter (points LEFT, into inverter) */}
-          <svg
-            width="30"
-            height="18"
-            viewBox="0 0 34 20"
-            fill="none"
-            style={{ marginTop: 70, flexShrink: 0 }}
-          >
-            <line
-              x1="30"
-              y1="10"
-              x2="8"
-              y2="10"
-              stroke={inverterConnected ? P.green : P.textLight}
-              strokeWidth="6"
-              strokeLinecap="round"
-            />
-            <path
-              d="M12 3L4 10L12 17"
-              stroke={inverterConnected ? P.green : P.textLight}
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+          <svg width="30" height="18" viewBox="0 0 34 20" fill="none" style={{ marginTop: 70, flexShrink: 0 }}>
+            <line x1="30" y1="10" x2="8" y2="10" stroke={inverterConnected ? P.green : P.textLight} strokeWidth="6" strokeLinecap="round" />
+            <path d="M12 3L4 10L12 17" stroke={inverterConnected ? P.green : P.textLight} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
 
           {/* SOLAR */}
-          <div
-            style={{
-              textAlign: "center",
-              width: 90,
-              minWidth: 0,
-              paddingTop: 50,
-            }}
-          >
+          <div style={{ textAlign: "center", width: 90, minWidth: 0, paddingTop: 50 }}>
             {/* <SolarIcon size={46} color={P.textAmberBright} /> */}
             <SolarIcon size={46} color="#ffffff" />
-            <div
-              style={{
-                marginTop: 4,
-                fontSize: 16,
-                fontWeight: 700,
-                color: "#ffffff",
-                lineHeight: 1,
-              }}
-            >
+            <div style={{ marginTop: 4, fontSize: 16, fontWeight: 700, color: "#ffffff", lineHeight: 1 }}>
               {solarPower}
             </div>
-            <div
-              style={{
-                marginTop: 3,
-                fontSize: 11,
-                color: "#ffffff",
-                fontWeight: 500,
-              }}
-            >
-              W
-            </div>
+            <div style={{ marginTop: 3, fontSize: 11, color: "#ffffff", fontWeight: 500 }}>W</div>
           </div>
         </div>
       </div>
