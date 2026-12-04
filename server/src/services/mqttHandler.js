@@ -573,9 +573,19 @@ const parseDeviceVersion = require(
     "../utils/parseDeviceVersion"
 );
 
+// const {
+//     aggregateHourlyLKWH
+// } =
+//     require(
+//         "../services/hourlyEnergyService"
+//     );
+
 const {
-    aggregateHourlyLKWH
-} = require("../services/hourlyEnergyService");
+    processGenerationReading
+} =
+    require(
+        "../services/generationService"
+    );
 
 
 // =====================================================
@@ -1138,27 +1148,80 @@ if (
             );
 
 
+                // =============================================
+// ESTABLISH BASELINE AFTER MANUAL RESET
+// =============================================
+
+// try {
+
+//     await pool.execute(
+//         `
+//         UPDATE generation_reset_state
+
+//         SET
+//             baseline_lkwh = ?,
+//             baseline_set_at = ?
+
+//         WHERE imei = ?
+//           AND baseline_lkwh IS NULL
+//           AND reset_at IS NOT NULL
+//         `,
+//         [
+//             cumulativeEnergy,
+//             recordedAt,
+//             topicInfo.imei
+//         ]
+//     );
+
+// } catch (baselineError) {
+
+//     console.error(
+//         `Failed to establish generation baseline for ${topicInfo.imei}:`,
+//         baselineError
+//     );
+// }
+
+
             // =============================================
             // UPDATE HOURLY ENERGY
             // =============================================
 
-            try {
+                // try {
 
-                await aggregateHourlyLKWH(
-                    topicInfo.imei,
-                    recordedAt
-                );
+                //     await aggregateHourlyLKWH(
+                //         topicInfo.imei,
+                //         recordedAt
+                //     );
 
-            } catch (aggregationError) {
+                // } catch (
+                //     aggregationError
+                // ) {
 
-                console.error(
-                    "Hourly aggregation failed:",
-                    aggregationError
-                );
+                //     console.error(
+                //         "Hourly aggregation failed:",
+                //         aggregationError
+                //     );
+                // }
 
+
+                try {
+
+    await processGenerationReading(
+        topicInfo.imei,
+        cumulativeEnergy,
+        recordedAt
+    );
+
+} catch (
+    generationError
+) {
+
+    console.error(
+        "Generation state update failed:",
+        generationError
+    );
+}
             }
-
-        }
 
 
         // =================================================

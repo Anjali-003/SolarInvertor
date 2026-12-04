@@ -2500,6 +2500,7 @@ import P from "../theme/colors";
 
 // const API_BASE = "http://localhost:3000";
 // VPSCHANGE
+const API_BASE = "";
 
 export default function DownloadReportCard({
     selectedDeviceId,
@@ -2703,9 +2704,9 @@ export default function DownloadReportCard({
             // =================================================
 
             const downloadUrl =
-                `/api/reports/download?${query.toString()}`;
+                // `/api/reports/download?${query.toString()}`;
                 // VPSCHANGE
-                                    // `${API_BASE}/api/reports/download?${query.toString()}`;
+                                    `${API_BASE}/api/reports/download?${query.toString()}`;
 
 
 
@@ -3000,22 +3001,7 @@ export default function DownloadReportCard({
                             Select Report Type
                         </option>
 
-
-                        <option
-                            value="inverter-data"
-                        >
-                            Inverter Data
-                        </option>
-
-
-                        <option
-                            value="event-fault-log"
-                        >
-                            Event Fault Log
-                        </option>
-
-
-                        <option
+<option
                             value="generation-7-days"
                         >
                             Daily Generation (Last 7 Days)
@@ -3034,6 +3020,20 @@ export default function DownloadReportCard({
                         >
                             Daily Generation (Last 3 Months)
                         </option>
+
+                        <option
+                            value="inverter-data"
+                        >
+                            Inverter Data
+                        </option>
+
+
+                        <option
+                            value="event-fault-log"
+                        >
+                            Event Fault Log
+                        </option>
+
 
                     </select>
 

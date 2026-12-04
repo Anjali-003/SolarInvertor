@@ -31,6 +31,7 @@ const LONG_PRESS_MS = 500;
 
 // const API_BASE = "http://localhost:3000";
 // VPSCHANGE
+const API_BASE = "";
 
 export default function MyDevices() {
   const navigate = useNavigate();

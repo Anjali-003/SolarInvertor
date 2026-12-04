@@ -2300,6 +2300,9 @@
 
 const pool = require("../config/database");
 const { decrypt } = require("../utils/encryption");
+const {
+    calculatePeriodCUF
+} = require("../utils/cufUtils");
 
 
 // =====================================================
@@ -2598,7 +2601,7 @@ function getGenerationDateRange(
     ) {
 
         start.setDate(
-            start.getDate() - 7
+            start.getDate() - 6
         );
 
     } else if (
@@ -2701,12 +2704,22 @@ function writeVD5InverterReport(
         }
 
 
-        const cumulativeEnergy =
-            combineUint16(
-                payload?.LKWH,
-                payload?.LKWL
-            );
+        // const cumulativeEnergy =
+        //     combineUint16(
+        //         payload?.LKWH,
+        //         payload?.LKWL
+        //     );
 
+        const combinedEnergy =
+    combineUint16(
+        payload?.LKWH,
+        payload?.LKWL
+    );
+
+const cumulativeEnergy =
+    combinedEnergy !== ""
+        ? combinedEnergy / 10
+        : "";
 
         const csvRow = [
 
@@ -3669,50 +3682,329 @@ function formatMysqlDate(
 // therefore no VD-specific telemetry mapping is needed.
 // =====================================================
 
+// async function generateGenerationHistoryReport({
+//     res,
+//     imei,
+//     reportType,
+//     start,
+//     end
+// }) {
+
+//     // =====================================================
+//     // FIRST AVAILABLE CUF RECORD
+//     // =====================================================
+
+//     const [firstRows] =
+//         await pool.execute(
+//             `
+//             SELECT
+//                 record_date
+
+//             FROM cuf_history
+
+//             WHERE imei = ?
+
+//             ORDER BY
+//                 record_date ASC,
+//                 id ASC
+
+//             LIMIT 1
+//             `,
+//             [
+//                 imei
+//             ]
+//         );
+
+
+//     if (
+//         firstRows.length === 0
+//     ) {
+
+//         return res
+//             .status(404)
+//             .json({
+//                 error:
+//                     "No generation history available for this device"
+//             });
+//     }
+
+
+//     const firstAvailableDate =
+//         mysqlDateToLocalDate(
+//             firstRows[0].record_date
+//         );
+
+
+//     const effectiveStart =
+//         start <
+//         firstAvailableDate
+
+//             ? firstAvailableDate
+
+//             : start;
+
+
+//     // =====================================================
+//     // GET CUF HISTORY
+//     // =====================================================
+
+//     const [rows] =
+//         await pool.execute(
+//             `
+//             SELECT
+//                 record_date,
+//                 daily_generated_kwh,
+//                 cumulative_generation_kwh,
+//                 daily_cuf,
+//                 monthly_cuf,
+//                 yearly_cuf,
+//                 updated_at
+
+//             FROM cuf_history
+
+//             WHERE
+//                 imei = ?
+//                 AND record_date >= ?
+//                 AND record_date <= ?
+
+//             ORDER BY
+//                 record_date ASC
+//             `,
+//             [
+//                 imei,
+
+//                 formatMysqlDate(
+//                     effectiveStart
+//                 ),
+
+//                 formatMysqlDate(
+//                     end
+//                 )
+//             ]
+//         );
+
+
+//     if (
+//         rows.length === 0
+//     ) {
+
+//         return res
+//             .status(404)
+//             .json({
+//                 error:
+//                     "No generation history available for selected period"
+//             });
+//     }
+
+
+//     // =====================================================
+//     // FILE NAME
+//     // =====================================================
+
+//     const fromDate =
+//         formatFilenameDate(
+//             effectiveStart
+//         );
+
+//     const toDate =
+//         formatFilenameDate(
+//             end
+//         );
+
+
+//     const filename =
+//         `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
+
+
+//     res.setHeader(
+//         "Content-Type",
+//         "text/csv; charset=utf-8"
+//     );
+
+//     res.setHeader(
+//         "Content-Disposition",
+//         `attachment; filename="${filename}"`
+//     );
+
+
+//     // Excel UTF-8 BOM
+//     res.write(
+//         "\uFEFF"
+//     );
+
+
+//     // =====================================================
+//     // METADATA
+//     // =====================================================
+
+//     res.write(
+//         `Report Type:,${csvValue(reportType)}\n`
+//     );
+
+//     res.write(
+//         `IMEI:,${csvValue(imei)}\n`
+//     );
+
+//     res.write(
+//         `From:,${csvValue(
+//             formatReportDate(
+//                 effectiveStart
+//             )
+//         )}\n`
+//     );
+
+//     res.write(
+//         `To:,${csvValue(
+//             formatReportDate(
+//                 end
+//             )
+//         )}\n`
+//     );
+
+//     res.write("\n");
+
+
+//     // =====================================================
+//     // HEADERS
+//     // =====================================================
+
+//     const headers = [
+
+//         "Created At (dd-MM-yyyy.HH:mm:ss)",
+
+//         "tkWh",
+
+//         "Cumulative Gen (kWh)",
+
+//         "cuf",
+
+//         "monthly_cuf",
+
+//         "yearly_cuf"
+//     ];
+
+
+//     res.write(
+//         headers
+//             .map(csvValue)
+//             .join(",") +
+//         "\n"
+//     );
+
+
+//     // =====================================================
+//     // ROWS
+//     // =====================================================
+
+//     for (
+//         const row
+//         of rows
+//     ) {
+
+//         const csvRow = [
+
+//             formatReportDate(
+//                 row.updated_at
+//             ),
+
+//             row.daily_generated_kwh,
+
+//             row.cumulative_generation_kwh,
+
+//             row.daily_cuf,
+
+//             row.monthly_cuf,
+
+//             row.yearly_cuf
+//         ];
+
+
+//         res.write(
+//             csvRow
+//                 .map(csvValue)
+//                 .join(",") +
+//             "\n"
+//         );
+//     }
+
+
+//     return res.end();
+// }
+
+
 async function generateGenerationHistoryReport({
     res,
     imei,
     reportType,
     start,
-    end
+    end,
+    capacityKw,
+    firstEnergyAt
+
 }) {
 
     // =====================================================
-    // FIRST AVAILABLE CUF RECORD
+    // CUF HELPER
     // =====================================================
 
-    const [firstRows] =
-        await pool.execute(
-            `
-            SELECT
-                record_date
+    // function calculateCUF(energy, capacity, hours) {
 
-            FROM cuf_history
+    //     const generatedEnergy = Number(energy);
+    //     const ratedCapacity = Number(capacity);
 
-            WHERE imei = ?
+    //     if (
+    //         energy === null ||
+    //         energy === undefined ||
+    //         !Number.isFinite(generatedEnergy) ||
+    //         generatedEnergy < 0 ||
+    //         !Number.isFinite(ratedCapacity) ||
+    //         ratedCapacity <= 0 ||
+    //         !Number.isFinite(hours) ||
+    //         hours <= 0
+    //     ) {
+    //         return null;
+    //     }
 
-            ORDER BY
-                record_date ASC,
-                id ASC
-
-            LIMIT 1
-            `,
-            [
-                imei
-            ]
-        );
+    //     return Number(
+    //         (
+    //             (generatedEnergy /
+    //                 (ratedCapacity * hours)) *
+    //             100
+    //         ).toFixed(3)
+    //     );
+    // }
 
 
-    if (
-        firstRows.length === 0
-    ) {
+    // =====================================================
+    // FIRST AVAILABLE DAILY ENERGY RECORD
+    // =====================================================
 
-        return res
-            .status(404)
-            .json({
-                error:
-                    "No generation history available for this device"
-            });
+    const [firstRows] = await pool.execute(
+        `
+        SELECT
+            DATE_FORMAT(
+                record_date,
+                '%Y-%m-%d'
+            ) AS record_date
+
+        FROM daily_energy
+
+        WHERE imei = ?
+
+        ORDER BY record_date ASC
+
+        LIMIT 1
+        `,
+        [imei]
+    );
+
+
+    if (firstRows.length === 0) {
+
+        return res.status(404).json({
+            error:
+                "No generation history available for this device"
+        });
     }
 
 
@@ -3723,64 +4015,296 @@ async function generateGenerationHistoryReport({
 
 
     const effectiveStart =
-        start <
-        firstAvailableDate
-
+        start < firstAvailableDate
             ? firstAvailableDate
-
             : start;
 
 
     // =====================================================
-    // GET CUF HISTORY
+    // REPORT DATE RANGE
     // =====================================================
 
-    const [rows] =
-        await pool.execute(
-            `
-            SELECT
+    const startDate =
+        formatMysqlDate(effectiveStart);
+
+    const endDate =
+        formatMysqlDate(end);
+
+
+    // =====================================================
+    // FETCH GENERATION HISTORY
+    //
+    // Start from January 1 of the first report year.
+    //
+    // This allows correct month-to-date and
+    // year-to-date generation calculations.
+    // =====================================================
+
+    const calculationStart =
+        `${effectiveStart.getFullYear()}-01-01`;
+
+
+    const [historyRows] = await pool.execute(
+        `
+        SELECT
+
+            DATE_FORMAT(
                 record_date,
-                daily_generated_kwh,
-                cumulative_generation_kwh,
-                daily_cuf,
-                monthly_cuf,
-                yearly_cuf,
-                updated_at
+                '%Y-%m-%d'
+            ) AS record_date,
 
-            FROM cuf_history
+            generated_kwh,
 
-            WHERE
-                imei = ?
-                AND record_date >= ?
-                AND record_date <= ?
+            end_lkwh,
 
-            ORDER BY
-                record_date ASC
-            `,
-            [
-                imei,
+            updated_at
 
-                formatMysqlDate(
-                    effectiveStart
-                ),
+        FROM daily_energy
 
-                formatMysqlDate(
-                    end
-                )
-            ]
+        WHERE imei = ?
+          AND record_date >= ?
+          AND record_date <= ?
+
+        ORDER BY record_date ASC
+        `,
+        [
+            imei,
+            calculationStart,
+            endDate
+        ]
+    );
+
+
+    // =====================================================
+    // CALCULATE DAILY, MONTHLY AND YEARLY CUF
+    // =====================================================
+
+    const now = new Date();
+
+    let currentMonth = null;
+    let currentYear = null;
+
+    let monthlyGeneration = 0;
+    let yearlyGeneration = 0;
+
+    const rows = [];
+
+
+    for (const row of historyRows) {
+
+        const dateKey =
+            row.record_date;
+
+        const monthKey =
+            dateKey.slice(0, 7);
+
+        const yearKey =
+            dateKey.slice(0, 4);
+
+
+        const dailyGeneration =
+            Number(row.generated_kwh);
+
+
+        if (
+            !Number.isFinite(dailyGeneration) ||
+            dailyGeneration < 0
+        ) {
+            continue;
+        }
+
+
+        // Reset yearly accumulator.
+
+        if (currentYear !== yearKey) {
+
+            currentYear = yearKey;
+
+            yearlyGeneration = 0;
+        }
+
+
+        // Reset monthly accumulator.
+
+        if (currentMonth !== monthKey) {
+
+            currentMonth = monthKey;
+
+            monthlyGeneration = 0;
+        }
+
+
+        monthlyGeneration += dailyGeneration;
+
+        yearlyGeneration += dailyGeneration;
+
+
+        // Historical records before the selected report
+        // range contribute to CUF, but not CSV rows.
+
+        if (dateKey < startDate) {
+            continue;
+        }
+
+
+        // =================================================
+        // DATE BOUNDARIES
+        // =================================================
+
+        const dayStart =
+            mysqlDateToLocalDate(dateKey);
+
+
+        const nextDay =
+            new Date(dayStart);
+
+        nextDay.setDate(
+            nextDay.getDate() + 1
         );
 
 
-    if (
-        rows.length === 0
-    ) {
+        // Completed days use the end of the day.
+        // Today uses the current time.
 
-        return res
-            .status(404)
-            .json({
-                error:
-                    "No generation history available for selected period"
-            });
+        const calculationEnd =
+            new Date(
+                Math.min(
+                    nextDay.getTime(),
+                    now.getTime()
+                )
+            );
+
+
+        const monthStart = new Date(
+            dayStart.getFullYear(),
+            dayStart.getMonth(),
+            1
+        );
+
+
+        const yearStart = new Date(
+            dayStart.getFullYear(),
+            0,
+            1
+        );
+
+
+        const dailyHours =
+            (
+                calculationEnd.getTime() -
+                dayStart.getTime()
+            ) / 3600000;
+
+
+        const monthlyHours =
+            (
+                calculationEnd.getTime() -
+                monthStart.getTime()
+            ) / 3600000;
+
+
+        const yearlyHours =
+            (
+                calculationEnd.getTime() -
+                yearStart.getTime()
+            ) / 3600000;
+
+
+        // =================================================
+        // BUILD REPORT ROW
+        // =================================================
+rows.push({
+
+    record_date: dateKey,
+
+    updated_at: row.updated_at,
+
+    daily_generated_kwh:
+        Number(
+            dailyGeneration.toFixed(3)
+        ),
+
+    cumulative_generation_kwh:
+        row.end_lkwh,
+
+
+    daily_cuf:
+        calculatePeriodCUF(
+            dailyGeneration,
+            capacityKw,
+            dayStart,
+            calculationEnd,
+            firstEnergyAt
+        ),
+
+
+    monthly_cuf:
+        calculatePeriodCUF(
+            monthlyGeneration,
+            capacityKw,
+            monthStart,
+            calculationEnd,
+            firstEnergyAt
+        ),
+
+
+    yearly_cuf:
+        calculatePeriodCUF(
+            yearlyGeneration,
+            capacityKw,
+            yearStart,
+            calculationEnd,
+            firstEnergyAt
+        )
+
+});
+
+        // rows.push({
+
+        //     record_date: dateKey,
+
+        //     updated_at: row.updated_at,
+
+        //     daily_generated_kwh:
+        //         Number(dailyGeneration.toFixed(3)),
+
+        //     cumulative_generation_kwh:
+        //         row.end_lkwh,
+
+        //     daily_cuf:
+        //         calculateCUF(
+        //             dailyGeneration,
+        //             capacityKw,
+        //             dailyHours
+        //         ),
+
+        //     monthly_cuf:
+        //         calculateCUF(
+        //             monthlyGeneration,
+        //             capacityKw,
+        //             monthlyHours
+        //         ),
+
+        //     yearly_cuf:
+        //         calculateCUF(
+        //             yearlyGeneration,
+        //             capacityKw,
+        //             yearlyHours
+        //         )
+        // });
+    }
+
+
+    // =====================================================
+    // CHECK REPORT DATA
+    // =====================================================
+
+    if (rows.length === 0) {
+
+        return res.status(404).json({
+            error:
+                "No generation history available for selected period"
+        });
     }
 
 
@@ -3789,19 +4313,19 @@ async function generateGenerationHistoryReport({
     // =====================================================
 
     const fromDate =
-        formatFilenameDate(
-            effectiveStart
-        );
+        formatFilenameDate(effectiveStart);
 
     const toDate =
-        formatFilenameDate(
-            end
-        );
+        formatFilenameDate(end);
 
 
     const filename =
         `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
 
+
+    // =====================================================
+    // RESPONSE HEADERS
+    // =====================================================
 
     res.setHeader(
         "Content-Type",
@@ -3815,9 +4339,8 @@ async function generateGenerationHistoryReport({
 
 
     // Excel UTF-8 BOM
-    res.write(
-        "\uFEFF"
-    );
+
+    res.write("\uFEFF");
 
 
     // =====================================================
@@ -3834,17 +4357,13 @@ async function generateGenerationHistoryReport({
 
     res.write(
         `From:,${csvValue(
-            formatReportDate(
-                effectiveStart
-            )
+            formatReportDate(effectiveStart)
         )}\n`
     );
 
     res.write(
         `To:,${csvValue(
-            formatReportDate(
-                end
-            )
+            formatReportDate(end)
         )}\n`
     );
 
@@ -3852,7 +4371,7 @@ async function generateGenerationHistoryReport({
 
 
     // =====================================================
-    // HEADERS
+    // CSV HEADERS
     // =====================================================
 
     const headers = [
@@ -3872,27 +4391,19 @@ async function generateGenerationHistoryReport({
 
 
     res.write(
-        headers
-            .map(csvValue)
-            .join(",") +
-        "\n"
+        headers.map(csvValue).join(",") + "\n"
     );
 
 
     // =====================================================
-    // ROWS
+    // WRITE CSV ROWS
     // =====================================================
 
-    for (
-        const row
-        of rows
-    ) {
+    for (const row of rows) {
 
         const csvRow = [
 
-            formatReportDate(
-                row.updated_at
-            ),
+            formatReportDate(row.updated_at),
 
             row.daily_generated_kwh,
 
@@ -3907,17 +4418,13 @@ async function generateGenerationHistoryReport({
 
 
         res.write(
-            csvRow
-                .map(csvValue)
-                .join(",") +
-            "\n"
+            csvRow.map(csvValue).join(",") + "\n"
         );
     }
 
 
     return res.end();
 }
-
 
 // =====================================================
 // DOWNLOAD REPORT
@@ -4096,20 +4603,44 @@ async (req, res) => {
         // FETCH DEVICE
         // =================================================
 
+        // const [deviceRows] =
+        //     await pool.execute(
+        //         `
+        //         SELECT
+        //             id,
+        //             imei,
+        //             solution,
+        //             device_version
+
+        //         FROM devices
+
+        //         WHERE imei = ?
+
+        //         LIMIT 1
+        //         `,
+        //         [
+        //             imeiParam
+        //         ]
+        //     );
+
+
         const [deviceRows] =
             await pool.execute(
                 `
                 SELECT
-                    id,
-                    imei,
-                    solution,
-                    device_version
+    id,
+    imei,
+    solution,
+    device_version,
+    rated_capacity_kw,
+        first_energy_at
 
-                FROM devices
 
-                WHERE imei = ?
+FROM devices
 
-                LIMIT 1
+WHERE imei = ?
+
+LIMIT 1
                 `,
                 [
                     imeiParam
@@ -4161,7 +4692,11 @@ async (req, res) => {
                 imei,
                 reportType,
                 start,
-                end
+                end,
+                capacityKw: device.rated_capacity_kw,
+                firstEnergyAt: device.first_energy_at
+
+
             });
         }
 
