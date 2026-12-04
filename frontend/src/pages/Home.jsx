@@ -1994,7 +1994,7 @@ export default function Home() {
 
  <GenerationSummary
     energy={energy}
-    total={cumulativeEnergy}
+    total={totalGeneration}
     deviceType={data?.deviceType}
 />
 
