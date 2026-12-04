@@ -7,7 +7,8 @@ import DeviceInfo from "../components/DeviceInfo";
 import PageBackground from "../components/PageBackground";
 import P from "../theme/colors";
 
-const API_BASE = "http://localhost:3000";
+// const API_BASE = "http://localhost:3000";
+const API_BASE = "";
 // VPSCHANGE
 // const API_BASE = "http://213.210.21.49:3001";
 

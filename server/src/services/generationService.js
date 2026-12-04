@@ -846,6 +846,25 @@ async function processGenerationReading(
                 ]
             );
 
+                        // =====================================================
+// INITIALIZE FIRST VALID ENERGY TIMESTAMP
+// =====================================================
+
+await connection.execute(
+    `
+    UPDATE devices
+
+    SET first_energy_at = ?
+
+    WHERE imei = ?
+      AND first_energy_at IS NULL
+    `,
+    [
+        readingDate,
+        imei
+    ]
+);
+
             await connection.commit();
             return;
         }

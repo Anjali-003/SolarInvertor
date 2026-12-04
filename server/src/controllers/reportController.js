@@ -2300,6 +2300,9 @@
 
 const pool = require("../config/database");
 const { decrypt } = require("../utils/encryption");
+const {
+    calculatePeriodCUF
+} = require("../utils/cufUtils");
 
 
 // =====================================================
@@ -3935,39 +3938,41 @@ async function generateGenerationHistoryReport({
     reportType,
     start,
     end,
-    capacityKw
+    capacityKw,
+    firstEnergyAt
+
 }) {
 
     // =====================================================
     // CUF HELPER
     // =====================================================
 
-    function calculateCUF(energy, capacity, hours) {
+    // function calculateCUF(energy, capacity, hours) {
 
-        const generatedEnergy = Number(energy);
-        const ratedCapacity = Number(capacity);
+    //     const generatedEnergy = Number(energy);
+    //     const ratedCapacity = Number(capacity);
 
-        if (
-            energy === null ||
-            energy === undefined ||
-            !Number.isFinite(generatedEnergy) ||
-            generatedEnergy < 0 ||
-            !Number.isFinite(ratedCapacity) ||
-            ratedCapacity <= 0 ||
-            !Number.isFinite(hours) ||
-            hours <= 0
-        ) {
-            return null;
-        }
+    //     if (
+    //         energy === null ||
+    //         energy === undefined ||
+    //         !Number.isFinite(generatedEnergy) ||
+    //         generatedEnergy < 0 ||
+    //         !Number.isFinite(ratedCapacity) ||
+    //         ratedCapacity <= 0 ||
+    //         !Number.isFinite(hours) ||
+    //         hours <= 0
+    //     ) {
+    //         return null;
+    //     }
 
-        return Number(
-            (
-                (generatedEnergy /
-                    (ratedCapacity * hours)) *
-                100
-            ).toFixed(3)
-        );
-    }
+    //     return Number(
+    //         (
+    //             (generatedEnergy /
+    //                 (ratedCapacity * hours)) *
+    //             100
+    //         ).toFixed(3)
+    //     );
+    // }
 
 
     // =====================================================
@@ -4208,40 +4213,85 @@ async function generateGenerationHistoryReport({
         // =================================================
         // BUILD REPORT ROW
         // =================================================
+rows.push({
 
-        rows.push({
+    record_date: dateKey,
 
-            record_date: dateKey,
+    updated_at: row.updated_at,
 
-            updated_at: row.updated_at,
+    daily_generated_kwh:
+        Number(
+            dailyGeneration.toFixed(3)
+        ),
 
-            daily_generated_kwh:
-                Number(dailyGeneration.toFixed(3)),
+    cumulative_generation_kwh:
+        row.end_lkwh,
 
-            cumulative_generation_kwh:
-                row.end_lkwh,
 
-            daily_cuf:
-                calculateCUF(
-                    dailyGeneration,
-                    capacityKw,
-                    dailyHours
-                ),
+    daily_cuf:
+        calculatePeriodCUF(
+            dailyGeneration,
+            capacityKw,
+            dayStart,
+            calculationEnd,
+            firstEnergyAt
+        ),
 
-            monthly_cuf:
-                calculateCUF(
-                    monthlyGeneration,
-                    capacityKw,
-                    monthlyHours
-                ),
 
-            yearly_cuf:
-                calculateCUF(
-                    yearlyGeneration,
-                    capacityKw,
-                    yearlyHours
-                )
-        });
+    monthly_cuf:
+        calculatePeriodCUF(
+            monthlyGeneration,
+            capacityKw,
+            monthStart,
+            calculationEnd,
+            firstEnergyAt
+        ),
+
+
+    yearly_cuf:
+        calculatePeriodCUF(
+            yearlyGeneration,
+            capacityKw,
+            yearStart,
+            calculationEnd,
+            firstEnergyAt
+        )
+
+});
+
+        // rows.push({
+
+        //     record_date: dateKey,
+
+        //     updated_at: row.updated_at,
+
+        //     daily_generated_kwh:
+        //         Number(dailyGeneration.toFixed(3)),
+
+        //     cumulative_generation_kwh:
+        //         row.end_lkwh,
+
+        //     daily_cuf:
+        //         calculateCUF(
+        //             dailyGeneration,
+        //             capacityKw,
+        //             dailyHours
+        //         ),
+
+        //     monthly_cuf:
+        //         calculateCUF(
+        //             monthlyGeneration,
+        //             capacityKw,
+        //             monthlyHours
+        //         ),
+
+        //     yearly_cuf:
+        //         calculateCUF(
+        //             yearlyGeneration,
+        //             capacityKw,
+        //             yearlyHours
+        //         )
+        // });
     }
 
 
@@ -4582,7 +4632,9 @@ async (req, res) => {
     imei,
     solution,
     device_version,
-    rated_capacity_kw
+    rated_capacity_kw,
+        first_energy_at
+
 
 FROM devices
 
@@ -4641,7 +4693,9 @@ LIMIT 1
                 reportType,
                 start,
                 end,
-                capacityKw: device.rated_capacity_kw
+                capacityKw: device.rated_capacity_kw,
+                firstEnergyAt: device.first_energy_at
+
 
             });
         }
