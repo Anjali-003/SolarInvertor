@@ -535,15 +535,12 @@ exports.lookupDeviceByImei = async (req, res) => {
         }
 
         const device = devices[0];
-        const device = devices[0];
 
 
         // =====================================================
         // 4. LATEST TOTAL GENERATION
         // =====================================================
 
-        const [energyRows] = await pool.execute(
-            `
         const [energyRows] = await pool.execute(
             `
             SELECT lkwh
@@ -568,8 +565,6 @@ exports.lookupDeviceByImei = async (req, res) => {
         // 5. LATEST LIVE MESSAGE
         // =====================================================
 
-        const [rows] = await pool.execute(
-            `
         const [rows] = await pool.execute(
             `
             SELECT
