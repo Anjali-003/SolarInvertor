@@ -26,7 +26,7 @@ router.get(
 );
 
 
-// Register a new device directly (no vendor involved).
+// Register a new device directly.
 router.post(
     "/devices/register",
     adminAuth,

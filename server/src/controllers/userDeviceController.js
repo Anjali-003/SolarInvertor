@@ -155,9 +155,19 @@ const { decrypt } = require("../utils/encryption");
 // =====================================================
 // PUBLIC DEVICE LOOKUP
 //
+<<<<<<< HEAD
 // Accepts either:
 //   1. IMEI          -> 860522086689009
 //   2. Serial Number -> SSGS01K2600010
+=======
+// Anyone with a valid IMEI can look up that device's
+// basic info + latest reading. There is no more
+// "user_devices" ownership table — "my devices" now
+// lives entirely on the phone (frontend localStorage,
+// see frontend/src/utils/deviceMeta.js). This endpoint
+// is just a read of whatever the admin already
+// registered in `devices`, keyed by imei.
+>>>>>>> origin/mahendra
 //
 // Resolves both to the registered device's IMEI.
 //
@@ -167,6 +177,7 @@ const { decrypt } = require("../utils/encryption");
 // =====================================================
 
 exports.lookupDeviceByImei = async (req, res) => {
+<<<<<<< HEAD
     res.set("Cache-Control", "no-store");
 
     try {
@@ -249,6 +260,25 @@ if (!/^\d{15}$/.test(resolvedImei)) {
 
         const [devices] = await pool.execute(
             `
+=======
+  try {
+    const imei = String(req.params.imei || req.query.imei || "").trim();
+
+    const imeiRegex = /^\d{15}$/;
+
+    if (!imeiRegex.test(imei)) {
+      return res.status(400).json({
+        error: "Invalid IMEI",
+      });
+    }
+
+    // =====================================================
+    // FETCH DEVICE
+    // =====================================================
+
+    const [devices] = await pool.execute(
+      `
+>>>>>>> origin/mahendra
             SELECT
                 id,
                 imei,
@@ -259,6 +289,7 @@ if (!/^\d{15}$/.test(resolvedImei)) {
             WHERE imei = ?
             LIMIT 1
             `,
+<<<<<<< HEAD
             [resolvedImei]
         );
 
@@ -267,21 +298,38 @@ if (!/^\d{15}$/.test(resolvedImei)) {
                 error: "Device exists in inventory but is not registered"
             });
         }
+=======
+      [imei],
+    );
 
-        const device = devices[0];
+    if (devices.length === 0) {
+      return res.status(404).json({
+        error: "Device not found",
+      });
+    }
+>>>>>>> origin/mahendra
 
+    const device = devices[0];
+
+<<<<<<< HEAD
         // =====================================================
         // 4. LATEST TOTAL GENERATION
         // =====================================================
+=======
+    // =====================================================
+    // LATEST TOTAL GENERATION (energy_history)
+    // =====================================================
+>>>>>>> origin/mahendra
 
-        const [energyRows] = await pool.execute(
-            `
+    const [energyRows] = await pool.execute(
+      `
             SELECT lkwh
             FROM energy_history
             WHERE imei = ?
             ORDER BY recorded_at DESC, id DESC
             LIMIT 1
             `,
+<<<<<<< HEAD
             [resolvedImei]
         );
 
@@ -293,9 +341,20 @@ if (!/^\d{15}$/.test(resolvedImei)) {
         // =====================================================
         // 5. LATEST LIVE MESSAGE
         // =====================================================
+=======
+      [imei],
+    );
 
-        const [rows] = await pool.execute(
-            `
+    const totalGenerationKwh =
+      energyRows.length > 0 ? energyRows[0].lkwh : null;
+
+    // =====================================================
+    // LATEST LIVE MESSAGE
+    // =====================================================
+>>>>>>> origin/mahendra
+
+    const [rows] = await pool.execute(
+      `
             SELECT
                 payload,
                 iv,
@@ -306,6 +365,7 @@ if (!/^\d{15}$/.test(resolvedImei)) {
             ORDER BY created_at DESC, id DESC
             LIMIT 1
             `,
+<<<<<<< HEAD
             [resolvedImei]
         );
 
@@ -355,5 +415,51 @@ if (!/^\d{15}$/.test(resolvedImei)) {
         return res.status(500).json({
             error: "Failed to fetch device details"
         });
+=======
+      [imei],
+    );
+
+    let payload = null;
+    let lastUpdated = null;
+
+    if (rows.length > 0) {
+      lastUpdated = rows[0].created_at;
+
+      if (rows[0].iv && rows[0].auth_tag) {
+        const decrypted = decrypt(
+          rows[0].payload,
+          rows[0].iv,
+          rows[0].auth_tag,
+        );
+        payload = JSON.parse(decrypted);
+      } else {
+        payload = JSON.parse(rows[0].payload);
+      }
+>>>>>>> origin/mahendra
     }
+
+    res.set("Cache-Control", "no-store");
+
+    return res.json({
+      device: {
+        id: device.id,
+        imei: device.imei,
+        device_version: device.device_version,
+        solution: device.solution,
+        rated_capacity_kw: device.rated_capacity_kw,
+        total_generation_kwh: totalGenerationKwh,
+      },
+
+      latest: {
+        payload,
+        created_at: lastUpdated,
+      },
+    });
+  } catch (err) {
+    console.error("LOOKUP DEVICE ERROR:", err);
+
+    return res.status(500).json({
+      error: "Failed to fetch device details",
+    });
+  }
 };

@@ -35,6 +35,14 @@ const app = express();
 // });
 
 // ─────────────────────────────────────
+// MNRE PM SURYA GHAR OEM APIs
+// Mounted before express.json() and the SPA fallback:
+// it parses JSON itself and answers every error in the
+// MNRE response format.
+// ─────────────────────────────────────
+app.use("/pmsgmby/v1", require("./src/mnre/routes"));
+
+// ─────────────────────────────────────
 // MIDDLEWARE
 // ─────────────────────────────────────
 app.use(cors());
