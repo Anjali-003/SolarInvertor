@@ -73,6 +73,7 @@ function parseGridStatus(st3) {
         label
     };
 }
+// STATUS
 
 function getInverterStatus({
     st3,

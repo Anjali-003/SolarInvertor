@@ -31,30 +31,57 @@ export default function GenerationSummary({
     // ];
 const divisor = Number(deviceType) === 5 ? 10 : 1;
 
+// const cards = [
+//     {
+//         label: "TODAY",
+//         value: sanitizeReading(
+//             energy?.today != null
+//                 ? Number(energy.today) / divisor
+//                 : null,
+//             "energyKWh"
+//         ),
+//     },
+//     {
+//         label: "MONTH",
+//         value: sanitizeReading(
+//             energy?.monthly != null
+//                 ? Number(energy.monthly) / divisor
+//                 : null,
+//             "energyKWh"
+//         ),
+//     },
+//     {
+//         label: "TOTAL",
+//         value: sanitizeReading(
+//             total,
+//             "energyKWh"
+//         ),
+//     },
+// ];
+
 const cards = [
     {
         label: "TODAY",
         value: sanitizeReading(
-            energy?.today != null
-                ? Number(energy.today) / divisor
-                : null,
-            "energyKWh"
+            energy?.today,
+            "energyKWh",
+            2
         ),
     },
     {
         label: "MONTH",
         value: sanitizeReading(
-            energy?.monthly != null
-                ? Number(energy.monthly) / divisor
-                : null,
-            "energyKWh"
+            energy?.monthly,
+            "energyKWh",
+            2
         ),
     },
     {
         label: "TOTAL",
         value: sanitizeReading(
             total,
-            "energyKWh"
+            "energyKWh",
+            2
         ),
     },
 ];

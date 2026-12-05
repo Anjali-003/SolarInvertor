@@ -2418,6 +2418,28 @@ function formatFilenameDate(dateValue) {
     return `${year}-${month}-${day}`;
 }
 
+function buildReportFilename(
+    serialNumber,
+    reportType,
+    fromDate,
+    toDate
+) {
+    const reportNames = {
+        "generation-7-days": "daily-7",
+        "generation-1-month": "daily-30",
+        "generation-3-months": "daily-90"
+    };
+
+    const filenameReportType =
+        reportNames[reportType] || reportType;
+
+    const safeSerialNumber =
+        String(serialNumber ?? "").trim()
+            .replace(/[^a-zA-Z0-9_-]/g, "_")
+        || "unknown-serial";
+
+    return `${safeSerialNumber}_${filenameReportType}_${fromDate}T${toDate}.csv`;
+}
 
 // =====================================================
 // MYSQL DATETIME
@@ -3935,6 +3957,7 @@ function formatMysqlDate(
 async function generateGenerationHistoryReport({
     res,
     imei,
+    serialNumber,
     reportType,
     start,
     end,
@@ -4319,8 +4342,15 @@ rows.push({
         formatFilenameDate(end);
 
 
+    // const filename =
+    //     `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
     const filename =
-        `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
+    buildReportFilename(
+        serialNumber,
+        reportType,
+        fromDate,
+        toDate
+    );
 
 
     // =====================================================
@@ -4351,9 +4381,13 @@ rows.push({
         `Report Type:,${csvValue(reportType)}\n`
     );
 
+    // res.write(
+    //     `IMEI:,${csvValue(imei)}\n`
+    // );
+
     res.write(
-        `IMEI:,${csvValue(imei)}\n`
-    );
+    `Serial Number:,${csvValue(serialNumber || "N/A")}\n`
+);
 
     res.write(
         `From:,${csvValue(
@@ -4624,30 +4658,50 @@ async (req, res) => {
         //     );
 
 
-        const [deviceRows] =
-            await pool.execute(
-                `
-                SELECT
-    id,
-    imei,
-    solution,
-    device_version,
-    rated_capacity_kw,
-        first_energy_at
+//         const [deviceRows] =
+//             await pool.execute(
+//                 `
+//                 SELECT
+//     id,
+//     imei,
+//     solution,
+//     device_version,
+//     rated_capacity_kw,
+//         first_energy_at
 
 
-FROM devices
+// FROM devices
 
-WHERE imei = ?
+// WHERE imei = ?
 
-LIMIT 1
-                `,
-                [
-                    imeiParam
-                ]
-            );
+// LIMIT 1
+//                 `,
+//                 [
+//                     imeiParam
+//                 ]
+//             );
 
-
+const [deviceRows] =
+    await pool.execute(
+        `
+        SELECT
+            d.id,
+            d.imei,
+            d.solution,
+            d.device_version,
+            d.rated_capacity_kw,
+            d.first_energy_at,
+            il.serial_number
+        FROM devices AS d
+        LEFT JOIN imei_list AS il
+            ON d.imei = il.imei
+        WHERE d.imei = ?
+        LIMIT 1
+        `,
+        [
+            imeiParam
+        ]
+    );
         if (
             deviceRows.length === 0
         ) {
@@ -4690,6 +4744,7 @@ LIMIT 1
             return await generateGenerationHistoryReport({
                 res,
                 imei,
+                serialNumber: device.serial_number,
                 reportType,
                 start,
                 end,
@@ -4903,8 +4958,15 @@ LIMIT 1
             );
 
 
+        // const filename =
+        //     `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
         const filename =
-            `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
+    buildReportFilename(
+        device.serial_number,
+        reportType,
+        fromDate,
+        toDate
+    );
 
 
         // =================================================
@@ -4937,13 +4999,20 @@ LIMIT 1
             `Report Type:,${csvValue(reportType)}\n`
         );
 
-        res.write(
-            `IMEI:,${csvValue(imei)}\n`
-        );
+        // res.write(
+        //                 `IMEI:,${csvValue(imei)}\n`
+
+        // );
+
+
+        // res.write(
+        //     `Device Type:,VD${csvValue(deviceType)}\n`
+        // );
+
 
         res.write(
-            `Device Type:,VD${csvValue(deviceType)}\n`
-        );
+    `Serial Number:,${csvValue(device.serial_number || "N/A")}\n`
+);
 
         res.write(
             `From:,${csvValue(

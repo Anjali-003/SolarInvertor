@@ -281,7 +281,7 @@ const statusFromST3 =
             (1 << 2)
         )
         : null;
-
+// STATUS
 
 // =====================================================
 // STINTERVAL
@@ -584,7 +584,7 @@ const systemStatusColor =
     value={
         sanitizeReading(
             energy?.today != null
-                ? Number(energy.today) / 10
+                ? Number(energy.today)
                 : null,
             "energyKWh"
         )

@@ -944,6 +944,8 @@ const device =
   // VD = 5
   // -----------------------------------------------------
 
+// STATUS
+
   else if (deviceType === 5) {
 
     const status3 =
