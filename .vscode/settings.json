@@ -1,17 +1,3 @@
 {
-  "java.configuration.updateBuildConfiguration": "interactive",
-  "files.exclude": {
-    "**/frontend/src/components/Dashboard.jsx": true,
-    "**/frontend/src/components/Header.jsx": true,
-    "**/frontend/src/constants/deviceTypes.js": true,
-    "**/frontend/src/constants/parameterMap.js": true,
-    "**/frontend/src/pages/DeviceHub.css": true,
-    "**/frontend/src/pages/Power.jsx": true,
-    "**/frontend/src/pages/file.js": true,
-    "**/frontend/src/utils/parseKeyword.js": true,
-    "**/frontend/src/App.css": true,
-    "**/server/src/utils/sanitizeReading.js": true,
-    "**/server/src/services/testscript.js": true,
-    "**/server/src/utils/decrypt.js": true
-  }
+    "java.configuration.updateBuildConfiguration": "interactive"
 }
