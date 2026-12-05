@@ -2300,6 +2300,9 @@
 
 const pool = require("../config/database");
 const { decrypt } = require("../utils/encryption");
+const {
+    calculatePeriodCUF
+} = require("../utils/cufUtils");
 
 
 // =====================================================
@@ -2415,6 +2418,28 @@ function formatFilenameDate(dateValue) {
     return `${year}-${month}-${day}`;
 }
 
+function buildReportFilename(
+    serialNumber,
+    reportType,
+    fromDate,
+    toDate
+) {
+    const reportNames = {
+        "generation-7-days": "daily-7",
+        "generation-1-month": "daily-30",
+        "generation-3-months": "daily-90"
+    };
+
+    const filenameReportType =
+        reportNames[reportType] || reportType;
+
+    const safeSerialNumber =
+        String(serialNumber ?? "").trim()
+            .replace(/[^a-zA-Z0-9_-]/g, "_")
+        || "unknown-serial";
+
+    return `${safeSerialNumber}_${filenameReportType}_${fromDate}T${toDate}.csv`;
+}
 
 // =====================================================
 // MYSQL DATETIME
@@ -3932,42 +3957,45 @@ function formatMysqlDate(
 async function generateGenerationHistoryReport({
     res,
     imei,
+    serialNumber,
     reportType,
     start,
     end,
-    capacityKw
+    capacityKw,
+    firstEnergyAt
+
 }) {
 
     // =====================================================
     // CUF HELPER
     // =====================================================
 
-    function calculateCUF(energy, capacity, hours) {
+    // function calculateCUF(energy, capacity, hours) {
 
-        const generatedEnergy = Number(energy);
-        const ratedCapacity = Number(capacity);
+    //     const generatedEnergy = Number(energy);
+    //     const ratedCapacity = Number(capacity);
 
-        if (
-            energy === null ||
-            energy === undefined ||
-            !Number.isFinite(generatedEnergy) ||
-            generatedEnergy < 0 ||
-            !Number.isFinite(ratedCapacity) ||
-            ratedCapacity <= 0 ||
-            !Number.isFinite(hours) ||
-            hours <= 0
-        ) {
-            return null;
-        }
+    //     if (
+    //         energy === null ||
+    //         energy === undefined ||
+    //         !Number.isFinite(generatedEnergy) ||
+    //         generatedEnergy < 0 ||
+    //         !Number.isFinite(ratedCapacity) ||
+    //         ratedCapacity <= 0 ||
+    //         !Number.isFinite(hours) ||
+    //         hours <= 0
+    //     ) {
+    //         return null;
+    //     }
 
-        return Number(
-            (
-                (generatedEnergy /
-                    (ratedCapacity * hours)) *
-                100
-            ).toFixed(3)
-        );
-    }
+    //     return Number(
+    //         (
+    //             (generatedEnergy /
+    //                 (ratedCapacity * hours)) *
+    //             100
+    //         ).toFixed(3)
+    //     );
+    // }
 
 
     // =====================================================
@@ -4208,40 +4236,85 @@ async function generateGenerationHistoryReport({
         // =================================================
         // BUILD REPORT ROW
         // =================================================
+rows.push({
 
-        rows.push({
+    record_date: dateKey,
 
-            record_date: dateKey,
+    updated_at: row.updated_at,
 
-            updated_at: row.updated_at,
+    daily_generated_kwh:
+        Number(
+            dailyGeneration.toFixed(3)
+        ),
 
-            daily_generated_kwh:
-                Number(dailyGeneration.toFixed(3)),
+    cumulative_generation_kwh:
+        row.end_lkwh,
 
-            cumulative_generation_kwh:
-                row.end_lkwh,
 
-            daily_cuf:
-                calculateCUF(
-                    dailyGeneration,
-                    capacityKw,
-                    dailyHours
-                ),
+    daily_cuf:
+        calculatePeriodCUF(
+            dailyGeneration,
+            capacityKw,
+            dayStart,
+            calculationEnd,
+            firstEnergyAt
+        ),
 
-            monthly_cuf:
-                calculateCUF(
-                    monthlyGeneration,
-                    capacityKw,
-                    monthlyHours
-                ),
 
-            yearly_cuf:
-                calculateCUF(
-                    yearlyGeneration,
-                    capacityKw,
-                    yearlyHours
-                )
-        });
+    monthly_cuf:
+        calculatePeriodCUF(
+            monthlyGeneration,
+            capacityKw,
+            monthStart,
+            calculationEnd,
+            firstEnergyAt
+        ),
+
+
+    yearly_cuf:
+        calculatePeriodCUF(
+            yearlyGeneration,
+            capacityKw,
+            yearStart,
+            calculationEnd,
+            firstEnergyAt
+        )
+
+});
+
+        // rows.push({
+
+        //     record_date: dateKey,
+
+        //     updated_at: row.updated_at,
+
+        //     daily_generated_kwh:
+        //         Number(dailyGeneration.toFixed(3)),
+
+        //     cumulative_generation_kwh:
+        //         row.end_lkwh,
+
+        //     daily_cuf:
+        //         calculateCUF(
+        //             dailyGeneration,
+        //             capacityKw,
+        //             dailyHours
+        //         ),
+
+        //     monthly_cuf:
+        //         calculateCUF(
+        //             monthlyGeneration,
+        //             capacityKw,
+        //             monthlyHours
+        //         ),
+
+        //     yearly_cuf:
+        //         calculateCUF(
+        //             yearlyGeneration,
+        //             capacityKw,
+        //             yearlyHours
+        //         )
+        // });
     }
 
 
@@ -4269,8 +4342,15 @@ async function generateGenerationHistoryReport({
         formatFilenameDate(end);
 
 
+    // const filename =
+    //     `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
     const filename =
-        `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
+    buildReportFilename(
+        serialNumber,
+        reportType,
+        fromDate,
+        toDate
+    );
 
 
     // =====================================================
@@ -4301,9 +4381,13 @@ async function generateGenerationHistoryReport({
         `Report Type:,${csvValue(reportType)}\n`
     );
 
+    // res.write(
+    //     `IMEI:,${csvValue(imei)}\n`
+    // );
+
     res.write(
-        `IMEI:,${csvValue(imei)}\n`
-    );
+    `Serial Number:,${csvValue(serialNumber || "N/A")}\n`
+);
 
     res.write(
         `From:,${csvValue(
@@ -4574,28 +4658,50 @@ async (req, res) => {
         //     );
 
 
-        const [deviceRows] =
-            await pool.execute(
-                `
-                SELECT
-    id,
-    imei,
-    solution,
-    device_version,
-    rated_capacity_kw
-
-FROM devices
-
-WHERE imei = ?
-
-LIMIT 1
-                `,
-                [
-                    imeiParam
-                ]
-            );
+//         const [deviceRows] =
+//             await pool.execute(
+//                 `
+//                 SELECT
+//     id,
+//     imei,
+//     solution,
+//     device_version,
+//     rated_capacity_kw,
+//         first_energy_at
 
 
+// FROM devices
+
+// WHERE imei = ?
+
+// LIMIT 1
+//                 `,
+//                 [
+//                     imeiParam
+//                 ]
+//             );
+
+const [deviceRows] =
+    await pool.execute(
+        `
+        SELECT
+            d.id,
+            d.imei,
+            d.solution,
+            d.device_version,
+            d.rated_capacity_kw,
+            d.first_energy_at,
+            il.serial_number
+        FROM devices AS d
+        LEFT JOIN imei_list AS il
+            ON d.imei = il.imei
+        WHERE d.imei = ?
+        LIMIT 1
+        `,
+        [
+            imeiParam
+        ]
+    );
         if (
             deviceRows.length === 0
         ) {
@@ -4638,10 +4744,13 @@ LIMIT 1
             return await generateGenerationHistoryReport({
                 res,
                 imei,
+                serialNumber: device.serial_number,
                 reportType,
                 start,
                 end,
-                capacityKw: device.rated_capacity_kw
+                capacityKw: device.rated_capacity_kw,
+                firstEnergyAt: device.first_energy_at
+
 
             });
         }
@@ -4849,8 +4958,15 @@ LIMIT 1
             );
 
 
+        // const filename =
+        //     `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
         const filename =
-            `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
+    buildReportFilename(
+        device.serial_number,
+        reportType,
+        fromDate,
+        toDate
+    );
 
 
         // =================================================
@@ -4883,13 +4999,20 @@ LIMIT 1
             `Report Type:,${csvValue(reportType)}\n`
         );
 
-        res.write(
-            `IMEI:,${csvValue(imei)}\n`
-        );
+        // res.write(
+        //                 `IMEI:,${csvValue(imei)}\n`
+
+        // );
+
+
+        // res.write(
+        //     `Device Type:,VD${csvValue(deviceType)}\n`
+        // );
+
 
         res.write(
-            `Device Type:,VD${csvValue(deviceType)}\n`
-        );
+    `Serial Number:,${csvValue(device.serial_number || "N/A")}\n`
+);
 
         res.write(
             `From:,${csvValue(

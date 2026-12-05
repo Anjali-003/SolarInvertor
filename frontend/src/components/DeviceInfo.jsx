@@ -416,10 +416,10 @@ export default function DeviceInfo({
     );
 
   // =====================================================
-  // SERIAL / IMEI
+  // DEVICE SERIAL NUMBER
   // =====================================================
 
-  const serialNumber = selectedDevice?.imei ?? "--";
+  const serialNumber = selectedDevice?.serial_number  ?? "--";
 
   // =====================================================
   // DEVICE TITLE
@@ -636,7 +636,7 @@ export default function DeviceInfo({
             {deviceTitle}
           </div>
 
-          {/* IMEI */}
+          {/* SERIAL NUMBER */}
 
           <div
             style={{

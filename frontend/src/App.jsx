@@ -23,6 +23,7 @@ import MyDevices from "./pages/MyDevices";
 import AdminLogin from "./pages/AdminLogin";
 import AdminProfile from "./pages/AdminProfile";
 import AdminHome from "./pages/AdminHome";
+import AdminSendCommand from "./pages/AdminSendCommand";
 
 // ================= ADMIN DEVICE PAGES =================
 
@@ -72,6 +73,11 @@ function App() {
                     path="/admin-login"
                     element={<AdminLogin />}
                 />
+
+                <Route
+    path="/admin/send-command"
+    element={<AdminSendCommand />}
+/>
 
 
                 {/* =====================================================

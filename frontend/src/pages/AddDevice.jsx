@@ -8014,6 +8014,7 @@ import P from "../theme/colors";
 import {
   isDeviceSaved,
   saveDeviceMeta,
+  isValidImei,
 } from "../utils/deviceMeta";
 
 
@@ -8098,7 +8099,9 @@ export default function AddDevice() {
 
   // WIZARD STATE
   const [popup, setPopup] = useState(null);
-  const [imei, setImei] = useState("");
+  // const [imei, setImei] = useState("");
+  const [serialNumber, setSerialNumber] = useState("");
+const [resolvedImei, setResolvedImei] = useState("");
   const [productType, setProductType] = useState("");
   const [model, setModel] = useState("");
   const [rating, setRating] = useState("");
@@ -8268,7 +8271,9 @@ export default function AddDevice() {
         (decodedText) => {
           const scannedCode = decodedText.trim();
 
-          setImei(scannedCode);
+          // setImei(scannedCode);
+          setSerialNumber(scannedCode);
+setResolvedImei("");
           setError("");
 
           stopScanner();
@@ -8335,36 +8340,94 @@ export default function AddDevice() {
 
   const handleOpenQuickAccess = async () => {
     setError("");
+    setResolvedImei("");
 
-    const cleanImei = imei.trim();
+    // Get scanned serial number
+    const scannedCode = serialNumber.trim();
 
-    // NO 15-DIGIT CHECK
-    if (!cleanImei) {
-      setError("Please scan or enter the device code");
-      return;
+    if (!scannedCode) {
+        setError("Please scan or enter the serial number");
+        return;
     }
 
     setLoading(true);
 
     try {
-      const res = await fetch(`/api/user/devices/${encodeURIComponent(cleanImei)}`);
-      const result = await res.json();
+        // Backend accepts serial number and resolves it to IMEI
+        const res = await fetch(
 
-      if (!res.ok) {
-        setError(result?.error || "Device not found");
-        return;
-      }
+            `/api/user/devices/${encodeURIComponent(scannedCode)}`
+            // VPSCHANGE
+            // `${API_BASE}/api/user/devices/${encodeURIComponent(scannedCode)}`
+        );
 
-      // Device exists.
-      // Ask the user to select product type.
-      setPopup("productType");
+        const result = await res.json();
+
+        if (!res.ok) {
+            setError(result?.error || "Device not found");
+            return;
+        }
+
+        // Retrieve actual IMEI from backend
+        const actualImei = String(
+
+    result?.device?.imei ?? ""
+
+).trim();
+
+if (!isValidImei(actualImei)) {
+
+    setError("Invalid IMEI returned by server");
+
+    return;
+
+}
+        // Store actual IMEI for later operations
+        setResolvedImei(actualImei);
+
+        // Continue existing device selection flow
+        setPopup("productType");
+
     } catch (err) {
-      console.error("Quick access device lookup error:", err);
-      setError("Server error. Please try again.");
+        console.error("Quick access device lookup error:", err);
+        setError("Server error. Please try again.");
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
+};
+
+  // const handleOpenQuickAccess = async () => {
+  //   setError("");
+
+  //   const cleanImei = imei.trim();
+
+  //   // NO 15-DIGIT CHECK
+  //   if (!cleanImei) {
+  //     setError("Please scan or enter the device code");
+  //     return;
+  //   }
+
+  //   setLoading(true);
+
+  //   try {
+  //     const res = await fetch(`/api/user/devices/${encodeURIComponent(cleanImei)}`);
+  //     const result = await res.json();
+
+  //     if (!res.ok) {
+  //       setError(result?.error || "Device not found");
+  //       return;
+  //     }
+
+  //     // Device exists.
+  //     // Ask the user to select product type.
+  //     setPopup("productType");
+  //   } catch (err) {
+  //     console.error("Quick access device lookup error:", err);
+  //     setError("Server error. Please try again.");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
 
   // SELECT PRODUCT TYPE
@@ -8554,11 +8617,15 @@ const getSelectedDeviceConfig = () => {
 
     try {
 
-        const cleanImei =
-            imei.trim();
+        // const cleanImei =
+        //     imei.trim();
+        const cleanImei = String(
 
+    resolvedImei ?? ""
 
-        if (!cleanImei) {
+).trim();
+
+if (!isValidImei(cleanImei)) {
 
             setError(
                 "Please scan or enter the device code"
@@ -8576,7 +8643,10 @@ const getSelectedDeviceConfig = () => {
 
         const res =
             await fetch(
+
                 `/api/user/devices/${encodeURIComponent(cleanImei)}`
+                // VPSCHANGE
+                // `${API_BASE}/api/user/devices/${encodeURIComponent(cleanImei)}`
             );
 
 
@@ -8600,6 +8670,24 @@ const getSelectedDeviceConfig = () => {
             return;
         }
 
+        const verifiedImei = String(
+
+    result?.device?.imei ?? ""
+
+).trim();
+
+if (
+    !isValidImei(verifiedImei) ||
+    verifiedImei !== cleanImei
+) {
+
+    setError("Invalid device IMEI returned by server");
+
+    setPopup(null);
+
+    return;
+
+}
 
         // =====================================================
         // GET SELECTED DEVICE CONFIG
@@ -8722,10 +8810,16 @@ const getSelectedDeviceConfig = () => {
   const addDevice = async () => {
     setError("");
 
-    const cleanImei = imei.trim();
+    // const cleanImei = imei.trim();
+    const cleanImei = String(
 
-    // ONLY REQUIRE NON-EMPTY CODE
-    if (!cleanImei) {
+    resolvedImei ?? ""
+
+).trim();
+
+// REQUIRE VALID RESOLVED IMEI
+
+if (!isValidImei(cleanImei)) {
       setError("Please scan or enter the device code");
       setPopup("details");
       return;
@@ -8752,6 +8846,9 @@ const getSelectedDeviceConfig = () => {
     try {
       // VERIFY DEVICE EXISTS ON SERVER
       const res = await fetch(`/api/user/devices/${encodeURIComponent(cleanImei)}`);
+      // VPSCHANGE
+      // const res = await fetch(`${API_BASE}/api/user/devices/${encodeURIComponent(cleanImei)}`);
+      
       const result = await res.json();
 
       if (!res.ok) {
@@ -8767,7 +8864,24 @@ const getSelectedDeviceConfig = () => {
       //     ? Number(rating.match(/[\d.]+/)?.[0])
       //     : null;
 
+const verifiedImei = String(
 
+    result?.device?.imei ?? ""
+
+).trim();
+
+if (
+    !isValidImei(verifiedImei) ||
+    verifiedImei !== cleanImei
+) {
+
+    setError("Invalid device IMEI returned by server");
+
+    setPopup("details");
+
+    return;
+
+}
 
       const {
     deviceVersion,
@@ -8787,26 +8901,46 @@ const getSelectedDeviceConfig = () => {
       //   addedAt: new Date().toISOString(),
       // });
 
-  saveDeviceMeta(cleanImei, {
-    nickname: nickname.trim(),
+  const savedSuccessfully = saveDeviceMeta(
 
-    deviceType: productType,
+    verifiedImei,
 
-    model,
+    {
 
-    deviceVersion,
+        nickname: nickname.trim(),
 
-    rating:
-        deviceVersion === 7
+        deviceType: productType,
+
+        model,
+
+        deviceVersion,
+
+        rating: deviceVersion === 7
             ? rating
             : null,
 
-    ratedCapacityKw,
+        ratedCapacityKw,
 
-    location: address.trim(),
+        location: address.trim(),
 
-    addedAt: new Date().toISOString(),
-});
+        serial_number:
+            result.device.serial_number ?? null,
+
+        addedAt: new Date().toISOString(),
+
+    }
+
+);
+
+if (!savedSuccessfully) {
+
+    setError("Unable to save device on this phone");
+
+    setPopup("details");
+
+    return;
+
+}
 
       // REFRESH DEVICE LIST
       await refreshDevices();
@@ -8937,13 +9071,20 @@ const getSelectedDeviceConfig = () => {
               type="text"
               inputMode="text"
               placeholder="Scan or enter device code"
-              value={imei}
-              onChange={(e) => {
-                // No numeric-only restriction.
-                // No 15-character restriction.
-                setImei(e.target.value);
-                setError("");
-              }}
+              // value={imei}
+              // onChange={(e) => {
+              //   // No numeric-only restriction.
+              //   // No 15-character restriction.
+              //   setImei(e.target.value);
+              //   setError("");
+              // }}
+              value={serialNumber}
+
+onChange={(e) => {
+    setSerialNumber(e.target.value);
+    setResolvedImei("");
+    setError("");
+}}
               style={{
                 width: "100%",
                 padding: "13px 16px",

@@ -1,0 +1,208 @@
+.admin-command-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+    color: #172554;
+}
+
+.admin-command-header {
+    margin-bottom: 24px;
+}
+
+.admin-command-header h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+}
+
+.admin-command-header p {
+    color: #64748b;
+    margin: 0;
+}
+
+.admin-command-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.admin-command-card h3 {
+    margin: 0 0 16px;
+    font-size: 18px;
+}
+
+.admin-command-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    outline: none;
+}
+
+.admin-command-search:focus {
+    border-color: #2563eb;
+}
+
+.admin-command-muted {
+    color: #64748b;
+    font-size: 14px;
+    margin: 12px 0;
+}
+
+.admin-command-results {
+    margin-top: 14px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.admin-command-device,
+.admin-command-result {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.admin-command-device > div,
+.admin-command-result > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.admin-command-device small,
+.admin-command-result small {
+    color: #64748b;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.admin-command-device button {
+    background: #2563eb;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    padding: 8px 18px;
+    cursor: pointer;
+}
+
+.admin-command-device button:disabled {
+    background: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.admin-command-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.admin-command-clear {
+    background: transparent;
+    color: #dc2626;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.admin-command-selected {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.admin-command-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-command-chip button {
+    border: none;
+    background: transparent;
+    color: #1d4ed8;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.admin-command-preview {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 16px;
+    border-radius: 10px;
+    font-family: monospace;
+    font-size: 16px;
+}
+
+.admin-command-send {
+    width: 100%;
+    margin-top: 16px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 15px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-command-send:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.admin-command-error {
+    background: #fef2f2;
+    color: #b91c1c;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.admin-command-summary {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 14px;
+    font-weight: 600;
+}
+
+.admin-command-success {
+    color: #15803d;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.admin-command-failed {
+    color: #dc2626;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+    .admin-command-page {
+        padding: 16px 12px 40px;
+    }
+
+    .admin-command-card {
+        padding: 16px;
+    }
+
+    .admin-command-header h2 {
+        font-size: 22px;
+    }
+}

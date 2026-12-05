@@ -1978,7 +1978,7 @@ export default function Home() {
                     {/* =================================================
                         GENERATION SUMMARY
                     ================================================= */}
-
+{/* 
                     <GenerationSummary
 
                         energy={
@@ -1990,7 +1990,13 @@ export default function Home() {
                         }
 
                     />
+ */}
 
+ <GenerationSummary
+    energy={energy}
+    total={totalGeneration}
+    deviceType={data?.deviceType}
+/>
 
                     {/* =================================================
                         CUF SUMMARY

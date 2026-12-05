@@ -1,5 +1,8 @@
 const pool = require("../config/database");
 // const { aggregateHour } = require("../utils/hourlyEnergy");
+const {
+    calculatePeriodCUF
+} = require("../utils/cufUtils");
 
 
 // HELPERS
@@ -181,25 +184,25 @@ function generateHours(start, end) {
 // }
 
 // CALCULATE CUF
-function calculateCUF(generatedEnergy, capacityKw, totalHours) {
-    const energy = Number(generatedEnergy);
-    const capacity = Number(capacityKw);
+// function calculateCUF(generatedEnergy, capacityKw, totalHours) {
+//     const energy = Number(generatedEnergy);
+//     const capacity = Number(capacityKw);
 
-    if (
-        !Number.isFinite(energy) ||
-        energy < 0 ||
-        !Number.isFinite(capacity) ||
-        capacity <= 0 ||
-        !Number.isFinite(totalHours) ||
-        totalHours <= 0
-    ) {
-        return null;
-    }
+//     if (
+//         !Number.isFinite(energy) ||
+//         energy < 0 ||
+//         !Number.isFinite(capacity) ||
+//         capacity <= 0 ||
+//         !Number.isFinite(totalHours) ||
+//         totalHours <= 0
+//     ) {
+//         return null;
+//     }
 
-    const cuf = (energy / (capacity * totalHours)) * 100;
+//     const cuf = (energy / (capacity * totalHours)) * 100;
 
-    return Number(cuf.toFixed(3));
-}
+//     return Number(cuf.toFixed(3));
+// }
 
 // WEEK RANGE
 // function getWeekRange(now, offset = 0) {
@@ -251,22 +254,37 @@ function getMonthRange(now, offset = 0) {
 // Energy calculations themselves remain common because
 // MQTT ingestion already normalizes the device registers.
 async function getDeviceByImei(imei) {
-    const [devices] = await pool.execute(
+    // const [devices] = await pool.execute(
+    //     `
+    //     SELECT
+    //         id,
+    //         imei,
+    //         device_type,
+    //         rated_capacity_kw
+
+    //     FROM devices
+
+    //     WHERE imei = ?
+
+    //     LIMIT 1
+    //     `,
+    //     [imei]
+    // );
+     const [devices] = await pool.execute(
         `
-        SELECT
-            id,
-            imei,
-            device_type,
-            rated_capacity_kw
-
-        FROM devices
-
-        WHERE imei = ?
-
-        LIMIT 1
-        `,
+    SELECT
+    id,
+    imei,
+    device_type,
+    rated_capacity_kw,
+    first_energy_at
+FROM devices
+WHERE imei = ?
+LIMIT 1
+   `,
         [imei]
     );
+
 
     if (devices.length === 0) return null;
 
@@ -281,7 +299,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
     const start = startOfDay(selectedDate);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
-
+// POINTS ON THE TODAY GRAPH CHANGE
     const [rows] = await pool.execute(
         // `
         // SELECT
@@ -1378,6 +1396,9 @@ async (
                 device.rated_capacity_kw
             );
 
+        const firstEnergyAt =
+    device.first_energy_at;
+
 
         const now =
             new Date();
@@ -1627,28 +1648,63 @@ const yearly =
             );
 
 
-        const dailyCUF =
-            calculateCUF(
-                today,
-                capacityKw,
-                dailyHours
-            );
+        // const dailyCUF =
+        //     calculateCUF(
+        //         today,
+        //         capacityKw,
+        //         dailyHours
+        //     );
 
 
-        const monthlyCUF =
-            calculateCUF(
-                monthly,
-                capacityKw,
-                monthlyHours
-            );
+        // const monthlyCUF =
+        //     calculateCUF(
+        //         monthly,
+        //         capacityKw,
+        //         monthlyHours
+        //     );
 
 
-        const yearlyCUF =
-            calculateCUF(
-                yearly,
-                capacityKw,
-                yearlyHours
-            );
+        // const yearlyCUF =
+        //     calculateCUF(
+        //         yearly,
+        //         capacityKw,
+        //         yearlyHours
+        //     );
+
+
+// =====================================================
+// UNIFIED CUF CALCULATIONS
+// =====================================================
+
+const dailyCUF =
+    calculatePeriodCUF(
+        today,
+        capacityKw,
+        todayStart,
+        now,
+        firstEnergyAt
+    );
+
+
+const monthlyCUF =
+    calculatePeriodCUF(
+        monthly,
+        capacityKw,
+        monthStart,
+        now,
+        firstEnergyAt
+    );
+
+
+const yearlyCUF =
+    calculatePeriodCUF(
+        yearly,
+        capacityKw,
+        yearStart,
+        now,
+        firstEnergyAt
+    );
+
 console.log("\n========================================");
 console.log("CUF CALCULATION");
 console.log("========================================");

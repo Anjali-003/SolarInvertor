@@ -15,7 +15,8 @@ const adminDeviceRoutes = require("./src/routes/adminDeviceRoutes");
 const adminAuthRoutes = require("./src/routes/adminAuthRoutes");
 const energyRoutes = require("./src/routes/energyRoutes");
 const userDeviceRoutes = require("./src/routes/userDeviceRoutes");
-
+const adminCommandRoutes =
+    require("./src/routes/adminCommandRoutes");
 const reportRoutes =
     require(
         "./src/routes/reportRoutes"
@@ -57,6 +58,7 @@ app.use("/api/certs",certificateRoutes);
 
 app.use("/api/admin",adminAuthRoutes);
 app.use("/api/admin",adminDeviceRoutes);
+app.use("/api/admin", adminCommandRoutes);
 
 app.use(
     "/api/reports",
@@ -72,6 +74,8 @@ app.use(
     "/api/user",
     userDeviceRoutes
 );
+
+
 
 // ─────────────────────────────────────
 // SOCKET AUTH MIDDLEWARE

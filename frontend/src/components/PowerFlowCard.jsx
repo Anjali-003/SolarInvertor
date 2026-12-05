@@ -73,6 +73,7 @@ function parseGridStatus(st3) {
         label
     };
 }
+// STATUS
 
 function getInverterStatus({
     st3,
@@ -101,7 +102,7 @@ function getInverterStatus({
         Number(stInterval ?? 0);
 
     const intervalTooLarge =
-        interval / 4 >= 1;
+        interval / 5 > 1;
 
 
     // =====================================================
@@ -119,7 +120,7 @@ function getInverterStatus({
             Date.now() -
             updatedAt
         ) >=
-        3 * 60 * 1000;
+        5 * 60 * 1000;
 
 
     // =====================================================

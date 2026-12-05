@@ -156,11 +156,29 @@ exports.registerDevice = async (req, res) => {
     console.log("ADMIN DEVICE REGISTRATION BODY:", req.body);
 
     const {
-        imei,
-        solution,
-        deviceVersion
-    } = req.body;
+    imei,
+    solution,
+    deviceVersion
+} = req.body;
 
+// Normalize solution to avoid case or spacing issues.
+const normalizedSolution = String(solution ?? "")
+    .trim()
+    .toUpperCase();
+
+// Automatically determine device type.
+const solutionDeviceTypes = {
+    DL01: 5,
+    DL02: 7
+};
+
+const deviceType = solutionDeviceTypes[normalizedSolution];
+
+if (deviceType === undefined) {
+    return res.status(400).json({
+        error: "Invalid solution. Supported solutions are DL01 and DL02"
+    });
+}
     // --------------------------------------------------
     // 1. Validate request
     // --------------------------------------------------
@@ -233,23 +251,25 @@ exports.registerDevice = async (req, res) => {
         // --------------------------------------------------
 
         await pool.execute(
-            `
-            INSERT INTO devices
-            (
-                imei,
-                solution,
-                device_version,
-                mqtt_password
-            )
-            VALUES (?, ?, ?, ?)
-            `,
-            [
-                imei,
-                solution,
-                deviceVersion,
-                mqttPassword
-            ]
-        );
+    `
+    INSERT INTO devices
+    (
+        imei,
+        solution,
+        device_version,
+        device_type,
+        mqtt_password
+    )
+    VALUES (?, ?, ?, ?, ?)
+    `,
+    [
+        imei,
+        normalizedSolution,
+        deviceVersion,
+        deviceType,
+        mqttPassword
+    ]
+);
 
         console.log(
             `Device ${imei} registered successfully by admin`
@@ -260,12 +280,11 @@ exports.registerDevice = async (req, res) => {
         // --------------------------------------------------
 
         try {
-
-            subscribeDevice(
-                imei,
-                solution,
-                deviceVersion
-            );
+subscribeDevice(
+    imei,
+    normalizedSolution,
+    deviceVersion
+);
 
         } catch (mqttErr) {
 
@@ -283,16 +302,16 @@ exports.registerDevice = async (req, res) => {
         // --------------------------------------------------
         // 7. Send response
         // --------------------------------------------------
-
-        return res.status(201).json({
-            success: true,
-            message: "Device registered successfully",
-            device: {
-                imei,
-                solution,
-                deviceVersion
-            }
-        });
+return res.status(201).json({
+    success: true,
+    message: "Device registered successfully",
+    device: {
+        imei,
+        solution: normalizedSolution,
+        deviceVersion,
+        deviceType
+    }
+});
 
     } catch (err) {
 
