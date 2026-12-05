@@ -251,7 +251,6 @@ if (deviceType === undefined) {
         // --------------------------------------------------
 
         await pool.execute(
-<<<<<<< HEAD
     `
     INSERT INTO devices
     (
@@ -273,25 +272,6 @@ if (deviceType === undefined) {
         mqttPassword
     ]
 );
-=======
-            `
-            INSERT INTO devices
-            (
-                imei,
-                solution,
-                device_version,
-                mqtt_password
-            )
-            VALUES (?, ?, ?, ?)
-            `,
-            [
-                imei,
-                solution,
-                deviceVersion,
-                mqttPassword
-            ]
-        );
->>>>>>> origin/mahendra
 
         console.log(
             `Device ${imei} registered successfully by admin`
