@@ -9,9 +9,8 @@ const {
 // =====================================================
 // ADMIN DEVICE CONTROLLER
 //
-// Handles device management for the admin role. Admins
-// are not scoped to a single vendor, so these endpoints
-// return/operate on ALL devices.
+// Handles device management for the admin role. These
+// endpoints return and operate on all devices.
 // =====================================================
 
 // Get all devices list (every device, across the system)
@@ -149,7 +148,7 @@ exports.getAdminDeviceDetails = async (req, res) => {
 // ADMIN DEVICE REGISTRATION
 //
 // Lets an admin register a new device directly, with no
-// vendor involved in the flow at all.
+// account owner involved in the flow.
 // =====================================================
 
 exports.registerDevice = async (req, res) => {
@@ -249,8 +248,6 @@ if (deviceType === undefined) {
 
         // --------------------------------------------------
         // 5. Save device in database
-        // (vendor_id has no admin-side concept anymore, so
-        // it's always saved as NULL here)
         // --------------------------------------------------
 
         await pool.execute(
@@ -258,17 +255,15 @@ if (deviceType === undefined) {
     INSERT INTO devices
     (
         imei,
-        vendor_id,
         solution,
         device_version,
         device_type,
         mqtt_password
     )
-    VALUES (?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?)
     `,
     [
         imei,
-        null,
         normalizedSolution,
         deviceVersion,
         deviceType,

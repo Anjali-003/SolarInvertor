@@ -1,17 +1,10 @@
 // =====================================================
 // ADMIN DEVICE CONTEXT
 //
-// This is a copy of VendorDeviceContext.jsx, adapted for
-// the admin role:
-//   - reads "adminToken" instead of "vendorToken"
-//   - calls /api/admin/... instead of /api/vendor/...
-//   - persists the selected device under
-//     "selectedAdminDevice" instead of
-//     "selectedVendorDevice"
-//
-// The vendor context/pages are untouched — this is an
-// additive copy so admins get the same device dashboard
-// functionality vendors already have.
+// Device context for the admin dashboard:
+//   - reads "adminToken"
+//   - calls /api/admin/...
+//   - persists the selected device under "selectedAdminDevice"
 // =====================================================
 
 import {

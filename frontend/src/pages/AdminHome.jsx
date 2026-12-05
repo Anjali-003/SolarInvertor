@@ -10,13 +10,8 @@ export default function AdminHome() {
     const username = localStorage.getItem("adminName");
 
     const handleLogout = () => {
-        const loginType = localStorage.getItem("loginType");
         localStorage.clear();
-        if (loginType === "vendor") {
-            navigate("/vendor-login");
-        } else {
-            navigate("/login");
-        }
+        navigate("/admin-login");
     };
 
     // ── WebGL shader background ──────────────────────────
