@@ -523,9 +523,7 @@ exports.lookupDeviceByImei = async (req, res) => {
             WHERE imei = ?
             LIMIT 1
             `,
-            [
-                resolvedImei
-            ]
+            [resolvedImei]
         );
 
         if (devices.length === 0) {
@@ -537,6 +535,7 @@ exports.lookupDeviceByImei = async (req, res) => {
         }
 
         const device = devices[0];
+        const device = devices[0];
 
 
         // =====================================================
@@ -545,12 +544,15 @@ exports.lookupDeviceByImei = async (req, res) => {
 
         const [energyRows] = await pool.execute(
             `
+        const [energyRows] = await pool.execute(
+            `
             SELECT lkwh
             FROM energy_history
             WHERE imei = ?
             ORDER BY recorded_at DESC, id DESC
             LIMIT 1
             `,
+            [resolvedImei]
             [
                 resolvedImei
             ]
@@ -566,6 +568,8 @@ exports.lookupDeviceByImei = async (req, res) => {
         // 5. LATEST LIVE MESSAGE
         // =====================================================
 
+        const [rows] = await pool.execute(
+            `
         const [rows] = await pool.execute(
             `
             SELECT

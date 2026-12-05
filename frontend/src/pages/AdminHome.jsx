@@ -4,45 +4,44 @@ import P from "../theme/colors";
 import "./AdminHome.css";
 
 export default function AdminHome() {
-  const navigate = useNavigate();
-  const canvasRef = useRef(null);
+    const navigate = useNavigate();
+    const canvasRef = useRef(null);
 
-  const username = localStorage.getItem("adminName");
+    const username = localStorage.getItem("adminName");
 
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate("/admin-login");
-  };
+    const handleLogout = () => {
+        localStorage.clear();
+        navigate("/admin-login");
+    };
 
-  // ── WebGL shader background ──────────────────────────
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    // ── WebGL shader background ──────────────────────────
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
 
-    function syncSize() {
-      const w = canvas.clientWidth || 400;
-      const h = canvas.clientHeight || 800;
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-    }
-    if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(syncSize).observe(canvas);
-    }
-    syncSize();
+        function syncSize() {
+            const w = canvas.clientWidth || 400;
+            const h = canvas.clientHeight || 800;
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+            }
+        }
+        if (typeof ResizeObserver !== "undefined") {
+            new ResizeObserver(syncSize).observe(canvas);
+        }
+        syncSize();
 
-    const gl =
-      canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-    if (!gl) return;
+        const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+        if (!gl) return;
 
-    const vs = `attribute vec2 a_position;
+        const vs = `attribute vec2 a_position;
 varying vec2 v_texCoord;
 void main() {
   v_texCoord = a_position * 0.5 + 0.5;
   gl_Position = vec4(a_position, 0.0, 1.0);
 }`;
-    const fs = `precision highp float;
+        const fs = `precision highp float;
 uniform float u_time;
 varying vec2 v_texCoord;
 void main() {
@@ -59,49 +58,45 @@ void main() {
     gl_FragColor = vec4(color, 1.0);
 }`;
 
-    function cs(type, src) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return s;
-    }
+        function cs(type, src) {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            return s;
+        }
 
-    const prog = gl.createProgram();
-    gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
-    gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
+        const prog = gl.createProgram();
+        gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
+        gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
 
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-      gl.STATIC_DRAW,
-    );
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 
-    const pos = gl.getAttribLocation(prog, "a_position");
-    gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+        const pos = gl.getAttribLocation(prog, "a_position");
+        gl.enableVertexAttribArray(pos);
+        gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
 
-    const uTime = gl.getUniformLocation(prog, "u_time");
-    const uRes = gl.getUniformLocation(prog, "u_resolution");
+        const uTime = gl.getUniformLocation(prog, "u_time");
+        const uRes = gl.getUniformLocation(prog, "u_resolution");
 
-    let animId;
-    function render(t) {
-      if (typeof ResizeObserver === "undefined") syncSize();
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      if (uTime) gl.uniform1f(uTime, t * 0.001);
-      if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      animId = requestAnimationFrame(render);
-    }
-    render(0);
+        let animId;
+        function render(t) {
+            if (typeof ResizeObserver === "undefined") syncSize();
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            if (uTime) gl.uniform1f(uTime, t * 0.001);
+            if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            animId = requestAnimationFrame(render);
+        }
+        render(0);
 
-    return () => {
-      cancelAnimationFrame(animId);
-    };
-  }, []);
+        return () => {
+            cancelAnimationFrame(animId);
+        };
+    }, []);
 
   return (
     <div
@@ -340,83 +335,83 @@ void main() {
           </div>
         </div>
 
-        {/* LOGOUT BUTTON */}
-        <div
-          style={{
-            padding: "20px",
-            position: "relative",
-            zIndex: 2,
-            marginTop: "auto",
-          }}
-        >
-          <button
-            onClick={handleLogout}
-            style={{
-              width: "100%",
-              padding: "15px",
-              background: P.redLogout,
-              border: "none",
-              borderRadius: 50,
-              color: P.textWhite,
-              fontSize: 16,
-              fontWeight: 700,
-              fontFamily: "'DM Sans', sans-serif",
-              cursor: "pointer",
-              boxShadow: "0 4px 14px rgba(192,57,43,0.45)",
-              letterSpacing: 0.3,
-            }}
-          >
-            Logout
-          </button>
+                {/* LOGOUT BUTTON */}
+                <div
+                    style={{
+                        padding: "20px",
+                        position: "relative",
+                        zIndex: 2,
+                        marginTop: "auto",
+                    }}
+                >
+    <button
+        onClick={handleLogout}
+        style={{
+            width: "100%",
+            padding: "15px",
+            background: P.redLogout,
+            border: "none",
+            borderRadius: 50,
+            color: P.textWhite,
+            fontSize: 16,
+            fontWeight: 700,
+            fontFamily: "'DM Sans', sans-serif",
+            cursor: "pointer",
+            boxShadow: "0 4px 14px rgba(192,57,43,0.45)",
+            letterSpacing: 0.3,
+        }}
+    >
+        Logout
+    </button>
+</div>
+            </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 }
 
 // ── Shared button styles ───────────────────────────────
 const actionBtn = {
-  width: "100%",
-  aspectRatio: "1 / 1.2",
+    width: "100%",
+    aspectRatio: "1 / 1.2",
 
-  background: "rgba(255,255,255,0.10)",
-  border: "1px solid rgba(255,255,255,0.18)",
-  backdropFilter: "blur(8px)",
-  WebkitBackdropFilter: "blur(8px)",
+    background: "rgba(255,255,255,0.10)",
+    border: "1px solid rgba(255,255,255,0.18)",
+    backdropFilter: "blur(8px)",
+    WebkitBackdropFilter: "blur(8px)",
 
-  borderRadius: 18,
+    borderRadius: 18,
 
-  cursor: "pointer",
+    cursor: "pointer",
 
-  display: "flex",
-  flexDirection: "column",
-  justifyContent: "center",
-  alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    alignItems: "center",
 
-  gap: 14,
+    gap: 14,
 
-  boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
+    boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
 
-  transition: "0.25s ease",
+    transition: "0.25s ease",
 };
 
 const btnIconWrap = {
-  width: 60,
-  height: 60,
-  borderRadius: 12,
-  background: "rgba(221, 212, 198, 0.25)",
-  border: "1px solid rgba(255, 255, 255, 0.4)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flexShrink: 0,
+    width: 60,
+    height: 60,
+    borderRadius: 12,
+    background: "rgba(221, 212, 198, 0.25)",
+    border: "1px solid rgba(255, 255, 255, 0.4)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
 };
 
 const btnLabel = {
-  fontSize: 17,
-  fontWeight: 600,
-  color: P.textWhite,
-  fontFamily: "'DM Sans', sans-serif",
-  letterSpacing: 0.2,
-  textAlign: "center",
+    fontSize: 17,
+    fontWeight: 600,
+    color: P.textWhite,
+    fontFamily: "'DM Sans', sans-serif",
+    letterSpacing: 0.2,
+    textAlign: "center",
 };

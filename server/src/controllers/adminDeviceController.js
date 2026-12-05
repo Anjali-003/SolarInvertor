@@ -255,17 +255,15 @@ if (deviceType === undefined) {
     INSERT INTO devices
     (
         imei,
-        vendor_id,
         solution,
         device_version,
         device_type,
         mqtt_password
     )
-    VALUES (?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?)
     `,
     [
         imei,
-        null,
         normalizedSolution,
         deviceVersion,
         deviceType,
