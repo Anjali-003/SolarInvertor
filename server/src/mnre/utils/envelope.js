@@ -46,7 +46,6 @@ function sendSuccess(res, data, message) {
         .status(CODES[code].http)
         .json(build(res, "SUCCESS", code, message || CODES[code].message, data, []));
 }
-
 // errors: optional [{ field, code, message }]
 function sendError(res, code, message, errors = []) {
     const def = CODES[code] || CODES["PMSG-1901"];

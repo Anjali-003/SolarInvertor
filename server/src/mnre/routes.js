@@ -21,13 +21,13 @@ const { sendError } = require("./utils/envelope");
 const tokenController = require("./controllers/tokenController");
 
 const router = express.Router();
-
 // =====================================================
 // REQUEST LOG
 // One line per call: X-Request-ID, endpoint, HTTP status,
 // PMSG code. Never the body (secrets, tokens).
 // =====================================================
 
+//logs the request details
 router.use((req, res, next) => {
     const startedAt = Date.now();
 
@@ -69,7 +69,7 @@ router.all("/auth/token", (req, res) => sendError(res, "PMSG-1402"));
 
 router.use((req, res) => sendError(res, "PMSG-1401"));
 
-// eslint-disable-next-line no-unused-vars
+// runs when an unhandled error is thrown in any route or middleware
 router.use((err, req, res, next) => {
     console.error("[MNRE] unhandled error:", err.code || err.name);
     sendError(res, "PMSG-1901");
