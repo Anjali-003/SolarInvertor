@@ -48,6 +48,7 @@ function rejectReplayedRequestId(req, res, next) {
         return sendError(res, "PMSG-1209");
     }
 
+    // Mark this requestId as seen now. (executes for sure at t=0)
     seenRequestIds.set(requestId, now);
     next();
 }
