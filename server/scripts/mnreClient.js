@@ -24,10 +24,12 @@ const pool = require("../src/config/database");
 
 const ROTATION_DAYS = 7;
 
+//creates new client Secret
 function newSecret() {
     return crypto.randomBytes(32).toString("base64url");
 }
 
+//prints the clientId and secret to console
 function printSecret(clientId, secret) {
     console.log("");
     console.log("clientId     :", clientId);
@@ -36,6 +38,7 @@ function printSecret(clientId, secret) {
     console.log("Shown only once. Store it securely now.");
 }
 
+//finds client in database by clientId
 async function findClient(clientId) {
     const [rows] = await pool.execute(
         "SELECT client_id, status FROM mnre_clients WHERE client_id = ? LIMIT 1",
@@ -44,6 +47,7 @@ async function findClient(clientId) {
     return rows[0];
 }
 
+//main function to handle command line arguments and perform actions
 async function main() {
     const [command, clientId] = process.argv.slice(2);
 
@@ -84,6 +88,7 @@ async function main() {
         return;
     }
 
+    // For rotate, lock, unlock, the client must already exist.
     if (!existing) {
         console.log(`Client "${clientId}" not found.`);
         process.exitCode = 1;

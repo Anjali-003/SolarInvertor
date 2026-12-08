@@ -29,6 +29,7 @@ function rateLimit(maxPerMinute) {
                 (WINDOW_MS - (now - recent[0])) / 1000
             );
 
+            //hits is map and recent is an array of recent timestamps
             hits.set(key, recent);
             res.set("Retry-After", String(Math.max(retryAfterSec, 1)));
             return sendError(res, "PMSG-1501");
