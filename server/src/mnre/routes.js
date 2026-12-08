@@ -19,6 +19,8 @@ const {
 const { sendError } = require("./utils/envelope");
 
 const tokenController = require("./controllers/tokenController");
+const devicesController = require("./controllers/devicesController");
+const bearerAuth = require("./middleware/bearerAuth");
 
 const router = express.Router();
 // =====================================================
@@ -62,6 +64,21 @@ router.post(
 );
 
 router.all("/auth/token", (req, res) => sendError(res, "PMSG-1402"));
+
+// =====================================================
+// API 2 - VERIFY DEVICES
+// No replay check here: the portal may retry API 2.
+// =====================================================
+
+router.post(
+    "/devices/verify",
+    rateLimit(Number(process.env.MNRE_VERIFY_RATE_LIMIT) || 300),
+    bearerAuth,
+    jsonBody,
+    devicesController.verifyDevices
+);
+
+router.all("/devices/verify", (req, res) => sendError(res, "PMSG-1402"));
 
 // =====================================================
 // UNKNOWN ROUTES / UNEXPECTED ERRORS
