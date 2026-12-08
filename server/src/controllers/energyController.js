@@ -1705,53 +1705,55 @@ const yearlyCUF =
         firstEnergyAt
     );
 
-console.log("\n========================================");
-console.log("CUF CALCULATION");
-console.log("========================================");
+    // CONSOLE LOG 
 
-console.log("IMEI:", imei);
-console.log("Rated Capacity:", capacityKw, "kW");
+// console.log("\n========================================");
+// console.log("CUF CALCULATION");
+// console.log("========================================");
 
-console.log("\n--- DAILY CUF ---");
-console.log("Generated Energy:", today, "kWh");
-console.log("Elapsed Hours:", dailyHours);
-console.log(
-    "Maximum Possible Energy:",
-    capacityKw * dailyHours,
-    "kWh"
-);
-console.log(
-    `Formula: (${today} / (${capacityKw} × ${dailyHours})) × 100`
-);
-console.log("Daily CUF:", dailyCUF, "%");
+// console.log("IMEI:", imei);
+// console.log("Rated Capacity:", capacityKw, "kW");
 
-console.log("\n--- MONTHLY CUF ---");
-console.log("Generated Energy:", monthly, "kWh");
-console.log("Elapsed Hours:", monthlyHours);
-console.log(
-    "Maximum Possible Energy:",
-    capacityKw * monthlyHours,
-    "kWh"
-);
-console.log(
-    `Formula: (${monthly} / (${capacityKw} × ${monthlyHours})) × 100`
-);
-console.log("Monthly CUF:", monthlyCUF, "%");
+// console.log("\n--- DAILY CUF ---");
+// console.log("Generated Energy:", today, "kWh");
+// console.log("Elapsed Hours:", dailyHours);
+// console.log(
+//     "Maximum Possible Energy:",
+//     capacityKw * dailyHours,
+//     "kWh"
+// );
+// console.log(
+//     `Formula: (${today} / (${capacityKw} × ${dailyHours})) × 100`
+// );
+// console.log("Daily CUF:", dailyCUF, "%");
 
-console.log("\n--- YEARLY CUF ---");
-console.log("Generated Energy:", yearly, "kWh");
-console.log("Elapsed Hours:", yearlyHours);
-console.log(
-    "Maximum Possible Energy:",
-    capacityKw * yearlyHours,
-    "kWh"
-);
-console.log(
-    `Formula: (${yearly} / (${capacityKw} × ${yearlyHours})) × 100`
-);
-console.log("Yearly CUF:", yearlyCUF, "%");
+// console.log("\n--- MONTHLY CUF ---");
+// console.log("Generated Energy:", monthly, "kWh");
+// console.log("Elapsed Hours:", monthlyHours);
+// console.log(
+//     "Maximum Possible Energy:",
+//     capacityKw * monthlyHours,
+//     "kWh"
+// );
+// console.log(
+//     `Formula: (${monthly} / (${capacityKw} × ${monthlyHours})) × 100`
+// );
+// console.log("Monthly CUF:", monthlyCUF, "%");
 
-console.log("========================================\n");
+// console.log("\n--- YEARLY CUF ---");
+// console.log("Generated Energy:", yearly, "kWh");
+// console.log("Elapsed Hours:", yearlyHours);
+// console.log(
+//     "Maximum Possible Energy:",
+//     capacityKw * yearlyHours,
+//     "kWh"
+// );
+// console.log(
+//     `Formula: (${yearly} / (${capacityKw} × ${yearlyHours})) × 100`
+// );
+// console.log("Yearly CUF:", yearlyCUF, "%");
+
+// console.log("========================================\n");
 
         return res.json({
 

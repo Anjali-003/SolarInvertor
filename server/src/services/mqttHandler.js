@@ -1440,12 +1440,12 @@ client.on("message", async (topic, message) => {
     // =================================================
 
     const topicInfo = parseTopic(topic);
-
-    console.log("========== MQTT MESSAGE ==========");
-    console.log("Topic:", topic);
-    console.log("Topic Info:", topicInfo);
-    console.log("Payload:", payload);
-    console.log("==================================");
+// CONSOLE LOG
+    // console.log("========== MQTT MESSAGE ==========");
+    // console.log("Topic:", topic);
+    // console.log("Topic Info:", topicInfo);
+    // console.log("Payload:", payload);
+    // console.log("==================================");
 
 
     try {
@@ -1823,11 +1823,11 @@ client.on("message", async (topic, message) => {
             ]
         );
 
-        console.log(
-            `Message saved for IMEI: ${topicInfo.imei}, ` +
-            `VD=${normalized.deviceType}, ` +
-            `Firmware=${firmwareVersion ?? "unknown"}`
-        );
+        // console.log(
+        //     `Message saved for IMEI: ${topicInfo.imei}, ` +
+        //     `VD=${normalized.deviceType}, ` +
+        //     `Firmware=${firmwareVersion ?? "unknown"}`
+        // );
 
 
         // =================================================
