@@ -9,8 +9,8 @@
 -- NULL until filled (Excel upload or admin).
 -- The inverter's own model is device_inverters.inv_model.
 --
--- Run once (MySQL has no ADD COLUMN IF NOT EXISTS):
--- mysql -u <user> -p mqttdb < server/migrations/003_imei_list_model.sql
+-- Run: npm run migrate   (from the server folder)
+-- It runs this file only once (MySQL has no ADD COLUMN IF NOT EXISTS).
 -- =====================================================
 
 ALTER TABLE `imei_list`

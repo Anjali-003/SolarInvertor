@@ -1,53 +1,19 @@
--- =====================================================
--- Sample data for testing MNRE API 2 (POST /pmsgmby/v1/devices/verify)
+-- MNRE API 2 test data. LOCAL DATABASE ONLY (adds fake devices).
+-- Run from the server folder: npm run migrate, then npm run seed
+-- Safe to run again: existing rows are not changed.
 --
--- LOCAL / TEST DATABASE ONLY. Never run on production:
--- it adds fake devices with a dummy mqtt_password.
---
--- Needs first: migrations/002_mnre_device_details.sql
---              migrations/003_imei_list_model.sql
---
--- Check first (devices, imei_list, generation_state have no
--- migration in this repo, so their indexes are not guaranteed):
---   SHOW INDEX FROM devices;          -- imei must be Non_unique = 0
---   SHOW INDEX FROM imei_list;        -- imei and serial_number Non_unique = 0
---   SHOW INDEX FROM generation_state; -- imei is the PRIMARY key
--- Without these, INSERT IGNORE cannot skip existing rows and
--- would add a second row for the same IMEI.
---
--- Safe to run more than once:
--- - devices, imei_list, generation_state: INSERT IGNORE,
---   so existing (real) rows are never changed.
--- - imei_list.model: filled only where it is still NULL.
--- - device_inverters: SAMPLEINV% rows are deleted and
---   inserted again. Other rows are not touched.
---
--- Run (from the repo root):
--- mysql -u <user> -p mqttdb < server/seeds/mnre_api2_test_data.sql
--- or open it in MySQL Workbench and run all.
---
--- Serials to use in Postman:
--- | Serial            | List     | Expected   | Why                              |
--- | SSGS01K2600010    | gateway  | VERIFIED   | sold + has sent data             |
--- | SSGS01K2600099    | gateway  | NOT_FOUND  | in imei_list, not sold (devices) |
--- | SAMPLEGW012345    | gateway  | NOT_FOUND  | sold, never sent data            |
--- | SAMPLEINV073685   | inverter | VERIFIED   | on logger SSGS01K2600010         |
--- | SAMPLEINV012345   | inverter | NOT_FOUND  | its logger never sent data       |
--- =====================================================
+-- Postman serials:
+--   SSGS01K2600010   gateway   VERIFIED
+--   SSGS01K2600099   gateway   NOT_FOUND (not sold)
+--   SAMPLEGW012345   gateway   NOT_FOUND (never sent data)
+--   SAMPLEINV073685  inverter  VERIFIED
+--   SAMPLEINV012345  inverter  NOT_FOUND (logger never sent data)
 
--- devices.registered_date is a TIMESTAMP; values below are IST.
-SET time_zone = '+05:30';
+SET time_zone = '+05:30'; -- dates below are IST
 
--- All or nothing: if any statement fails (for example migration 003
--- not run, so imei_list.model is missing), nothing below is saved.
-START TRANSACTION;
+START TRANSACTION; -- all or nothing
 
--- -----------------------------------------------------
--- 1. devices (sold loggers)
--- mqtt_password is NOT NULL; a dummy text is used. It is
--- not AES-encrypted, so the certificate/config API will
--- fail for these IMEIs. Not needed for MNRE tests.
--- -----------------------------------------------------
+-- 1. devices
 INSERT IGNORE INTO devices
     (imei, registered_date, solution, device_version, device_type, mqtt_password, rated_capacity_kw)
 VALUES
@@ -63,10 +29,7 @@ VALUES
     ('863438080631565', '2026-09-17 16:03:17', 'Real Device 3',             '1.0',   5, 'SAMPLE-NOT-ENCRYPTED', NULL),
     ('963438080073678', '2026-09-17 17:23:56', 'DL01',                      'SST01', 5, 'SAMPLE-NOT-ENCRYPTED', 2.000);
 
--- -----------------------------------------------------
--- 2. imei_list (logger serial + logger model)
--- 123456789012350 is NOT in devices on purpose (not sold).
--- -----------------------------------------------------
+-- 2. imei_list (logger serial + model)
 INSERT IGNORE INTO imei_list (imei, serial_number, model)
 VALUES
     ('123456789012345', 'SAMPLEGW012345', 'SAMPLE LOGGER DL01'),
@@ -82,9 +45,7 @@ VALUES
     ('863438080631565', 'SAMPLEGW631565', 'SAMPLE LOGGER DL01'),
     ('963438080073678', 'SAMPLEGW073678', 'SAMPLE LOGGER DL01');
 
--- Rows that already existed (without a model) get the sample model,
--- but only when BOTH imei and serial match the sample above.
--- A real logger on one of these IMEIs with another serial is not touched.
+-- Fill model only on the sample rows (imei + serial both match)
 UPDATE imei_list
 SET model = 'SAMPLE LOGGER DL01'
 WHERE model IS NULL
@@ -103,24 +64,13 @@ WHERE model IS NULL
     ('963438080073678', 'SAMPLEGW073678')
   );
 
--- If a sample serial below says NOT_FOUND on your DB, check which
--- serial your DB already has for that IMEI (INSERT IGNORE kept yours):
---   SELECT imei, serial_number, model FROM imei_list WHERE imei = '863438080073685';
-
--- -----------------------------------------------------
--- 3. generation_state: only 863438080073685 has "sent data"
--- (last_reading_at not NULL). That is what makes
--- SSGS01K2600010 and SAMPLEINV073685 VERIFIED.
--- created_at = first communication (2026-09-11 16:05 IST).
--- -----------------------------------------------------
+-- 3. generation_state: only 863438080073685 has sent data
 INSERT IGNORE INTO generation_state
     (imei, current_lkwh, last_lkwh, state_date, last_reading_at, created_at)
 VALUES
     ('863438080073685', 1250.500, 1250.500, '2026-12-08', '2026-12-08 17:30:00', '2026-09-11 16:05:00');
 
--- -----------------------------------------------------
--- 4. device_inverters (inverter serial -> logger, site)
--- -----------------------------------------------------
+-- 4. device_inverters (sample rows replaced on every run)
 DELETE FROM device_inverters WHERE inv_serial LIKE 'SAMPLEINV%';
 
 INSERT INTO device_inverters

@@ -17,8 +17,7 @@
 --
 -- imei_list.serial_number stays the DATA LOGGER serial.
 --
--- Run once:
--- mysql -u <user> -p mqttdb < server/migrations/002_mnre_device_details.sql
+-- Run: npm run migrate   (from the server folder)
 -- =====================================================
 
 CREATE TABLE IF NOT EXISTS `device_inverters` (
