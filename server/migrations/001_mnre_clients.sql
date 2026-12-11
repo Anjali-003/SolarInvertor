@@ -13,7 +13,7 @@
 --
 -- Manage rows with: node scripts/mnreClient.js
 -- Safe to run more than once.
--- Run: mysql -u <user> -p mqttdb < server/migrations/001_mnre_clients.sql
+-- Run: npm run migrate   (from the server folder)
 -- =====================================================
 
 CREATE TABLE IF NOT EXISTS `mnre_clients` (

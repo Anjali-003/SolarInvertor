@@ -89,7 +89,7 @@ async function findGateways(normalisedSerials) {
         SELECT
             il.serial_number,
             il.imei,
-            d.solution,
+            il.model,
             d.firmware_version,
             COALESCE(d.first_energy_at, gs.created_at) AS first_communication_at,
             di.plant_name,
@@ -204,7 +204,7 @@ function buildGatewayMetadata(serial, row) {
         gatewaySerialNumber: serial,          // gateway: itself
         gatewayMacId: null,                   // SIM logger, no MAC
         imei: row.imei,
-        model: row.solution,                  // DL01 / DL02
+        model: row.model,                     // logger model (imei_list.model)
         hardwareVersion: null,                // not available
         firmwareVersion: row.firmware_version, // logger firmware
         firstCommunicationAt: toIST(row.first_communication_at),
