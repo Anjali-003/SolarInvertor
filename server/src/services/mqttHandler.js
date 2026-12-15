@@ -1410,6 +1410,7 @@ client.on("message", async (topic, message) => {
     // =================================================
     // IGNORE OUTGOING COMMAND MESSAGES
     // =================================================
+const receivedAt = new Date();
 
     if (topic.endsWith("/command/sub")) {
         return;
@@ -1842,7 +1843,8 @@ client.on("message", async (topic, message) => {
             cumulativeEnergy >= 0
         ) {
 
-            const recordedAt = new Date();
+            // const recordedAt = new Date();
+            const recordedAt = receivedAt;
 
             await pool.execute(
                 `
@@ -1879,22 +1881,52 @@ client.on("message", async (topic, message) => {
             // Handled by generationService.js
             // =============================================
 
+            // try {
+
+            //     await processGenerationReading(
+            //         topicInfo.imei,
+            //         cumulativeEnergy,
+            //         recordedAt
+            //     );
+
+            // } catch (generationError) {
+
+            //     console.error(
+            //         "Generation state update failed:",
+            //         generationError
+            //     );
+
+            // }
+
             try {
 
-                await processGenerationReading(
-                    topicInfo.imei,
-                    cumulativeEnergy,
-                    recordedAt
-                );
+    const generationResult =
+        await processGenerationReading(
+            topicInfo.imei,
+            cumulativeEnergy,
+            recordedAt
+        );
 
-            } catch (generationError) {
 
-                console.error(
-                    "Generation state update failed:",
-                    generationError
-                );
+    if (
+        generationResult?.status ===
+        "STALE_READING"
+    ) {
 
-            }
+        console.warn(
+            `Stale energy reading ignored for ${topicInfo.imei}`
+        );
+
+    }
+
+} catch (generationError) {
+
+    console.error(
+        "Generation state update failed:",
+        generationError
+    );
+
+}
 
         }
 

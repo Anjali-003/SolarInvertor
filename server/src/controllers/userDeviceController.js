@@ -550,9 +550,7 @@ exports.lookupDeviceByImei = async (req, res) => {
             LIMIT 1
             `,
             [resolvedImei]
-            [
-                resolvedImei
-            ]
+           
         );
 
         const totalGenerationKwh =

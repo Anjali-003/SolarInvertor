@@ -41,15 +41,45 @@
 //     );
 // }
 
+// =====================================================
+// SAFE NUMERIC CONVERSION
+// =====================================================
 
+function toValidNumber(value) {
 
+    if (
+        typeof value !== "number" &&
+        typeof value !== "string"
+    ) {
+        return null;
+    }
+
+    if (
+        typeof value === "string" &&
+        value.trim() === ""
+    ) {
+        return null;
+    }
+
+    const number = Number(value);
+
+    return Number.isFinite(number)
+        ? number
+        : null;
+}
+
+// =====================================================
+// COMBINE TWO UNSIGNED 16-BIT REGISTERS
+// =====================================================
 
 function combineUint16(high, low) {
 
-    const highValue = Number(high);
-    const lowValue = Number(low);
+    const highValue = toValidNumber(high);
+    const lowValue = toValidNumber(low);
 
     if (
+        highValue === null ||
+        lowValue === null ||
         !Number.isInteger(highValue) ||
         !Number.isInteger(lowValue) ||
         highValue < 0 ||
@@ -68,6 +98,31 @@ function combineUint16(high, low) {
     );
 }
 
+
+// function combineUint16(high, low) {
+
+//     const highValue = Number(high);
+//     const lowValue = Number(low);
+
+//     if (
+//         !Number.isInteger(highValue) ||
+//         !Number.isInteger(lowValue) ||
+//         highValue < 0 ||
+//         highValue > 0xFFFF ||
+//         lowValue < 0 ||
+//         lowValue > 0xFFFF
+//     ) {
+//         return null;
+//     }
+
+//     return (
+//         (
+//             (highValue << 16) |
+//             lowValue
+//         ) >>> 0
+//     );
+// }
+
 // =====================================================
 // VD = 5
 // =====================================================
@@ -83,14 +138,14 @@ function normalizeVD5(payload) {
     // LKWL = LOW
     // -------------------------------------------------
 
-    const LKWH =
-        Number(payload.LKWH);
+    // const LKWH =
+    //     Number(payload.LKWH);
 
-    const LKWL =
-        Number(payload.LKWL);
+    // const LKWL =
+    //     Number(payload.LKWL);
 
 
-    let cumulativeEnergy = null;
+    // let cumulativeEnergy = null;
 
 
     // if (
@@ -105,7 +160,7 @@ function normalizeVD5(payload) {
     //         );
     // }
 
-    if (LKWH !== -1 && LKWL !== -1) {
+    // if (LKWH !== -1 && LKWL !== -1) {
     // const combinedEnergy = combineUint16(LKWH, LKWL);
 
         // cumulativeEnergy =
@@ -115,15 +170,15 @@ function normalizeVD5(payload) {
         //     );
         const combinedEnergy =
     combineUint16(
-        LKWH,
-        LKWL
+        payload.LKWH,
+        payload.LKWL
     );
 
-cumulativeEnergy =
+const cumulativeEnergy =
     combinedEnergy !== null
         ? combinedEnergy / 10
         : null;
-    }
+    // }
 
 
     // -------------------------------------------------
@@ -133,19 +188,25 @@ cumulativeEnergy =
     // Store internally as kW.
     // -------------------------------------------------
 
-    const ratWatts =
-        Number(payload.RAT);
+    // const ratWatts =
+    //     Number(payload.RAT);
 
 
-    const ratedCapacityKw =
-        Number.isFinite(ratWatts) &&
-        ratWatts > 0
+    // const ratedCapacityKw =
+    //     Number.isFinite(ratWatts) &&
+    //     ratWatts > 0
 
-            ? ratWatts / 1000
+    //         ? ratWatts / 1000
 
-            : null;
+    //         : null;
 
+const ratWatts = toValidNumber(payload.RAT);
 
+const ratedCapacityKw =
+    ratWatts !== null &&
+    ratWatts > 0
+        ? ratWatts / 1000
+        : null;
     // -------------------------------------------------
     // SOLAR POWER
     //
@@ -153,17 +214,25 @@ cumulativeEnergy =
     // Store internally as kW.
     // -------------------------------------------------
 
-    const ppowWatts =
-        Number(payload.PPOW);
+    // const ppowWatts =
+    //     Number(payload.PPOW);
 
 
-    const solarPowerKw =
-        Number.isFinite(ppowWatts) &&
-        ppowWatts >= 0
+    // const solarPowerKw =
+    //     Number.isFinite(ppowWatts) &&
+    //     ppowWatts >= 0
 
-            ? ppowWatts / 1000
+    //         ? ppowWatts / 1000
 
-            : null;
+    //         : null;
+
+    const ppowWatts = toValidNumber(payload.PPOW);
+
+const solarPowerKw =
+    ppowWatts !== null &&
+    ppowWatts >= 0
+        ? ppowWatts / 1000
+        : null;
 
 
     return {
@@ -398,37 +467,55 @@ function normalizeVD7(payload) {
     // according to the required calculation.
     // -------------------------------------------------
 
-    const dcp1 =
-        Number(
-            payload.DCP1
-        );
+    // const dcp1 =
+    //     Number(
+    //         payload.DCP1
+    //     );
 
-    const dcp2 =
-        Number(
-            payload.DCP2
-        );
-
-
-    let solarPowerKw =
-        null;
+    // const dcp2 =
+    //     Number(
+    //         payload.DCP2
+    //     );
 
 
-    if (
-        Number.isFinite(dcp1) &&
-        Number.isFinite(dcp2) &&
-        dcp1 >= 0 &&
-        dcp2 >= 0
-    ) {
-
-        const solarPowerWatts =
-            dcp1 +
-            dcp2;
+    // let solarPowerKw =
+    //     null;
 
 
-        solarPowerKw =
-            solarPowerWatts /
-            1000;
-    }
+    // if (
+    //     Number.isFinite(dcp1) &&
+    //     Number.isFinite(dcp2) &&
+    //     dcp1 >= 0 &&
+    //     dcp2 >= 0
+    // ) {
+
+    //     const solarPowerWatts =
+    //         dcp1 +
+    //         dcp2;
+
+
+    //     solarPowerKw =
+    //         solarPowerWatts /
+    //         1000;
+    // }
+
+
+
+    const dcp1 = toValidNumber(payload.DCP1);
+const dcp2 = toValidNumber(payload.DCP2);
+
+let solarPowerKw = null;
+
+if (
+    dcp1 !== null &&
+    dcp2 !== null &&
+    dcp1 >= 0 &&
+    dcp2 >= 0
+) {
+
+    solarPowerKw = (dcp1 + dcp2) / 1000;
+
+}
 
 
     // -------------------------------------------------

@@ -60,13 +60,13 @@ function isNearUnsignedWrap(value) {
 // Anything outside these is treated as garbage, regardless
 // of whether it matches an exact wrap pattern above.
 const RANGE_BY_KIND = {
-    voltage: [0, 1000],      // Volts
+    voltage: [0, 10000],      // Volts
     current: [-500, 500],    // Amps
-    frequency: [30, 80],     // Hz
+    frequency: [0, 80],     // Hz
     powerFactor: [-1, 1],
-    temperature: [-40, 150], // Celsius
+    temperature: [-40, 15000], // Celsius
     powerW: [-100000, 100000],   // Watts
-    powerKW: [-1000, 1000],      // kW
+    powerKW: [-1000, 100000],      // kW
     energyKWh: [0, 0xFFFFFFFF],     // kWh (lifetime/total)
 };
 

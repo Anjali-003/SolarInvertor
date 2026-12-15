@@ -22,6 +22,10 @@ const tokenController = require("./controllers/tokenController");
 const devicesController = require("./controllers/devicesController");
 const bearerAuth = require("./middleware/bearerAuth");
 
+const generationController = require(
+    "./controllers/generationController"
+);
+
 const router = express.Router();
 // =====================================================
 // REQUEST LOG
@@ -78,13 +82,39 @@ router.post(
     devicesController.verifyDevices
 );
 
+
+
 router.all("/devices/verify", (req, res) => sendError(res, "PMSG-1402"));
+
+
+
+// =====================================================
+// API 3 - DAILY ENERGY GENERATION
+// =====================================================
+
+router.post(
+    "/generation/daily",
+    rateLimit(
+        Number(process.env.MNRE_DAILY_RATE_LIMIT) || 1000
+    ),
+    bearerAuth,
+    jsonBody,
+    generationController.getDailyGeneration
+);
+
+router.all(
+    "/generation/daily",
+    (req, res) => sendError(res, "PMSG-1402")
+);
+
+
 
 // =====================================================
 // UNKNOWN ROUTES / UNEXPECTED ERRORS
 // =====================================================
 
 router.use((req, res) => sendError(res, "PMSG-1401"));
+
 
 // runs when an unhandled error is thrown in any route or middleware
 router.use((err, req, res, next) => {
