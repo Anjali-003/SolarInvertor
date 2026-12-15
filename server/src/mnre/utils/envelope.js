@@ -39,8 +39,23 @@ function build(res, status, code, message, data, errors) {
     };
 }
 
+// Already answered (e.g. the timeout guard sent 504):
+// a late second answer is dropped instead of crashing
+// with "headers already sent".
+function alreadyAnswered(res) {
+    if (res.headersSent) {
+        console.error("[MNRE] late response skipped, request already answered");
+        return true;
+    }
+    return false;
+}
+
 function sendSuccess(res, data, message) {
     const code = "PMSG-0000";
+
+    if (alreadyAnswered(res)) {
+        return res;
+    }
 
     return res
         .status(CODES[code].http)
@@ -49,6 +64,10 @@ function sendSuccess(res, data, message) {
 // errors: optional [{ field, code, message }]
 function sendError(res, code, message, errors = []) {
     const def = CODES[code] || CODES["PMSG-1901"];
+
+    if (alreadyAnswered(res)) {
+        return res;
+    }
 
     return res
         .status(def.http)

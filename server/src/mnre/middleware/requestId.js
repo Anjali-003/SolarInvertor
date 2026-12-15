@@ -2,7 +2,8 @@
 // X-Request-ID (Spec Section 4)
 //
 // Mandatory on every MNRE call and must be a UUID.
-// It is echoed back as "requestId" in the response.
+// It is echoed back as "requestId" in the body and as the
+// X-Request-ID response header (Spec 4.2).
 // =====================================================
 
 const { sendError } = require("../utils/envelope");
@@ -10,15 +11,28 @@ const { sendError } = require("../utils/envelope");
 const UUID_REGEX =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function requireRequestId(req, res, next) {
+// Runs first on every MNRE call, so every answer (even a
+// 403 from the IP whitelist) carries the request ID.
+// Only a valid UUID is echoed; anything else is not.
+function echoRequestId(req, res, next) {
     const requestId = req.get("X-Request-ID");
 
-    if (!requestId || !UUID_REGEX.test(requestId)) {
+    if (requestId && UUID_REGEX.test(requestId)) {
+        res.locals.mnreRequestId = requestId;
+        res.set("X-Request-ID", requestId);
+    } else {
         res.locals.mnreRequestId = null;
+    }
+
+    next();
+}
+
+// Missing or not a UUID -> 400 PMSG-1210
+function requireRequestId(req, res, next) {
+    if (!res.locals.mnreRequestId) {
         return sendError(res, "PMSG-1210");
     }
 
-    res.locals.mnreRequestId = requestId;
     next();
 }
 
@@ -54,6 +68,7 @@ function rejectReplayedRequestId(req, res, next) {
 }
 
 module.exports = {
+    echoRequestId,
     requireRequestId,
     rejectReplayedRequestId
 };

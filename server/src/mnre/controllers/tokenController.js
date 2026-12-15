@@ -24,6 +24,7 @@ const bcrypt = require("bcryptjs");
 
 const pool = require("../../config/database");
 const { sendSuccess, sendError, formatIST } = require("../utils/envelope");
+const serverErrorCode = require("../utils/serverError");
 
 const TOKEN_TTL_SECONDS = 86400;
 const TIMESTAMP_WINDOW_MS = 5 * 60 * 1000;
@@ -117,9 +118,10 @@ exports.generateToken = async (req, res) => {
         // VERIFY CLIENT CREDENTIALS
         // =====================================================
 
+        // MAX_EXECUTION_TIME: MySQL stops the query after 20 s (ER_QUERY_TIMEOUT -> PMSG-1904), before the 25 s guard.
         const [rows] = await pool.execute(
             `
-            SELECT
+            SELECT /*+ MAX_EXECUTION_TIME(20000) */
                 client_id,
                 secret_hash,
                 status,
@@ -197,6 +199,6 @@ exports.generateToken = async (req, res) => {
     } catch (err) {
         // Log the error type only; never request data.
         console.error("[MNRE] token error:", err.code || err.name);
-        return sendError(res, "PMSG-1901");
+        return sendError(res, serverErrorCode(err));
     }
 };

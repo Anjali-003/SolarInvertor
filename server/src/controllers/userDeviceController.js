@@ -357,3 +357,126 @@ if (!/^\d{15}$/.test(resolvedImei)) {
         });
     }
 };
+
+// =====================================================
+// SAVE PHONE LOCATION
+//
+// The app sends the phone's GPS position each time a
+// logger serial is entered. We store it on the logger's
+// open device_inverters row (the inverter it sits on).
+//
+// 400 -> bad IMEI or not a real coordinate (0,0 too)
+// 422 -> GPS fix worse than 100 m
+// 409 -> this logger has no inverter row yet
+// =====================================================
+
+const MAX_ACCURACY_M = 100;
+
+exports.saveDeviceLocation = async (req, res) => {
+    // 1. Read what the app sent
+    const imei = String(req.params.imei ?? "").trim();
+    const latitude = Number(req.body?.latitude);
+    const longitude = Number(req.body?.longitude);
+    const accuracyM = Number(req.body?.accuracyM);
+
+    // 2. IMEI must be 15 digits
+    if (!/^\d{15}$/.test(imei)) {
+        return res.status(400).json({ error: "Invalid IMEI" });
+    }
+
+    // 3. Must be a real coordinate
+    const latOk = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90;
+    const lonOk = Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
+    const isZero = latitude === 0 && longitude === 0;
+
+    if (!latOk || !lonOk || isZero) {
+        return res.status(400).json({ error: "Invalid location" });
+    }
+
+    // 4. Reject a blurry fix
+    if (!Number.isFinite(accuracyM) || accuracyM > MAX_ACCURACY_M) {
+        return res.status(422).json({ error: "Location not accurate enough" });
+    }
+
+    // 5. Write it
+    try {
+        const [result] = await pool.query(
+            `UPDATE device_inverters
+             SET latitude = ?, longitude = ?
+             WHERE imei = ? AND removed_at IS NULL`,
+            [latitude, longitude, imei]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(409).json({
+                error: "No inverter linked to this logger yet"
+            });
+        }
+
+        return res.json({ saved: true });
+    } catch (err) {
+        console.error("SAVE LOCATION ERROR:", err.message);
+
+        return res.status(500).json({ error: "Could not save location" });
+    }
+};
+
+// =====================================================
+// SAVE SITE DETAILS
+//
+// The nickname the user types in the app is the plant
+// name. It and the address are kept in localStorage AND
+// stored here, on the logger's open device_inverters row.
+//
+// 400 -> bad IMEI, or a field empty / too long
+// 409 -> this logger has no inverter row yet
+// =====================================================
+
+const MAX_PLANT_NAME = 100;
+const MAX_ADDRESS = 500;
+
+exports.saveDeviceSite = async (req, res) => {
+    // 1. Read what the app sent
+    const imei = String(req.params.imei ?? "").trim();
+    const plantName = String(req.body?.plantName ?? "").trim();
+    const address = String(req.body?.address ?? "").trim();
+
+    // 2. Check it
+    if (!/^\d{15}$/.test(imei)) {
+        return res.status(400).json({ error: "Invalid IMEI" });
+    }
+
+    if (!plantName || plantName.length > MAX_PLANT_NAME) {
+        return res.status(400).json({
+            error: `Plant name must be 1-${MAX_PLANT_NAME} characters`
+        });
+    }
+
+    if (!address || address.length > MAX_ADDRESS) {
+        return res.status(400).json({
+            error: `Address must be 1-${MAX_ADDRESS} characters`
+        });
+    }
+
+    // 3. Write it
+    try {
+        const [result] = await pool.query(
+            `UPDATE device_inverters
+             SET plant_name = ?, address = ?
+             WHERE imei = ? AND removed_at IS NULL`,
+            [plantName, address, imei]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(409).json({
+                error: "No inverter linked to this logger yet"
+            });
+        }
+
+        return res.json({ saved: true });
+    } catch (err) {
+        console.error("SAVE SITE ERROR:", err.message);
+
+        return res.status(500).json({ error: "Could not save site details" });
+    }
+};

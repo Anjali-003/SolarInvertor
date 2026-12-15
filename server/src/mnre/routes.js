@@ -4,49 +4,75 @@
 // app-wide express.json() and the SPA fallback.
 //
 // Order for every request:
-//   log -> IP whitelist -> X-Request-ID -> (per route)
+//   echo X-Request-ID -> log -> timeout guard -> IP whitelist
+//   -> require X-Request-ID -> (per route)
 // =====================================================
 
 const express = require("express");
 
 const ipWhitelist = require("./middleware/ipWhitelist");
 const rateLimit = require("./middleware/rateLimit");
+const { limitFor } = rateLimit;
+const requestTimeout = require("./middleware/requestTimeout");
 const jsonBody = require("./middleware/jsonBody");
 const {
+    echoRequestId,
     requireRequestId,
     rejectReplayedRequestId
 } = require("./middleware/requestId");
 const { sendError } = require("./utils/envelope");
+const serverErrorCode = require("./utils/serverError");
+const { writeRequestLog } = require("./utils/requestLog");
 
 const tokenController = require("./controllers/tokenController");
 const devicesController = require("./controllers/devicesController");
 const bearerAuth = require("./middleware/bearerAuth");
 
 const router = express.Router();
+// Read X-Request-ID first, so every answer echoes it
+// (body + response header, Spec 4.2)
+router.use(echoRequestId);
+
 // =====================================================
-// REQUEST LOG
-// One line per call: X-Request-ID, endpoint, HTTP status,
-// PMSG code. Never the body (secrets, tokens).
+// REQUEST LOG (Spec 9.4)
+// Every call: X-Request-ID, timestamp, endpoint, HTTP
+// status, PMSG code. Saved to a file for 90 days by winston
+// (utils/requestLog.js), also printed to the console.
+// Never the body (secrets, tokens).
 // =====================================================
 
-//logs the request details
 router.use((req, res, next) => {
     const startedAt = Date.now();
 
     res.on("finish", () => {
+        const entry = {
+            requestId: res.locals.mnreRequestId ?? null,
+            method: req.method,
+            endpoint: req.originalUrl.split("?")[0],
+            httpStatus: res.statusCode,
+            code: res.locals.mnreCode ?? null,
+            durationMs: Date.now() - startedAt,
+            clientIp: req.ip
+        };
+
         console.log(
             "[MNRE]",
-            res.locals.mnreRequestId ?? "-",
-            req.method,
-            req.originalUrl,
-            res.statusCode,
-            res.locals.mnreCode ?? "-",
-            `${Date.now() - startedAt}ms`
+            entry.requestId ?? "-",
+            entry.method,
+            entry.endpoint,
+            entry.httpStatus,
+            entry.code ?? "-",
+            `${entry.durationMs}ms`
         );
+
+        writeRequestLog(entry);
     });
 
     next();
 });
+
+// Answer within the portal's 30 s (Spec 9.2): 504 PMSG-1904 at 25 s
+router.use(requestTimeout(Number(process.env.MNRE_REQUEST_TIMEOUT_MS) || 25000));
 
 router.use(ipWhitelist);
 router.use(requireRequestId);
@@ -57,7 +83,7 @@ router.use(requireRequestId);
 
 router.post(
     "/auth/token",
-    rateLimit(Number(process.env.MNRE_TOKEN_RATE_LIMIT) || 10),
+    rateLimit(limitFor("token", process.env.MNRE_TOKEN_RATE_LIMIT)),
     rejectReplayedRequestId,
     jsonBody,
     tokenController.generateToken
@@ -72,7 +98,7 @@ router.all("/auth/token", (req, res) => sendError(res, "PMSG-1402"));
 
 router.post(
     "/devices/verify",
-    rateLimit(Number(process.env.MNRE_VERIFY_RATE_LIMIT) || 300),
+    rateLimit(limitFor("verify", process.env.MNRE_VERIFY_RATE_LIMIT)),
     bearerAuth,
     jsonBody,
     devicesController.verifyDevices
@@ -89,7 +115,7 @@ router.use((req, res) => sendError(res, "PMSG-1401"));
 // runs when an unhandled error is thrown in any route or middleware
 router.use((err, req, res, next) => {
     console.error("[MNRE] unhandled error:", err.code || err.name);
-    sendError(res, "PMSG-1901");
+    sendError(res, serverErrorCode(err));
 });
 
 module.exports = router;
