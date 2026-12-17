@@ -431,6 +431,7 @@ export default function DeviceInfo({
 
   const deviceTitle =
     selectedDevice?.nickname ||
+    selectedDevice?.plant_name || // admin pages
     // selectedDevice?.site ||
     // selectedDevice?.location ||
     "--";

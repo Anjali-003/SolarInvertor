@@ -72,6 +72,7 @@ function generateHours(start, end) {
     return hours;
 }
 
+// #region old code
 // CALCULATE / STORE COMPLETED HOURS
 // async function calculateCompletedHours(imei, from, to) {
 //     const hours = generateHours(from, to);
@@ -220,6 +221,8 @@ function generateHours(start, end) {
 
 //     return { start, end };
 // }
+//#endregion
+
 function getWeekRange(now, offset = 0) {
     const lastDay = startOfDay(now);
 
@@ -246,6 +249,7 @@ function getMonthRange(now, offset = 0) {
     return { start, end };
 }
 
+//#region old code
 // GET DEVICE BY IMEI
 //
 // device_type is returned so the frontend/API knows
@@ -253,7 +257,9 @@ function getMonthRange(now, offset = 0) {
 //
 // Energy calculations themselves remain common because
 // MQTT ingestion already normalizes the device registers.
+//#endregion
 async function getDeviceByImei(imei) {
+    //#region old code
     // const [devices] = await pool.execute(
     //     `
     //     SELECT
@@ -270,6 +276,7 @@ async function getDeviceByImei(imei) {
     //     `,
     //     [imei]
     // );
+    //#endregion
      const [devices] = await pool.execute(
         `
     SELECT
@@ -301,6 +308,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
     end.setDate(end.getDate() + 1);
 // POINTS ON THE TODAY GRAPH CHANGE
     const [rows] = await pool.execute(
+        //#region old code
         // `
         // SELECT
 
@@ -327,6 +335,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
         //     bucket_time ASC
         // `,
         // TESTING PURPOSES ONLY
+        //#endregion
          `
         SELECT
 
@@ -385,6 +394,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
     };
 }
 
+//#region old
 // WEEK ENERGY CHART
 // async function getWeekEnergyChart(imei, now, offset) {
 //     const { start, end } = getWeekRange(now, offset);
@@ -459,6 +469,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
 //         }
 //     };
 // }
+//#endregion
 
 async function getWeekEnergyChart(
     imei,
@@ -509,7 +520,7 @@ date: toMysqlDate(date),
         });
     }
 
-
+    //#region old code
     // const [rows] =
     //     await pool.execute(
     //         `
@@ -532,6 +543,7 @@ date: toMysqlDate(date),
     //             toMysqlDate(end)
     //         ]
     //     );
+    //#endregion
 
     const [rows] = await pool.execute(
     `
@@ -612,7 +624,7 @@ date: toMysqlDate(date),
             0
         );
 
-
+    //#region old code
     // return {
 
     //     chart,
@@ -636,6 +648,7 @@ date: toMysqlDate(date),
     //             )
     //     }
     // };
+    //#endregion
     const lastDate = new Date(end);
 lastDate.setDate(lastDate.getDate() - 1);
 
@@ -649,7 +662,7 @@ return {
 };
 }
 
-
+//#region old code
 // MONTH ENERGY CHART
 // async function getMonthEnergyChart(imei, now, offset) {
 //     const { start, end } = getMonthRange(now, offset);
@@ -717,6 +730,7 @@ return {
 //         label: start.toLocaleDateString("en-US", { month: "long", year: "numeric" })
 //     };
 // }
+//#endregion
 
 
 async function getMonthEnergyChart(
@@ -842,6 +856,7 @@ async function getMonthEnergyChart(
     };
 }
 
+//#region old code
 // YEAR ENERGY CHART
 // async function getYearEnergyChart(imei, now, offset) {
 //     const year = now.getFullYear() + offset;
@@ -908,6 +923,7 @@ async function getMonthEnergyChart(
 //         label: String(year)
 //     };
 // }
+//#endregion
 
 
 async function getYearEnergyChart(
@@ -1139,6 +1155,7 @@ exports.getEnergyChart = async (req, res) => {
     }
 };
 
+//#region old code
 // ENERGY SUMMARY API
 // exports.getEnergySummary = async (req, res) => {
 //     try {
@@ -1335,6 +1352,7 @@ exports.getEnergyChart = async (req, res) => {
 //         });
 //     }
 // };
+//#endregion
 
 exports.getEnergySummary =
 async (
@@ -1412,7 +1430,7 @@ async (
         const yearStart =
             startOfYear(now);
 
-
+            //#region old code
         // =============================================
         // CURRENT GENERATION STATE
         // =============================================
@@ -1442,6 +1460,7 @@ async (
 //     `,
 //     [imei]
 // );
+//#endregion
 
 
 const [stateRows] = await pool.execute(
@@ -1474,6 +1493,7 @@ const [stateRows] = await pool.execute(
     `,
     [imei]
 );
+        //#region old code
         // const [stateRows] =
         //     await pool.execute(
         //         `
@@ -1491,13 +1511,14 @@ const [stateRows] = await pool.execute(
         //         `,
         //         [imei]
         //     );
+        //#endregion
 
 
         const state =
             stateRows[0] ||
             null;
 
-
+        
         // const today =
         //     state
         //         ? Number(

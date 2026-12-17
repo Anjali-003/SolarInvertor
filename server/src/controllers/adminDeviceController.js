@@ -13,22 +13,198 @@ const {
 // endpoints return and operate on all devices.
 // =====================================================
 
-// Get all devices list (every device, across the system)
+// =====================================================
+// DEVICES LIST (one page at a time)
+//
+// GET /api/admin/devices?search=&status=&sort=&beforeId=&beforeAt=
+//   -> { devices, hasMore }
+// GET /api/admin/devices/counts?search=
+//   -> { all, active, nodata }
+//
+// search    words matched against IMEI, logger serial,
+//           solution, plant name and address
+// status    "active" = has sent data at least once,
+//           "nodata" = never sent any
+// sort      "stale" = oldest last data first, then devices that
+//           never sent any. Otherwise newest device first.
+// beforeId  last id of the previous page, to get the next one
+// beforeAt  with sort=stale: last_data_at of that same device,
+//           empty if it never sent data
+//
+// sort=stale looks up the last message of every device, so it gets
+// slower as devices grow (about 6 s for 1 lakh). Beyond that, keep
+// the last data time in an indexed column of devices.
+//
+// Counting has to look at every device, so it is a separate
+// request and the list does not wait for it.
+// =====================================================
+
+const DEVICES_PER_PAGE = 50;
+
+// NO_SEMIJOIN: check device by device and stop at a full page,
+// instead of first collecting every IMEI in messages.
+const HAS_DATA = `EXISTS (
+  SELECT /*+ NO_SEMIJOIN() */ 1 FROM messages AS m WHERE m.imei = d.imei
+)`;
+
+// Time of the device's last message, null = never sent any
+const LAST_DATA_AT = `(
+  SELECT m.created_at FROM messages AS m
+  WHERE m.imei = d.imei
+  ORDER BY m.created_at DESC
+  LIMIT 1
+)`;
+
+// Every word must be found in one of the fields. For each word one
+// JOIN keeps only the devices whose IMEI is in the matching list.
+// IMEI and serial ignore dashes: "ssgs-01k2" finds "SSGS01K2...".
+function buildDeviceSearch(search) {
+    const words = String(search || "").slice(0, 100).split(/\s+/);
+    let joins = "";
+    const params = [];
+
+    for (const word of words) {
+        const plain = word.replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+        if (!plain) continue;
+
+        const code = `%${plain}%`;
+        const text = `%${word.replace(/[\\%_]/g, "\\$&")}%`; // % and _ are wildcards in LIKE
+        const name = `word${params.length}`;
+
+        joins += `
+JOIN (
+  SELECT imei FROM devices WHERE imei LIKE ? OR solution LIKE ?
+  UNION
+  SELECT imei FROM imei_list WHERE serial_number LIKE ?
+  UNION
+  SELECT imei FROM device_inverters
+  WHERE removed_at IS NULL AND (plant_name LIKE ? OR address LIKE ?)
+) AS ${name} ON ${name}.imei = d.imei`;
+        params.push(code, text, code, text, text);
+    }
+
+    return { joins, params };
+}
+
 exports.getAdminDevices = async (req, res) => {
     try {
 
-        const [devices] = await pool.execute(
+        const { status, beforeAt } = req.query;
+
+        // Devices without data have no time to sort by: newest first
+        const stale = req.query.sort === "stale" && status !== "nodata";
+        const beforeId = Number.parseInt(req.query.beforeId, 10);
+
+        const { joins, params } = buildDeviceSearch(req.query.search);
+        const where = [];
+
+        if (status === "active" && !stale) where.push(HAS_DATA);
+        if (status === "nodata") where.push(`NOT ${HAS_DATA}`);
+
+        // Rows after the last one of the previous page, in the same order
+        if (beforeId && !stale) {
+            where.push("d.id < ?");
+            params.push(beforeId);
+        }
+
+        const having = [];
+
+        if (stale && status === "active") having.push("last_at IS NOT NULL");
+
+        if (beforeId && stale && beforeAt) {
+            having.push(`(last_at > CAST(? AS DATETIME(6))
+    OR (last_at = CAST(? AS DATETIME(6)) AND id < ?)
+    OR last_at IS NULL)`);
+            params.push(beforeAt, beforeAt, beforeId);
+        } else if (beforeId && stale) {
+            having.push("last_at IS NULL AND id < ?");
+            params.push(beforeId);
+        }
+
+        const pageColumns = stale ? `d.id, ${LAST_DATA_AT} AS last_at` : "d.id";
+        const pageOrder = stale ? "last_at IS NULL, last_at, id DESC" : "d.id DESC";
+        const listOrder = stale
+            ? "page.last_at IS NULL, page.last_at, d.id DESC"
+            : "d.id DESC";
+
+        // "page" picks the ids first, then the details are read for
+        // those rows only. One extra row tells if there is a next page.
+        //
+        // plant_name, address  site of the inverter now on this logger
+        //                      (latest open row only, so a device
+        //                      never appears twice)
+        // seconds_since_data   age of the last message, null = never
+        //                      sent. Counted by MySQL, so time zones
+        //                      do not matter.
+        // last_data_at         the same time as text, for beforeAt
+        const [rows] = await pool.execute(
             `
 SELECT
-  id,
-  imei,
-  solution
-FROM devices
-ORDER BY id DESC
-`
+  d.id,
+  d.imei,
+  d.solution,
+  d.rated_capacity_kw,
+  il.serial_number,
+  di.plant_name,
+  di.address,
+  TIMESTAMPDIFF(SECOND, ${LAST_DATA_AT}, NOW()) AS seconds_since_data,
+  CAST(${LAST_DATA_AT} AS CHAR) AS last_data_at
+FROM (
+  SELECT ${pageColumns}
+  FROM devices AS d ${joins}
+  ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+  ${having.length ? `HAVING ${having.join(" AND ")}` : ""}
+  ORDER BY ${pageOrder}
+  LIMIT ${DEVICES_PER_PAGE + 1}
+) AS page
+JOIN devices AS d ON d.id = page.id
+LEFT JOIN imei_list AS il ON il.imei = d.imei
+LEFT JOIN device_inverters AS di ON di.id = (
+  SELECT x.id
+  FROM device_inverters AS x
+  WHERE x.imei = d.imei AND x.removed_at IS NULL
+  ORDER BY x.installed_at DESC, x.id DESC
+  LIMIT 1
+)
+ORDER BY ${listOrder}
+`,
+            params
         );
 
-        res.json(devices);
+        res.json({
+            devices: rows.slice(0, DEVICES_PER_PAGE),
+            hasMore: rows.length > DEVICES_PER_PAGE
+        });
+
+    } catch (err) {
+
+        console.error(err);
+
+        res.status(500).json({
+            error: err.message
+        });
+
+    }
+};
+
+// Numbers for the filter buttons: search applied, status not
+exports.getAdminDeviceCounts = async (req, res) => {
+    try {
+
+        const { joins, params } = buildDeviceSearch(req.query.search);
+
+        const [[row]] = await pool.execute(
+            `
+SELECT COUNT(*) AS total, COALESCE(SUM(${HAS_DATA}), 0) AS active
+FROM devices AS d ${joins}
+`,
+            params
+        );
+
+        const all = Number(row.total);
+        const active = Number(row.active);
+
+        res.json({ all, active, nodata: all - active });
 
     } catch (err) {
 
@@ -83,9 +259,28 @@ exports.getAdminDeviceDetails = async (req, res) => {
     try {
         const { id } = req.params;
 
-        // 1. Get the device
+        // 1. Get the device, with its logger serial and plant.
+        // Not SELECT *: that would also send the MQTT password
+        // and provisioning key hash to the browser.
         const [devices] = await pool.execute(
-            `SELECT * FROM devices WHERE id = ?`,
+            `
+SELECT
+  d.id,
+  d.imei,
+  d.solution,
+  d.device_type,
+  d.rated_capacity_kw,
+  il.serial_number,
+  di.plant_name,
+  di.address
+FROM devices AS d
+LEFT JOIN imei_list AS il ON il.imei = d.imei
+LEFT JOIN device_inverters AS di
+  ON di.imei = d.imei AND di.removed_at IS NULL
+WHERE d.id = ?
+ORDER BY di.installed_at DESC, di.id DESC
+LIMIT 1
+`,
             [id]
         );
 

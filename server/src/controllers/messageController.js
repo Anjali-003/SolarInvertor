@@ -1,3 +1,4 @@
+//#region old code
 // const pool = require("../config/database");
 // const { decrypt } = require("../utils/encryption");
 
@@ -206,7 +207,7 @@
 //         });
 //     }
 // };
-
+//#endregion
 
 
 
@@ -263,170 +264,6 @@ function parseMessagePayload(
         row.payload
     );
 }
-
-
-// =====================================================
-// ADMIN LATEST MESSAGE
-// =====================================================
-
-exports.getAdminLatestMessage =
-    async (req, res) => {
-
-        try {
-
-            const deviceId =
-                req.params.id;
-
-
-            // =============================================
-            // GET DEVICE
-            // =============================================
-
-            const [devices] =
-                await pool.execute(
-                    `
-                    SELECT
-                        id,
-                        imei,
-                        device_type
-
-                    FROM devices
-
-                    WHERE id = ?
-
-                    LIMIT 1
-                    `,
-                    [
-                        deviceId
-                    ]
-                );
-
-
-            if (
-                devices.length === 0
-            ) {
-
-                return res
-                    .status(404)
-                    .json({
-                        error:
-                            "Device not found"
-                    });
-            }
-
-
-            const device =
-                devices[0];
-
-            const imei =
-                device.imei;
-
-
-            // =============================================
-            // GET LATEST MESSAGE
-            // =============================================
-
-            const [rows] =
-                await pool.execute(
-                    `
-                    SELECT
-                        id,
-                        payload,
-                        device_type,
-                        iv,
-                        auth_tag,
-                        created_at
-
-                    FROM messages
-
-                    WHERE imei = ?
-
-                    ORDER BY
-                        created_at DESC,
-                        id DESC
-
-                    LIMIT 1
-                    `,
-                    [
-                        imei
-                    ]
-                );
-
-
-            if (
-                rows.length === 0
-            ) {
-
-                return res
-                    .status(404)
-                    .json({
-                        error:
-                            "No data found"
-                    });
-            }
-
-
-            // =============================================
-            // PARSE PAYLOAD
-            // =============================================
-
-            const parsed =
-                parseMessagePayload(
-                    rows[0]
-                );
-
-
-            // =============================================
-            // RESPONSE
-            // =============================================
-
-            return res.json({
-
-                device_type:
-                    Number(
-                        rows[0].device_type ??
-                        device.device_type
-                    ),
-
-                payload:
-                    parsed,
-
-                created_at:
-                    rows[0].created_at
-            });
-
-
-        } catch (err) {
-
-            console.error(
-                "================================="
-            );
-
-            console.error(
-                "ADMIN LATEST MESSAGE ERROR"
-            );
-
-            console.error(
-                err
-            );
-
-            console.error(
-                err.stack
-            );
-
-            console.error(
-                "================================="
-            );
-
-
-            return res
-                .status(500)
-                .json({
-                    error:
-                        "Failed to fetch latest device data"
-                });
-        }
-    };
 
 
 // =====================================================
@@ -543,12 +380,9 @@ exports.getLatestMessage =
                 rows.length === 0
             ) {
 
-                return res
-                    .status(404)
-                    .json({
-                        error:
-                            "No data found"
-                    });
+                // The device exists, it has just never sent
+                // anything. That is not an error, so no 404.
+                return res.json(null);
             }
 
 

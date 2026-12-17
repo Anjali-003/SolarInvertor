@@ -8,8 +8,8 @@ const adminAuth =
 const deviceController =
     require("../controllers/adminDeviceController");
 
-const adminEnergyController =
-    require("../controllers/adminEnergyController");
+const energyController =
+    require("../controllers/energyController");
 
 const messageController =
     require("../controllers/messageController");
@@ -23,6 +23,12 @@ router.get(
     "/devices",
     adminAuth,
     deviceController.getAdminDevices
+);
+
+router.get(
+    "/devices/counts",
+    adminAuth,
+    deviceController.getAdminDeviceCounts
 );
 
 
@@ -48,24 +54,26 @@ router.get(
 );
 
 
+// Live values, generation, CUF and charts: ?imei=, same functions
+// as the user's routes, so admin and user see the same numbers.
 router.get(
-    "/devices/:id/latest",
+    "/latest-message",
     adminAuth,
-    messageController.getAdminLatestMessage
+    messageController.getLatestMessage
 );
 
 
 router.get(
-    "/devices/:id/energy/summary",
+    "/energy/summary",
     adminAuth,
-    adminEnergyController.getAdminEnergySummary
+    energyController.getEnergySummary
 );
 
 
 router.get(
-    "/devices/:id/energy/chart",
+    "/energy/chart",
     adminAuth,
-    adminEnergyController.getAdminEnergyChart
+    energyController.getEnergyChart
 );
 
 

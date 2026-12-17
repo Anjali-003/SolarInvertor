@@ -467,7 +467,7 @@ export default function AdminDevicePower() {
                                     </svg>
                                 </div>
                                 <div style={statSubLabel}>TOTAL</div>
-                                <div style={{ ...statValue, color: P.textAmberBright }}>{getParameterValue("LKWH")}</div>
+                                <div style={{ ...statValue, color: P.textAmberBright }}>{data?.cumulativeEnergy ?? "--"}</div>
                                 <div style={statUnit}>kWh</div>
                             </div>
                         </div>

@@ -163,10 +163,29 @@ export default function AdminDeviceDetails() {
 
   const payload = latest?.payload || {};
 
-  const location =
-    typeof device.location === "string" && device.location.includes(" - ")
-      ? device.location.slice(device.location.indexOf(" - ") + 3)
-      : device.location;
+  // =====================================================
+  // DEVICE TYPE + RATING
+  //
+  // Same text as the user app's DeviceDetails.jsx. VD5 and
+  // VD7 are both grid-tie inverters. VD5 sends its rating in
+  // watts (RAT); for VD7 it is stored on the device, in kVA.
+  // =====================================================
+
+  const deviceType = Number(device.device_type);
+
+  const isGridTie = deviceType === 5 || deviceType === 7;
+
+  const ratingW = Number(payload.RAT);
+
+  const ratedCapacity = Number(device.rated_capacity_kw);
+
+  let ratingText = "--";
+
+  if (deviceType === 5 && ratingW > 0) {
+    ratingText = `${ratingW / 1000} KW`;
+  } else if (deviceType === 7 && ratedCapacity > 0) {
+    ratingText = `${ratedCapacity} KVA`;
+  }
 
   // =====================================================
   // DEVICE STATUS
@@ -271,26 +290,20 @@ export default function AdminDeviceDetails() {
 
             <DetailRow
               label="DEVICE NO."
-              value={device.imei || device.device_id || device.id || "--"}
+              value={device.serial_number || "--"}
             />
 
             <DetailRow
               label="DEVICE TYPE"
-              value={device.solution || device.device_type || "--"}
+              value={isGridTie ? "Grid-Tie Inverter" : "--"}
             />
 
             <DetailRow
               label="RATING"
-              value={
-                payload.RAT != null
-                  ? `${payload.RAT} VA`
-                  : device.rating != null
-                    ? `${device.rating} VA`
-                    : "--"
-              }
+              value={ratingText}
             />
 
-            <DetailRow label="LOCATION" value={location || "--"} />
+            <DetailRow label="LOCATION" value={device.address || "--"} />
 
             {/* =================================================
                             STATUS
@@ -363,7 +376,7 @@ export default function AdminDeviceDetails() {
                 justifyContent: "space-between",
                 alignItems: "center",
                 gap: 20,
-                paddingTop: 14,
+                padding: "14px 0 8px",
               }}
             >
               <div

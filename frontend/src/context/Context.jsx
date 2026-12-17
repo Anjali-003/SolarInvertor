@@ -1,3 +1,4 @@
+//#region old code
 // // =====================================================
 // // INVERTER CONTEXT
 // //
@@ -1253,6 +1254,7 @@
  // No accounts anymore. Devices are stored in localStorage.
  // selectedDeviceId is the device IMEI.
  // =====================================================
+ //#endregion
 
 import {
   createContext,
@@ -1941,6 +1943,11 @@ useEffect(() => {
         );
 
         // Preserve existing readings.
+        return null;
+      }
+
+      // null = this device has never sent any data
+      if (!result) {
         return null;
       }
 

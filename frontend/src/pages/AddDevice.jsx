@@ -8870,21 +8870,9 @@ if (!isValidImei(cleanImei)) {
       return;
     }
 
-    // ALREADY SAVED
-    if (isDeviceSaved(cleanImei)) {
-      setPopup(null);
-
-      showToast("Device already exists", 1200);
-
-      setSelectedDeviceId(cleanImei);
-
-      setTimeout(() => {
-        navigate("/saved-devices", { replace: true });
-        navigate("/home");
-      }, 1200);
-
-      return;
-    }
+    // ALREADY SAVED: the same steps run, so the new name, address
+    // and location replace the old ones on the phone and the server.
+    const alreadySaved = isDeviceSaved(cleanImei);
 
     setLoading(true);
 
@@ -8975,7 +8963,8 @@ if (
         serial_number:
             result.device.serial_number ?? null,
 
-        addedAt: new Date().toISOString(),
+        // Keep the first date when only updating
+        ...(alreadySaved ? {} : { addedAt: new Date().toISOString() }),
 
     }
 
