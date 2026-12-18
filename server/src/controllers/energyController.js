@@ -1,9 +1,6 @@
 const pool = require("../config/database");
 // const { aggregateHour } = require("../utils/hourlyEnergy");
-const {
-    calculatePeriodCUF
-} = require("../utils/cufUtils");
-
+const { calculatePeriodCUF } = require("../utils/cufUtils");
 
 // HELPERS
 
@@ -223,9 +220,7 @@ function generateHours(start, end) {
 function getWeekRange(now, offset = 0) {
     const lastDay = startOfDay(now);
 
-    lastDay.setDate(
-        lastDay.getDate() + offset * 7
-    );
+    lastDay.setDate(lastDay.getDate() + offset * 7);
 
     const start = new Date(lastDay);
 
@@ -253,40 +248,91 @@ function getMonthRange(now, offset = 0) {
 //
 // Energy calculations themselves remain common because
 // MQTT ingestion already normalizes the device registers.
+
+// #OLD CODE
+
+// async function getDeviceByImei(imei) {
+//     // const [devices] = await pool.execute(
+//     //     `
+//     //     SELECT
+//     //         id,
+//     //         imei,
+//     //         device_type,
+//     //         rated_capacity_kw
+
+//     //     FROM devices
+
+//     //     WHERE imei = ?
+
+//     //     LIMIT 1
+//     //     `,
+//     //     [imei]
+//     // );
+//     const [devices] = await pool.execute(
+//         `
+//     SELECT
+//     id,
+//     imei,
+//     device_type,
+//     rated_capacity_kw,
+//     first_energy_at
+// FROM devices
+// WHERE imei = ?
+// LIMIT 1
+//    `,
+//         [imei],
+//     );
+
+//     if (devices.length === 0) return null;
+
+//     return devices[0];
+// }
+
+// END OLD CODE
+
+// =====================================================
+// GET DEVICE AND ASSOCIATED INVERTER BY IMEI
+// =====================================================
+
 async function getDeviceByImei(imei) {
-    // const [devices] = await pool.execute(
-    //     `
-    //     SELECT
-    //         id,
-    //         imei,
-    //         device_type,
-    //         rated_capacity_kw
-
-    //     FROM devices
-
-    //     WHERE imei = ?
-
-    //     LIMIT 1
-    //     `,
-    //     [imei]
-    // );
-     const [devices] = await pool.execute(
+    const [devices] = await pool.execute(
         `
-    SELECT
-    id,
-    imei,
-    device_type,
-    rated_capacity_kw,
-    first_energy_at
-FROM devices
-WHERE imei = ?
-LIMIT 1
-   `,
-        [imei]
+        SELECT
+
+            d.id,
+
+            d.imei,
+
+            d.device_type,
+
+            i.inv_serial,
+
+            i.rated_capacity_kw,
+
+            i.first_energy_at
+
+        FROM devices AS d
+
+        LEFT JOIN device_inverters AS di
+
+            ON di.imei = d.imei
+
+            AND di.removed_at IS NULL
+
+        LEFT JOIN inverters AS i
+
+            ON i.inv_serial = di.inv_serial
+
+        WHERE d.imei = ?
+
+        LIMIT 1
+        `,
+        [imei],
     );
 
-
-    if (devices.length === 0) return null;
+    if (devices.length === 0) {
+        return null;
+    }
 
     return devices[0];
 }
@@ -299,7 +345,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
     const start = startOfDay(selectedDate);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
-// POINTS ON THE TODAY GRAPH CHANGE
+    // POINTS ON THE TODAY GRAPH CHANGE
     const [rows] = await pool.execute(
         // `
         // SELECT
@@ -327,7 +373,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
         //     bucket_time ASC
         // `,
         // TESTING PURPOSES ONLY
-         `
+        `
         SELECT
 
             FROM_UNIXTIME(
@@ -352,7 +398,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
         ORDER BY
             bucket_time ASC
         `,
-        [imei, toMysqlDateTime(start), toMysqlDateTime(end)]
+        [imei, toMysqlDateTime(start), toMysqlDateTime(end)],
     );
 
     const chart = rows.map((row) => {
@@ -362,7 +408,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
             label: date.toLocaleTimeString("en-GB", {
                 hour: "2-digit",
                 minute: "2-digit",
-                hour12: false
+                hour12: false,
             }),
 
             /*
@@ -371,7 +417,7 @@ async function getTodayPowerChart(imei, now, offset = 0) {
              * Existing frontend graph expects
              * the value in Watts.
              */
-            value: Number((Number(row.power_kw) * 1000).toFixed(1))
+            value: Number((Number(row.power_kw) * 1000).toFixed(1)),
         };
     });
 
@@ -380,8 +426,8 @@ async function getTodayPowerChart(imei, now, offset = 0) {
         label: selectedDate.toLocaleDateString("en-GB", {
             day: "numeric",
             month: "short",
-            year: "numeric"
-        })
+            year: "numeric",
+        }),
     };
 }
 
@@ -460,55 +506,27 @@ async function getTodayPowerChart(imei, now, offset = 0) {
 //     };
 // }
 
-async function getWeekEnergyChart(
-    imei,
-    now,
-    offset
-) {
+// async function getWeekEnergyChart(imei, now, offset) {
 
-    const {
-        start,
-        end
-    } =
-        getWeekRange(
-            now,
-            offset
-        );
-
+async function getWeekEnergyChart(invSerial, now, offset) {
+    const { start, end } = getWeekRange(now, offset);
 
     const chart = [];
 
+    for (let index = 0; index < 7; index++) {
+        const date = new Date(start);
 
-    for (
-        let index = 0;
-        index < 7;
-        index++
-    ) {
-
-        const date =
-            new Date(start);
-
-        date.setDate(
-            date.getDate() +
-            index
-        );
-
+        date.setDate(date.getDate() + index);
 
         chart.push({
-date: toMysqlDate(date),
-            label:
-                date.toLocaleDateString(
-                    "en-US",
-                    {
-                        weekday:
-                            "short"
-                    }
-                ),
+            date: toMysqlDate(date),
+            label: date.toLocaleDateString("en-US", {
+                weekday: "short",
+            }),
 
-            value: 0
+            value: 0,
         });
     }
-
 
     // const [rows] =
     //     await pool.execute(
@@ -532,86 +550,60 @@ date: toMysqlDate(date),
     //             toMysqlDate(end)
     //         ]
     //     );
+    // #OLD CODE
+    // const [rows] = await pool.execute(
+    //     `
+    // SELECT
+    //     DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date,
+    //     generated_kwh
+    // FROM daily_energy
+    // WHERE imei = ?
+    //   AND record_date >= ?
+    //   AND record_date < ?
+    // ORDER BY record_date ASC
+    // `,
+    //     [imei, toMysqlDate(start), toMysqlDate(end)],
+    // );
+    // END OLD CODE
 
+    // ADDED INV SERIAL TO THIS QUERY
     const [rows] = await pool.execute(
-    `
+        `
     SELECT
-        DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date,
+
+        DATE_FORMAT(
+            record_date,
+            '%Y-%m-%d'
+        ) AS record_date,
+
         generated_kwh
+
     FROM daily_energy
-    WHERE imei = ?
+
+    WHERE inv_serial = ?
+
       AND record_date >= ?
+
       AND record_date < ?
+
     ORDER BY record_date ASC
     `,
-    [
-        imei,
-        toMysqlDate(start),
-        toMysqlDate(end)
-    ]
-);
+        [invSerial, toMysqlDate(start), toMysqlDate(end)],
+    );
 
+    for (const row of rows) {
+        const parts = String(row.record_date).slice(0, 10).split("-");
 
-    for (
-        const row of rows
-    ) {
+        const rowDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
 
-        const parts =
-            String(
-                row.record_date
-            )
-            .slice(0, 10)
-            .split("-");
+        const diffDays = Math.round((rowDate.getTime() - start.getTime()) / 86400000);
 
-
-        const rowDate =
-            new Date(
-                Number(parts[0]),
-                Number(parts[1]) - 1,
-                Number(parts[2])
-            );
-
-
-        const diffDays =
-            Math.round(
-                (
-                    rowDate.getTime() -
-                    start.getTime()
-                ) /
-                86400000
-            );
-
-
-        if (
-            diffDays >= 0 &&
-            diffDays < 7
-        ) {
-
-            chart[
-                diffDays
-            ].value =
-                Number(
-                    Number(
-                        row.generated_kwh
-                    ).toFixed(3)
-                );
+        if (diffDays >= 0 && diffDays < 7) {
+            chart[diffDays].value = Number(Number(row.generated_kwh).toFixed(3));
         }
     }
 
-
-    const total =
-        chart.reduce(
-            (
-                sum,
-                item
-            ) =>
-                sum +
-                Number(
-                    item.value
-                ),
-            0
-        );
-
+    const total = chart.reduce((sum, item) => sum + Number(item.value), 0);
 
     // return {
 
@@ -637,18 +629,17 @@ date: toMysqlDate(date),
     //     }
     // };
     const lastDate = new Date(end);
-lastDate.setDate(lastDate.getDate() - 1);
+    lastDate.setDate(lastDate.getDate() - 1);
 
-return {
-    chart,
-    total: Number(total.toFixed(3)),
-    range: {
-        start: toMysqlDate(start),
-        end: toMysqlDate(lastDate)
-    }
-};
+    return {
+        chart,
+        total: Number(total.toFixed(3)),
+        range: {
+            start: toMysqlDate(start),
+            end: toMysqlDate(lastDate),
+        },
+    };
 }
-
 
 // MONTH ENERGY CHART
 // async function getMonthEnergyChart(imei, now, offset) {
@@ -718,127 +709,88 @@ return {
 //     };
 // }
 
+// async function getMonthEnergyChart(imei, now, offset) {
+async function getMonthEnergyChart(invSerial, now, offset) {
+    const { start, end } = getMonthRange(now, offset);
 
-async function getMonthEnergyChart(
-    imei,
-    now,
-    offset
-) {
+    const daysInMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
 
-    const {
-        start,
-        end
-    } =
-        getMonthRange(
-            now,
-            offset
-        );
+    const chart = Array.from(
+        {
+            length: daysInMonth,
+        },
+        (_, index) => ({
+            label: String(index + 1),
 
+            value: 0,
+        }),
+    );
+    // #OLD CODE
+    // const [rows] = await pool.execute(
+    //     `
+    //         SELECT
+    //             DAY(record_date)
+    //                 AS day_number,
 
-    const daysInMonth =
-        new Date(
-            start.getFullYear(),
-            start.getMonth() + 1,
-            0
-        ).getDate();
+    //             generated_kwh
 
+    //         FROM daily_energy
 
-    const chart =
-        Array.from(
-            {
-                length:
-                    daysInMonth
-            },
-            (
-                _,
-                index
-            ) => ({
-                label:
-                    String(
-                        index + 1
-                    ),
+    //         WHERE imei = ?
+    //           AND record_date >= ?
+    //           AND record_date < ?
 
-                value: 0
-            })
-        );
+    //         ORDER BY
+    //             record_date ASC
+    //         `,
+    //     [imei, toMysqlDate(start), toMysqlDate(end)],
+    // );
 
+    // END OLD CODE
 
-    const [rows] =
-        await pool.execute(
-            `
-            SELECT
-                DAY(record_date)
-                    AS day_number,
+    // ADDED INV SERIAL TO THIS QUERY
+    const [rows] = await pool.execute(
+        `
+        SELECT
 
-                generated_kwh
+            DAY(record_date)
+                AS day_number,
 
-            FROM daily_energy
+            generated_kwh
 
-            WHERE imei = ?
-              AND record_date >= ?
-              AND record_date < ?
+        FROM daily_energy
 
-            ORDER BY
-                record_date ASC
-            `,
-            [
-                imei,
-                toMysqlDate(start),
-                toMysqlDate(end)
-            ]
-        );
+        WHERE inv_serial = ?
 
+          AND record_date >= ?
+
+          AND record_date < ?
+
+        ORDER BY record_date ASC
+        `,
+        [invSerial, toMysqlDate(start), toMysqlDate(end)],
+    );
 
     for (const row of rows) {
+        const index = Number(row.day_number) - 1;
 
-    const index = Number(row.day_number) - 1;
-
-    if (
-        Number.isInteger(index) &&
-        index >= 0 &&
-        index < chart.length
-    ) {
-        chart[index].value = Number(
-            Number(row.generated_kwh).toFixed(3)
-        );
+        if (Number.isInteger(index) && index >= 0 && index < chart.length) {
+            chart[index].value = Number(Number(row.generated_kwh).toFixed(3));
+        }
     }
-}
 
-
-    const total =
-        chart.reduce(
-            (
-                sum,
-                item
-            ) =>
-                sum +
-                Number(
-                    item.value
-                ),
-            0
-        );
-
+    const total = chart.reduce((sum, item) => sum + Number(item.value), 0);
 
     return {
-
         chart,
 
-        total:
-            Number(
-                total.toFixed(3)
-            ),
+        total: Number(total.toFixed(3)),
 
-        label:
-            start.toLocaleDateString(
-                "en-US",
-                {
-                    month:
-                        "long",
+        label: start.toLocaleDateString("en-US", {
+            month: "long",
 
-                    year:
-                        "numeric"
-                }
-            )
+            year: "numeric",
+        }),
     };
 }
 
@@ -909,17 +861,9 @@ async function getMonthEnergyChart(
 //     };
 // }
 
-
-async function getYearEnergyChart(
-    imei,
-    now,
-    offset
-) {
-
-    const year =
-        now.getFullYear() +
-        offset;
-
+// async function getYearEnergyChart(imei, now, offset) {
+async function getYearEnergyChart(invSerial, now, offset) {
+    const year = now.getFullYear() + offset;
 
     const labels = [
         "Jan",
@@ -933,210 +877,445 @@ async function getYearEnergyChart(
         "Sep",
         "Oct",
         "Nov",
-        "Dec"
+        "Dec",
     ];
 
+    const chart = labels.map((label) => ({
+        label,
+        value: 0,
+    }));
 
-    const chart =
-        labels.map(
-            label => ({
-                label,
-                value: 0
-            })
-        );
+    const start = `${year}-01-01`;
 
+    const end = `${year + 1}-01-01`;
+    // #OLD CODE
+    // const [rows] = await pool.execute(
+    //     `
+    //         SELECT
+    //             MONTH(record_date)
+    //                 AS month_number,
 
-    const start =
-        `${year}-01-01`;
+    //             SUM(generated_kwh)
+    //                 AS energy_kwh
 
-    const end =
-        `${year + 1}-01-01`;
+    //         FROM daily_energy
 
+    //         WHERE imei = ?
+    //           AND record_date >= ?
+    //           AND record_date < ?
 
-    const [rows] =
-        await pool.execute(
-            `
-            SELECT
-                MONTH(record_date)
-                    AS month_number,
+    //         GROUP BY
+    //             MONTH(record_date)
 
-                SUM(generated_kwh)
-                    AS energy_kwh
+    //         ORDER BY
+    //             month_number ASC
+    //         `,
+    //     [imei, start, end],
+    // );
+    // END OLD CODE
 
-            FROM daily_energy
+    // ADDED INV SERIAL TO THIS QUERY
+    const [rows] = await pool.execute(
+        `
+        SELECT
 
-            WHERE imei = ?
-              AND record_date >= ?
-              AND record_date < ?
+            MONTH(record_date)
+                AS month_number,
 
-            GROUP BY
-                MONTH(record_date)
+            SUM(generated_kwh)
+                AS energy_kwh
 
-            ORDER BY
-                month_number ASC
-            `,
-            [
-                imei,
-                start,
-                end
-            ]
-        );
+        FROM daily_energy
 
+        WHERE inv_serial = ?
 
-    for (
-        const row of rows
-    ) {
+          AND record_date >= ?
 
-        const index =
-            Number(
-                row.month_number
-            ) - 1;
+          AND record_date < ?
 
+        GROUP BY
+            MONTH(record_date)
 
-        if (
-            index >= 0 &&
-            index < 12
-        ) {
+        ORDER BY
+            month_number ASC
+        `,
+        [invSerial, start, end],
+    );
 
-            chart[
-                index
-            ].value =
-                Number(
-                    Number(
-                        row.energy_kwh
-                    ).toFixed(3)
-                );
+    for (const row of rows) {
+        const index = Number(row.month_number) - 1;
+
+        if (index >= 0 && index < 12) {
+            chart[index].value = Number(Number(row.energy_kwh).toFixed(3));
         }
     }
 
-
-    const total =
-        chart.reduce(
-            (
-                sum,
-                item
-            ) =>
-                sum +
-                Number(
-                    item.value
-                ),
-            0
-        );
-
+    const total = chart.reduce((sum, item) => sum + Number(item.value), 0);
 
     return {
-
         chart,
 
-        total:
-            Number(
-                total.toFixed(3)
-            ),
+        total: Number(total.toFixed(3)),
 
-        label:
-            String(year)
+        label: String(year),
     };
 }
 
 // ENERGY CHART API
+// #OLD CODE 
+// exports.getEnergyChart = async (req, res) => {
+//     try {
+//         const imeiParam = String(req.query.imei || "").trim();
+//         const period = String(req.query.period || "").toLowerCase();
+//         const offset = Number(req.query.offset || 0);
+
+//         // VALIDATE IMEI
+//         if (!/^\d{15}$/.test(imeiParam)) {
+//             return res.status(400).json({ error: "Invalid imei" });
+//         }
+
+//         // VALIDATE PERIOD
+//         if (!["today", "week", "month", "year"].includes(period)) {
+//             return res.status(400).json({ error: "Invalid period" });
+//         }
+
+//         // VALIDATE OFFSET
+//         //
+//         // Future periods are not allowed.
+//         if (!Number.isInteger(offset) || offset > 0) {
+//             return res.status(400).json({ error: "Invalid offset" });
+//         }
+
+//         // GET DEVICE
+//         const device = await getDeviceByImei(imeiParam);
+
+//         if (!device) {
+//             return res.status(404).json({ error: "Device not found" });
+//         }
+
+//         const imei = device.imei;
+//         const deviceType = Number(device.device_type);
+
+//         const now = new Date();
+
+//         // TODAY = SOLAR POWER
+//         if (period === "today") {
+//             const result = await getTodayPowerChart(imei, now, offset);
+
+//             return res.json({
+//                 success: true,
+//                 imei,
+//                 device_type: deviceType,
+//                 period: "today",
+//                 unit: "W",
+//                 offset,
+//                 ...result,
+//             });
+//         }
+
+//         // WEEK
+//         if (period === "week") {
+//             const result = await getWeekEnergyChart(imei, now, offset);
+
+//             return res.json({
+//                 success: true,
+//                 imei,
+//                 device_type: deviceType,
+//                 period: "week",
+//                 unit: "kWh",
+//                 offset,
+//                 ...result,
+//             });
+//         }
+
+//         // MONTH
+//         if (period === "month") {
+//             const result = await getMonthEnergyChart(imei, now, offset);
+
+//             return res.json({
+//                 success: true,
+//                 imei,
+//                 device_type: deviceType,
+//                 period: "month",
+//                 unit: "kWh",
+//                 offset,
+//                 ...result,
+//             });
+//         }
+
+//         // YEAR
+//         const result = await getYearEnergyChart(imei, now, offset);
+
+//         return res.json({
+//             success: true,
+//             imei,
+//             device_type: deviceType,
+//             period: "year",
+//             unit: "kWh",
+//             offset,
+//             ...result,
+//         });
+//     } catch (err) {
+//         console.error("ENERGY CHART ERROR:", err);
+
+//         return res.status(500).json({ error: "Failed to load chart data" });
+//     }
+// };
+// END OLD CODE 
+
+// ADDED IV SERIAL TO THIS API
+
+// =====================================================
+// ENERGY CHART API
+// =====================================================
+
 exports.getEnergyChart = async (req, res) => {
+
     try {
-        const imeiParam = String(req.query.imei || "").trim();
-        const period = String(req.query.period || "").toLowerCase();
-        const offset = Number(req.query.offset || 0);
 
+        const imeiParam =
+            String(req.query.imei || "").trim();
+
+        const period =
+            String(req.query.period || "").toLowerCase();
+
+        const offset =
+            Number(req.query.offset || 0);
+
+
+        // =============================================
         // VALIDATE IMEI
+        // =============================================
+
         if (!/^\d{15}$/.test(imeiParam)) {
-            return res.status(400).json({ error: "Invalid imei" });
+
+            return res.status(400).json({
+                error: "Invalid imei"
+            });
+
         }
 
+
+        // =============================================
         // VALIDATE PERIOD
-        if (!["today", "week", "month", "year"].includes(period)) {
-            return res.status(400).json({ error: "Invalid period" });
+        // =============================================
+
+        if (
+            ![
+                "today",
+                "week",
+                "month",
+                "year"
+            ].includes(period)
+        ) {
+
+            return res.status(400).json({
+                error: "Invalid period"
+            });
+
         }
 
+
+        // =============================================
         // VALIDATE OFFSET
-        //
-        // Future periods are not allowed.
-        if (!Number.isInteger(offset) || offset > 0) {
-            return res.status(400).json({ error: "Invalid offset" });
+        // =============================================
+
+        if (
+            !Number.isInteger(offset) ||
+            offset > 0
+        ) {
+
+            return res.status(400).json({
+                error: "Invalid offset"
+            });
+
         }
 
-        // GET DEVICE
-        const device = await getDeviceByImei(imeiParam);
+
+        // =============================================
+        // GET REGISTERED DEVICE AND INVERTER
+        // =============================================
+
+        const device =
+            await getDeviceByImei(imeiParam);
+
 
         if (!device) {
-            return res.status(404).json({ error: "Device not found" });
+
+            return res.status(404).json({
+                error: "Device not found"
+            });
+
         }
 
-        const imei = device.imei;
-        const deviceType = Number(device.device_type);
+
+        const imei =
+            device.imei;
+
+        const invSerial =
+            device.inv_serial ?? null;
+
+        const deviceType =
+            Number(device.device_type);
+
 
         const now = new Date();
 
-        // TODAY = SOLAR POWER
+
+        // =============================================
+        // TODAY SOLAR POWER CHART
+        //
+        // IMEI based for existing RMS compatibility.
+        // =============================================
+
         if (period === "today") {
-            const result = await getTodayPowerChart(imei, now, offset);
+
+            const result =
+                await getTodayPowerChart(
+                    imei,
+                    now,
+                    offset
+                );
+
 
             return res.json({
+
                 success: true,
+
                 imei,
+
                 device_type: deviceType,
+
                 period: "today",
+
                 unit: "W",
+
                 offset,
+
                 ...result
+
             });
+
         }
 
-        // WEEK
+
+        // =============================================
+        // WEEK ENERGY CHART
+        // =============================================
+
         if (period === "week") {
-            const result = await getWeekEnergyChart(imei, now, offset);
+
+            const result =
+                await getWeekEnergyChart(
+                    invSerial,
+                    now,
+                    offset
+                );
+
 
             return res.json({
+
                 success: true,
+
                 imei,
+
                 device_type: deviceType,
+
                 period: "week",
+
                 unit: "kWh",
+
                 offset,
+
                 ...result
+
             });
+
         }
 
-        // MONTH
+
+        // =============================================
+        // MONTH ENERGY CHART
+        // =============================================
+
         if (period === "month") {
-            const result = await getMonthEnergyChart(imei, now, offset);
+
+            const result =
+                await getMonthEnergyChart(
+                    invSerial,
+                    now,
+                    offset
+                );
+
 
             return res.json({
+
                 success: true,
+
                 imei,
+
                 device_type: deviceType,
+
                 period: "month",
+
                 unit: "kWh",
+
                 offset,
+
                 ...result
+
             });
+
         }
 
-        // YEAR
-        const result = await getYearEnergyChart(imei, now, offset);
+
+        // =============================================
+        // YEAR ENERGY CHART
+        // =============================================
+
+        const result =
+            await getYearEnergyChart(
+                invSerial,
+                now,
+                offset
+            );
+
 
         return res.json({
+
             success: true,
+
             imei,
+
             device_type: deviceType,
+
             period: "year",
+
             unit: "kWh",
+
             offset,
+
             ...result
+
         });
 
-    } catch (err) {
-        console.error("ENERGY CHART ERROR:", err);
 
-        return res.status(500).json({ error: "Failed to load chart data" });
+    } catch (err) {
+
+        console.error(
+            "ENERGY CHART ERROR:",
+            err
+        );
+
+
+        return res.status(500).json({
+
+            error: "Failed to load chart data"
+
+        });
+
     }
+
 };
 
 // ENERGY SUMMARY API
@@ -1336,144 +1515,150 @@ exports.getEnergyChart = async (req, res) => {
 //     }
 // };
 
-exports.getEnergySummary =
-async (
-    req,
-    res
-) => {
-
+exports.getEnergySummary = async (req, res) => {
     try {
+        const imeiParam = String(req.query.imei || "").trim();
 
-        const imeiParam =
-            String(
-                req.query.imei ||
-                ""
-            ).trim();
-
-
-        if (
-            !/^\d{15}$/.test(
-                imeiParam
-            )
-        ) {
-
-            return res
-                .status(400)
-                .json({
-                    error:
-                        "Invalid imei"
-                });
+        if (!/^\d{15}$/.test(imeiParam)) {
+            return res.status(400).json({
+                error: "Invalid imei",
+            });
         }
 
-
-        const device =
-            await getDeviceByImei(
-                imeiParam
-            );
-
+        const device = await getDeviceByImei(imeiParam);
 
         if (!device) {
-
-            return res
-                .status(404)
-                .json({
-                    error:
-                        "Device not found"
-                });
+            return res.status(404).json({
+                error: "Device not found",
+            });
         }
 
+        const imei = device.imei;
 
-        const imei =
-            device.imei;
+        const invSerial = device.inv_serial ?? null;
 
-        const deviceType =
-            Number(
-                device.device_type
-            );
+        const deviceType = Number(device.device_type);
 
-        const capacityKw =
-            Number(
-                device.rated_capacity_kw
-            );
+        const capacityKw = Number(device.rated_capacity_kw);
 
-        const firstEnergyAt =
-    device.first_energy_at;
+        const firstEnergyAt = device.first_energy_at;
 
+        const now = new Date();
 
-        const now =
-            new Date();
+        const todayStart = startOfDay(now);
 
-        const todayStart =
-            startOfDay(now);
+        const monthStart = startOfMonth(now);
 
-        const monthStart =
-            startOfMonth(now);
-
-        const yearStart =
-            startOfYear(now);
-
+        const yearStart = startOfYear(now);
 
         // =============================================
         // CURRENT GENERATION STATE
         // =============================================
-// const [stateRows] = await pool.execute(
-//     `
-//     SELECT
-//         current_lkwh,
-//         today_generated_kwh,
-//         month_generated_kwh,
-//         continuous_generation_kwh,
+        // const [stateRows] = await pool.execute(
+        //     `
+        //     SELECT
+        //         current_lkwh,
+        //         today_generated_kwh,
+        //         month_generated_kwh,
+        //         continuous_generation_kwh,
 
-//         DATE_FORMAT(
-//             state_date,
-//             '%Y-%m-%d'
-//         ) AS state_date,
+        //         DATE_FORMAT(
+        //             state_date,
+        //             '%Y-%m-%d'
+        //         ) AS state_date,
 
-//         DATE_FORMAT(
-//             state_month,
-//             '%Y-%m-%d'
-//         ) AS state_month
+        //         DATE_FORMAT(
+        //             state_month,
+        //             '%Y-%m-%d'
+        //         ) AS state_month
 
-//     FROM generation_state
+        //     FROM generation_state
 
-//     WHERE imei = ?
+        //     WHERE imei = ?
 
-//     LIMIT 1
-//     `,
-//     [imei]
-// );
+        //     LIMIT 1
+        //     `,
+        //     [imei]
+        // );
+        // #OLD CODE
+        //     const [stateRows] = await pool.execute(
+        //         `
+        // SELECT
+        //     current_lkwh,
+        //     today_generated_kwh,
+        //     month_generated_kwh,
+        //     year_generated_kwh,
+        //     continuous_generation_kwh,
 
+        //     DATE_FORMAT(
+        //         state_date,
+        //         '%Y-%m-%d'
+        //     ) AS state_date,
 
-const [stateRows] = await pool.execute(
-    `
-    SELECT
-        current_lkwh,
-        today_generated_kwh,
-        month_generated_kwh,
-        year_generated_kwh,
-        continuous_generation_kwh,
+        //     DATE_FORMAT(
+        //         state_month,
+        //         '%Y-%m-%d'
+        //     ) AS state_month,
 
-        DATE_FORMAT(
-            state_date,
-            '%Y-%m-%d'
-        ) AS state_date,
+        //     DATE_FORMAT(
+        //         state_year,
+        //         '%Y-%m-%d'
+        //     ) AS state_year
 
-        DATE_FORMAT(
-            state_month,
-            '%Y-%m-%d'
-        ) AS state_month,
+        // FROM generation_state
+        // WHERE imei = ?
+        // LIMIT 1
+        // `,
+        //         [imei],
+        //     );
 
-        DATE_FORMAT(
-            state_year,
-            '%Y-%m-%d'
-        ) AS state_year
+        // END OLD CODE
 
-    FROM generation_state
-    WHERE imei = ?
-    LIMIT 1
-    `,
-    [imei]
-);
+        // =====================================================
+        // CURRENT GENERATION STATE
+        // =====================================================
+        // ADDED THE INV SERIAL TO THIS QUERY
+
+        const [stateRows] =
+            invSerial !== null
+                ? await pool.execute(
+                      `
+        SELECT
+
+            current_lkwh,
+
+            today_generated_kwh,
+
+            month_generated_kwh,
+
+            year_generated_kwh,
+
+            continuous_generation_kwh,
+
+            DATE_FORMAT(
+                state_date,
+                '%Y-%m-%d'
+            ) AS state_date,
+
+            DATE_FORMAT(
+                state_month,
+                '%Y-%m-%d'
+            ) AS state_month,
+
+            DATE_FORMAT(
+                state_year,
+                '%Y-%m-%d'
+            ) AS state_year
+
+        FROM generation_state
+
+        WHERE inv_serial = ?
+
+        LIMIT 1
+        `,
+                      [invSerial],
+                  )
+                : [[]];
         // const [stateRows] =
         //     await pool.execute(
         //         `
@@ -1492,11 +1677,7 @@ const [stateRows] = await pool.execute(
         //         [imei]
         //     );
 
-
-        const state =
-            stateRows[0] ||
-            null;
-
+        const state = stateRows[0] || null;
 
         // const today =
         //     state
@@ -1505,7 +1686,6 @@ const [stateRows] = await pool.execute(
         //         )
         //         : 0;
 
-
         // const monthly =
         //     state
         //         ? Number(
@@ -1513,21 +1693,13 @@ const [stateRows] = await pool.execute(
         //         )
         //         : 0;
 
-
         const currentDate = toMysqlDate(now);
-const currentMonth = toMysqlDate(monthStart);
-const currentYear = toMysqlDate(yearStart);
+        const currentMonth = toMysqlDate(monthStart);
+        const currentYear = toMysqlDate(yearStart);
 
-const today =
-    state?.state_date === currentDate
-        ? Number(state.today_generated_kwh)
-        : 0;
+        const today = state?.state_date === currentDate ? Number(state.today_generated_kwh) : 0;
 
-const monthly =
-    state?.state_month === currentMonth
-        ? Number(state.month_generated_kwh)
-        : 0;
-
+        const monthly = state?.state_month === currentMonth ? Number(state.month_generated_kwh) : 0;
 
         /*
          * TOTAL shown by GenerationSummary:
@@ -1535,17 +1707,7 @@ const monthly =
          * actual current inverter cumulative LKWH.
          */
         const total =
-            state &&
-            Number.isFinite(
-                Number(
-                    state.current_lkwh
-                )
-            )
-                ? Number(
-                    state.current_lkwh
-                )
-                : 0;
-
+            state && Number.isFinite(Number(state.current_lkwh)) ? Number(state.current_lkwh) : 0;
 
         /*
          * Historical continuous generation.
@@ -1556,13 +1718,7 @@ const monthly =
          * trees
          * historical reporting
          */
-        const continuousGeneration =
-            state
-                ? Number(
-                    state.continuous_generation_kwh
-                )
-                : total;
-
+        const continuousGeneration = state ? Number(state.continuous_generation_kwh) : total;
 
         // =============================================
         // YEAR ENERGY
@@ -1596,25 +1752,18 @@ const monthly =
         //         ]
         //     );
 
-//   const yearly =
-//             Number(
-//                 yearRows[0]
-//                     ?.generated_kwh ||
-//                 0
-//             );
-
+        //   const yearly =
+        //             Number(
+        //                 yearRows[0]
+        //                     ?.generated_kwh ||
+        //                 0
+        //             );
 
         // =====================================================
-// YEAR ENERGY FROM GENERATION STATE
-// =====================================================
+        // YEAR ENERGY FROM GENERATION STATE
+        // =====================================================
 
-const yearly =
-    state?.state_year === currentYear
-        ? Number(state.year_generated_kwh)
-        : 0;
-
-
-
+        const yearly = state?.state_year === currentYear ? Number(state.year_generated_kwh) : 0;
 
         // =============================================
         // CUF
@@ -1627,26 +1776,11 @@ const yearly =
          * We are NOT writing cuf_history here.
          */
 
-        const dailyHours =
-            getElapsedHours(
-                todayStart,
-                now
-            );
+        const dailyHours = getElapsedHours(todayStart, now);
 
+        const monthlyHours = getElapsedHours(monthStart, now);
 
-        const monthlyHours =
-            getElapsedHours(
-                monthStart,
-                now
-            );
-
-
-        const yearlyHours =
-            getElapsedHours(
-                yearStart,
-                now
-            );
-
+        const yearlyHours = getElapsedHours(yearStart, now);
 
         // const dailyCUF =
         //     calculateCUF(
@@ -1655,14 +1789,12 @@ const yearly =
         //         dailyHours
         //     );
 
-
         // const monthlyCUF =
         //     calculateCUF(
         //         monthly,
         //         capacityKw,
         //         monthlyHours
         //     );
-
 
         // const yearlyCUF =
         //     calculateCUF(
@@ -1671,180 +1803,109 @@ const yearly =
         //         yearlyHours
         //     );
 
+        // =====================================================
+        // UNIFIED CUF CALCULATIONS
+        // =====================================================
 
-// =====================================================
-// UNIFIED CUF CALCULATIONS
-// =====================================================
+        const dailyCUF = calculatePeriodCUF(today, capacityKw, todayStart, now, firstEnergyAt);
 
-const dailyCUF =
-    calculatePeriodCUF(
-        today,
-        capacityKw,
-        todayStart,
-        now,
-        firstEnergyAt
-    );
+        const monthlyCUF = calculatePeriodCUF(monthly, capacityKw, monthStart, now, firstEnergyAt);
 
+        const yearlyCUF = calculatePeriodCUF(yearly, capacityKw, yearStart, now, firstEnergyAt);
 
-const monthlyCUF =
-    calculatePeriodCUF(
-        monthly,
-        capacityKw,
-        monthStart,
-        now,
-        firstEnergyAt
-    );
+        // CONSOLE LOG
 
+        // console.log("\n========================================");
+        // console.log("CUF CALCULATION");
+        // console.log("========================================");
 
-const yearlyCUF =
-    calculatePeriodCUF(
-        yearly,
-        capacityKw,
-        yearStart,
-        now,
-        firstEnergyAt
-    );
+        // console.log("IMEI:", imei);
+        // console.log("Rated Capacity:", capacityKw, "kW");
 
-    // CONSOLE LOG 
+        // console.log("\n--- DAILY CUF ---");
+        // console.log("Generated Energy:", today, "kWh");
+        // console.log("Elapsed Hours:", dailyHours);
+        // console.log(
+        //     "Maximum Possible Energy:",
+        //     capacityKw * dailyHours,
+        //     "kWh"
+        // );
+        // console.log(
+        //     `Formula: (${today} / (${capacityKw} × ${dailyHours})) × 100`
+        // );
+        // console.log("Daily CUF:", dailyCUF, "%");
 
-// console.log("\n========================================");
-// console.log("CUF CALCULATION");
-// console.log("========================================");
+        // console.log("\n--- MONTHLY CUF ---");
+        // console.log("Generated Energy:", monthly, "kWh");
+        // console.log("Elapsed Hours:", monthlyHours);
+        // console.log(
+        //     "Maximum Possible Energy:",
+        //     capacityKw * monthlyHours,
+        //     "kWh"
+        // );
+        // console.log(
+        //     `Formula: (${monthly} / (${capacityKw} × ${monthlyHours})) × 100`
+        // );
+        // console.log("Monthly CUF:", monthlyCUF, "%");
 
-// console.log("IMEI:", imei);
-// console.log("Rated Capacity:", capacityKw, "kW");
+        // console.log("\n--- YEARLY CUF ---");
+        // console.log("Generated Energy:", yearly, "kWh");
+        // console.log("Elapsed Hours:", yearlyHours);
+        // console.log(
+        //     "Maximum Possible Energy:",
+        //     capacityKw * yearlyHours,
+        //     "kWh"
+        // );
+        // console.log(
+        //     `Formula: (${yearly} / (${capacityKw} × ${yearlyHours})) × 100`
+        // );
+        // console.log("Yearly CUF:", yearlyCUF, "%");
 
-// console.log("\n--- DAILY CUF ---");
-// console.log("Generated Energy:", today, "kWh");
-// console.log("Elapsed Hours:", dailyHours);
-// console.log(
-//     "Maximum Possible Energy:",
-//     capacityKw * dailyHours,
-//     "kWh"
-// );
-// console.log(
-//     `Formula: (${today} / (${capacityKw} × ${dailyHours})) × 100`
-// );
-// console.log("Daily CUF:", dailyCUF, "%");
-
-// console.log("\n--- MONTHLY CUF ---");
-// console.log("Generated Energy:", monthly, "kWh");
-// console.log("Elapsed Hours:", monthlyHours);
-// console.log(
-//     "Maximum Possible Energy:",
-//     capacityKw * monthlyHours,
-//     "kWh"
-// );
-// console.log(
-//     `Formula: (${monthly} / (${capacityKw} × ${monthlyHours})) × 100`
-// );
-// console.log("Monthly CUF:", monthlyCUF, "%");
-
-// console.log("\n--- YEARLY CUF ---");
-// console.log("Generated Energy:", yearly, "kWh");
-// console.log("Elapsed Hours:", yearlyHours);
-// console.log(
-//     "Maximum Possible Energy:",
-//     capacityKw * yearlyHours,
-//     "kWh"
-// );
-// console.log(
-//     `Formula: (${yearly} / (${capacityKw} × ${yearlyHours})) × 100`
-// );
-// console.log("Yearly CUF:", yearlyCUF, "%");
-
-// console.log("========================================\n");
+        // console.log("========================================\n");
 
         return res.json({
-
             success: true,
 
             imei,
 
-            device_type:
-                deviceType,
-
+            device_type: deviceType,
 
             energy: {
+                today: Number(today.toFixed(3)),
 
-                today:
-                    Number(
-                        today.toFixed(3)
-                    ),
+                monthly: Number(monthly.toFixed(3)),
 
-                monthly:
-                    Number(
-                        monthly.toFixed(3)
-                    ),
-
-                yearly:
-                    Number(
-                        yearly.toFixed(3)
-                    )
+                yearly: Number(yearly.toFixed(3)),
             },
-
 
             /*
              * This field can go directly into
              * GenerationSummary's `total` prop.
              */
-            total:
-                Number(
-                    total.toFixed(3)
-                ),
-
+            total: Number(total.toFixed(3)),
 
             /*
              * Keep this separately for ECO/history.
              */
-            continuous_generation:
-                Number(
-                    continuousGeneration
-                        .toFixed(3)
-                ),
-
+            continuous_generation: Number(continuousGeneration.toFixed(3)),
 
             cuf: {
+                today: dailyCUF,
 
-                today:
-                    dailyCUF,
+                monthly: monthlyCUF,
 
-                monthly:
-                    monthlyCUF,
-
-                yearly:
-                    yearlyCUF
-            }
-
-            
-        }
-    
-    );
-
-        
-
-
+                yearly: yearlyCUF,
+            },
+        });
     } catch (err) {
+        console.error("ENERGY SUMMARY ERROR:", err);
 
-        console.error(
-            "ENERGY SUMMARY ERROR:",
-            err
-        );
+        return res.status(500).json({
+            error: "Failed to calculate energy",
 
-
-        return res
-            .status(500)
-            .json({
-
-                error:
-                    "Failed to calculate energy",
-
-                message:
-                    err.message
-            });
+            message: err.message,
+        });
     }
-
-    
 };
 
 // RESET GENERATION BASELINE
@@ -1990,9 +2051,6 @@ const yearlyCUF =
 //     }
 // };
 
-
-
-
 // exports.resetGeneration = async (req, res) => {
 
 //     try {
@@ -2001,7 +2059,6 @@ const yearlyCUF =
 //             String(
 //                 req.body?.imei || ""
 //             ).trim();
-
 
 //         if (!/^\d{15}$/.test(imei)) {
 
@@ -2012,7 +2069,6 @@ const yearlyCUF =
 //                     message: "Invalid IMEI"
 //                 });
 //         }
-
 
 //         // =============================================
 //         // VERIFY DEVICE
@@ -2029,7 +2085,6 @@ const yearlyCUF =
 //                 [imei]
 //             );
 
-
 //         if (
 //             deviceRows.length === 0
 //         ) {
@@ -2041,7 +2096,6 @@ const yearlyCUF =
 //                     message: "Device not found"
 //                 });
 //         }
-
 
 //         // =============================================
 //         // MARK GENERATION RESET
@@ -2069,7 +2123,6 @@ const yearlyCUF =
 //                 [imei]
 //             );
 
-
 //         if (
 //             result.affectedRows === 0
 //         ) {
@@ -2083,11 +2136,9 @@ const yearlyCUF =
 //                 });
 //         }
 
-
 //         console.log(
 //             `Generation reset requested for ${imei}`
 //         );
-
 
 //         return res.json({
 
@@ -2102,14 +2153,12 @@ const yearlyCUF =
 //             }
 //         });
 
-
 //     } catch (error) {
 
 //         console.error(
 //             "RESET GENERATION ERROR:",
 //             error
 //         );
-
 
 //         return res
 //             .status(500)
@@ -2122,10 +2171,6 @@ const yearlyCUF =
 //             });
 //     }
 // };
-
-
-
-
 
 // exports.resetGeneration = async (req, res) => {
 //     try {

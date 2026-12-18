@@ -518,35 +518,7 @@
 //     );
 // }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// THIS WAS ONLY USED FOR VD5 
+// THIS WAS ONLY USED FOR VD5
 
 // import { useInverter } from "../context/Context";
 // import Footer from "../components/Footer";
@@ -554,7 +526,6 @@
 // import DeviceInfo from "../components/DeviceInfo";
 // import PageBackground from "../components/PageBackground";
 // import { sanitizeReading } from "../utils/sanitizeReading";
-
 
 // export default function Fault() {
 
@@ -570,7 +541,6 @@
 //         energy,
 //         cuf
 //     } = useInverter();
-
 
 //     // =====================================================
 //     // PARAMETER HELPER
@@ -600,7 +570,6 @@
 //             : value;
 //     };
 
-
 //     // =====================================================
 //     // NUMBER FORMAT
 //     // =====================================================
@@ -619,19 +588,16 @@
 //             return "--";
 //         }
 
-
 //         if (
 //             decimals === null
 //         ) {
 //             return number;
 //         }
 
-
 //         return number.toFixed(
 //             decimals
 //         );
 //     };
-
 
 //     // =====================================================
 //     // CUF
@@ -653,7 +619,6 @@
 //         return number.toFixed(2);
 //     };
 
-
 //     // =====================================================
 //     // ST3 STATUS
 //     // =====================================================
@@ -672,24 +637,20 @@
 //     //         data?.ST3 ?? 0
 //     //     );
 
-
 //     // const inverterRelayConnected =
 //     //     Boolean(
 //     //         st3 & (1 << 0)
 //     //     );
-
 
 //     // const gridRelayConnected =
 //     //     Boolean(
 //     //         st3 & (1 << 1)
 //     //     );
 
-
 //     // const inverterRunning =
 //     //     Boolean(
 //     //         st3 & (1 << 2)
 //     //     );
-
 
 //     // =====================================================
 //     // STATUS TEXT
@@ -700,20 +661,15 @@
 //     //         ? "Connected"
 //     //         : "Disconnected";
 
-
 //     // const gridRelayText =
 //     //     gridRelayConnected
 //     //         ? "Connected"
 //     //         : "Disconnected";
 
-
 //     // const systemStatusText =
 //     //     inverterRunning
 //     //         ? "ON"
 //     //         : "OFF";
-
-
-
 
 //     // =====================================================
 // // ST3 STATUS
@@ -733,7 +689,6 @@
 //         data?.ST3 ?? 0
 //     );
 
-
 // // =====================================================
 // // RELAY STATUS
 // // =====================================================
@@ -743,12 +698,10 @@
 //         st3 & (1 << 0)
 //     );
 
-
 // const gridRelayConnected =
 //     Boolean(
 //         st3 & (1 << 1)
 //     );
-
 
 // // =====================================================
 // // INVERTER STATUS FROM ST3 BIT 2
@@ -758,7 +711,6 @@
 //     Boolean(
 //         st3 & (1 << 2)
 //     );
-
 
 // // =====================================================
 // // STINTERVAL CONDITION
@@ -775,10 +727,8 @@
 //         data?.STINTERVAL ?? 0
 //     );
 
-
 // const intervalTooLarge =
 //     stInterval / 4 >= 1;
-
 
 // // =====================================================
 // // LAST UPDATED CONDITION
@@ -794,7 +744,6 @@
 //         ).getTime()
 //         : null;
 
-
 // const dataTooOld =
 //     !updatedAt ||
 //     (
@@ -802,7 +751,6 @@
 //         updatedAt
 //     ) >=
 //     3 * 60 * 1000;
-
 
 // // =====================================================
 // // FINAL SYSTEM / INVERTER STATUS
@@ -819,7 +767,6 @@
 //     !dataTooOld &&
 //     !intervalTooLarge;
 
-
 // // =====================================================
 // // STATUS TEXT
 // // =====================================================
@@ -829,24 +776,20 @@
 //         ? "Connected"
 //         : "Disconnected";
 
-
 // const gridRelayText =
 //     gridRelayConnected
 //         ? "Connected"
 //         : "Disconnected";
-
 
 // const systemStatusText =
 //     inverterRunning
 //         ? "ON"
 //         : "OFF";
 
-
 // const systemStatusColor =
 //     inverterRunning
 //         ? P.green
 //         : P.red;
-
 
 //     // =====================================================
 //     // FAULT DEFINITIONS
@@ -905,7 +848,6 @@
 //             title: "Over Temperature"
 //         },
 
-
 //         // ================= ST2 =================
 
 //         {
@@ -951,7 +893,6 @@
 //         }
 //     ];
 
-
 //     // =====================================================
 //     // ACTIVE FAULTS
 //     // =====================================================
@@ -967,7 +908,6 @@
 //                         ] ?? 0
 //                     );
 
-
 //                 return Boolean(
 
 //                     statusValue &
@@ -978,7 +918,6 @@
 //                 );
 //             }
 //         );
-
 
 //     // =====================================================
 //     // UI
@@ -1009,7 +948,6 @@
 //                     If you still want the top FAULT header,
 //                     simply put PageHeader back here.
 //                 */}
-
 
 //                 <div
 //                     style={{
@@ -1058,7 +996,6 @@
 
 //                     />
 
-
 //                     {/* =================================================
 //                         PAGE CONTENT
 //                     ================================================= */}
@@ -1072,7 +1009,6 @@
 //                                 "border-box"
 //                         }}
 //                     >
-
 
 //                         {/* =================================================
 //                             PV PARAMETERS
@@ -1094,7 +1030,6 @@
 //                                 unit="V"
 //                             />
 
-
 //                             <ParameterRow
 //                                 label="PV Current"
 //                                 value={
@@ -1106,7 +1041,6 @@
 //                                 }
 //                                 unit="A"
 //                             />
-
 
 //                             <ParameterRow
 //                                 label="Solar Power"
@@ -1120,7 +1054,6 @@
 //                                 unit="W"
 //                             />
 
-
 //                             <ParameterRow
 //                                 label="Today Gen"
 //                                 value={
@@ -1131,7 +1064,6 @@
 //                                 }
 //                                 unit="kWh"
 //                             />
-
 
 //                             <ParameterRow
 //                                 label="Total Gen"
@@ -1145,7 +1077,6 @@
 //                                 unit="kWh"
 //                             />
 
-
 //                             <ParameterRow
 //                                 label="CUF (Daily)"
 //                                 value={
@@ -1156,7 +1087,6 @@
 //                                 unit="%"
 //                             />
 
-
 //                             <ParameterRow
 //                                 label="CUF (Monthly)"
 //                                 value={
@@ -1166,7 +1096,6 @@
 //                                 }
 //                                 unit="%"
 //                             />
-
 
 //                             <ParameterRow
 //                                 label="CUF (Yearly)"
@@ -1180,7 +1109,6 @@
 //                             />
 
 //                         </ParameterCard>
-
 
 //                         {/* =================================================
 //                             AC PARAMETERS
@@ -1201,7 +1129,6 @@
 //                                 }
 //                                 unit="V"
 //                             />
-
 
 //                             {/*
 //                                 IMPORTANT:
@@ -1230,7 +1157,6 @@
 //                                 unit="A"
 //                             />
 
-
 //                             <ParameterRow
 //                                 label="Grid Frequency"
 //                                 value={
@@ -1243,7 +1169,6 @@
 //                                 unit="Hz"
 //                             />
 
-
 //                             <ParameterRow
 //                                 label="Power Factor"
 //                                 value={
@@ -1254,7 +1179,6 @@
 //                                     )
 //                                 }
 //                             />
-
 
 //                             <ParameterRow
 //                                 label="Export Power"
@@ -1271,7 +1195,6 @@
 
 //                         </ParameterCard>
 
-
 //                         {/* =================================================
 //                             STATUS
 //                         ================================================= */}
@@ -1287,7 +1210,6 @@
 //                                 }
 //                             />
 
-
 //                             <ParameterRow
 //                                 label="Grid Relay Status"
 //                                 value={
@@ -1295,7 +1217,7 @@
 //                                 }
 //                             />
 
-// {/* 
+// {/*
 //                             <ParameterRow
 //                                 label="System Status"
 //                                 value={
@@ -1314,7 +1236,6 @@
 //     valueColor={systemStatusColor}
 // />
 
-
 //                             <ParameterRow
 //                                 label="Temperature"
 //                                 value={
@@ -1329,7 +1250,6 @@
 //                             />
 
 //                         </ParameterCard>
-
 
 //                         {/* =================================================
 //                             FAULTS
@@ -1378,7 +1298,6 @@
 //                                 Faults
 //                             </div>
 
-
 //                             {activeFaults.length === 0 ? (
 
 //                                 <div
@@ -1412,7 +1331,6 @@
 //                                     <span>
 //                                         No Faults
 //                                     </span>
-
 
 //                                     <span
 //                                         style={{
@@ -1491,7 +1409,6 @@
 //                                                         }
 //                                                     </span>
 
-
 //                                                     <span
 //                                                         style={{
 //                                                             fontSize:
@@ -1536,7 +1453,6 @@
 
 //                 </div>
 
-
 //                 {/* =================================================
 //                     FOOTER
 //                 ================================================= */}
@@ -1552,7 +1468,6 @@
 //         </PageBackground>
 //     );
 // }
-
 
 // // =====================================================
 // // PARAMETER CARD
@@ -1608,13 +1523,11 @@
 //                 {title}
 //             </div>
 
-
 //             {children}
 
 //         </div>
 //     );
 // }
-
 
 // // =====================================================
 // // PARAMETER ROW
@@ -1638,7 +1551,6 @@
 //             ? "--"
 
 //             : value;
-
 
 //     return (
 
@@ -1695,7 +1607,6 @@
 //                 {label}
 //             </div>
 
-
 //             {/* VALUE */}
 
 //             <div
@@ -1746,21 +1657,7 @@
 //     );
 // }
 
-
-
-
-
-
-
-
-
-
-
-
-
-import {
-    useInverter
-} from "../context/Context";
+import { useInverter } from "../context/Context";
 
 import Footer from "../components/Footer";
 import DeviceInfo from "../components/DeviceInfo";
@@ -1769,23 +1666,13 @@ import PageBackground from "../components/PageBackground";
 import VD5FaultContent from "../components/VD5Fault";
 import VD7FaultContent from "../components/VD7Fault";
 
-
 export default function Fault() {
-
     // =====================================================
     // CONTEXT
     // =====================================================
 
-    const {
-        data,
-        lastUpdated,
-        devices,
-        selectedDeviceId,
-         selectedDevice,
-        energy,
-        cuf
-    } = useInverter();
-
+    const { data, lastUpdated, devices, selectedDeviceId, selectedDevice, energy, cuf } =
+        useInverter();
 
     // =====================================================
     // DEVICE TYPE
@@ -1797,66 +1684,46 @@ export default function Fault() {
     //         data?.VD
     //     );
 
-// const deviceType =
-//     Number(
-//         data?.VD ??
-//         data?.deviceVersion ??
-//         data?.device_version ??
-//         selectedDevice?.deviceVersion ??
-//         selectedDevice?.device_version
-//     );
+    // const deviceType =
+    //     Number(
+    //         data?.VD ??
+    //         data?.deviceVersion ??
+    //         data?.device_version ??
+    //         selectedDevice?.deviceVersion ??
+    //         selectedDevice?.device_version
+    //     );
 
+    // =====================================================
+    // DEVICE VERSION
+    //
+    // Determines which fault UI to display.
+    //
+    // Live MQTT data:
+    //     VD = 5 / 7
+    //     deviceType may also contain 5 / 7
+    //
+    // Saved/temporary device metadata:
+    //     deviceVersion = 5 / 7
+    //
+    // IMPORTANT:
+    // selectedDevice.deviceType is NOT used because it
+    // contains "Grid-Tie Inverter", not 5 / 7.
+    // =====================================================
 
-// =====================================================
-// DEVICE VERSION
-//
-// Determines which fault UI to display.
-//
-// Live MQTT data:
-//     VD = 5 / 7
-//     deviceType may also contain 5 / 7
-//
-// Saved/temporary device metadata:
-//     deviceVersion = 5 / 7
-//
-// IMPORTANT:
-// selectedDevice.deviceType is NOT used because it
-// contains "Grid-Tie Inverter", not 5 / 7.
-// =====================================================
+    const liveDeviceType = Number(data?.VD ?? data?.deviceType);
 
-const liveDeviceType =
-    Number(
-        data?.VD ??
-        data?.deviceType
-    );
+    const savedDeviceType = Number(selectedDevice?.deviceVersion ?? selectedDevice?.device_version);
 
+    const deviceType =
+        liveDeviceType === 5 || liveDeviceType === 7 ? liveDeviceType : savedDeviceType;
 
-const savedDeviceType =
-    Number(
-        selectedDevice?.deviceVersion ??
-        selectedDevice?.device_version
-    );
-
-
-const deviceType =
-    (
-        liveDeviceType === 5 ||
-        liveDeviceType === 7
-    )
-        ? liveDeviceType
-        : savedDeviceType;
-    
-
-         console.log(
-        "FAULT DEVICE DEBUG:",
-        {
-            data,
-            selectedDevice,
-            liveDeviceType,
-            savedDeviceType,
-            finalDeviceType: deviceType
-        }
-    );
+    // console.log("FAULT DEVICE DEBUG:", {
+    //     data,
+    //     selectedDevice,
+    //     liveDeviceType,
+    //     savedDeviceType,
+    //     finalDeviceType: deviceType,
+    // });
 
     // =====================================================
     // PAGE
@@ -1864,117 +1731,63 @@ const deviceType =
 
     return (
         <PageBackground>
-
             <div
                 style={{
-                    minHeight:
-                        "100vh",
+                    minHeight: "100vh",
 
-                    paddingBottom:
-                        "90px",
+                    paddingBottom: "90px",
 
-                    fontFamily:
-                        "'Inter', sans-serif"
+                    fontFamily: "'Inter', sans-serif",
                 }}
             >
-
                 <div
                     style={{
-                        width:
-                            "100%",
+                        width: "100%",
 
-                        maxWidth:
-                            520,
+                        maxWidth: 520,
 
-                        margin:
-                            "0 auto",
+                        margin: "0 auto",
 
-                        boxSizing:
-                            "border-box"
+                        boxSizing: "border-box",
                     }}
                 >
-
                     {/* =================================================
                         DEVICE INFO
                     ================================================= */}
 
                     <DeviceInfo
-                        data={
-                            data
-                        }
-
-                        lastUpdated={
-                            lastUpdated
-                        }
-
-                        devices={
-                            devices
-                        }
-
-                        selectedDeviceId={
-                            selectedDeviceId
-                        }
-
-                        stickyTop={
-                            0
-                        }
+                        data={data}
+                        lastUpdated={lastUpdated}
+                        devices={devices}
+                        selectedDeviceId={selectedDeviceId}
+                        stickyTop={0}
                     />
-
 
                     {/* =================================================
                         VD = 5
                     ================================================= */}
 
                     {deviceType === 5 && (
-
                         <VD5FaultContent
-                            data={
-                                data
-                            }
-
-                            lastUpdated={
-                                lastUpdated
-                            }
-
-                            energy={
-                                energy
-                            }
-
-                            cuf={
-                                cuf
-                            }
+                            data={data}
+                            lastUpdated={lastUpdated}
+                            energy={energy}
+                            cuf={cuf}
                         />
-
                     )}
-
 
                     {/* =================================================
                         VD = 7
                     ================================================= */}
 
                     {deviceType === 7 && (
-
-                        <VD7FaultContent
-                            data={
-                                data
-                            }
-
-                            energy={
-                                energy
-                            }
-
-                            lastUpdated={
-                                lastUpdated
-                            }
-                        />
-
+                        <VD7FaultContent data={data} energy={energy} lastUpdated={lastUpdated} />
                     )}
-
 
                     {/* =================================================
                         UNKNOWN / DATA NOT LOADED YET
                     ================================================= */}
-{/* 
+                    {/* 
                     {deviceType !== 5 &&
                         deviceType !== 7 && (
 
@@ -2006,22 +1819,14 @@ const deviceType =
                         </div>
 
                     )} */}
-
                 </div>
-
 
                 {/* =================================================
                     FOOTER
                 ================================================= */}
 
-                <Footer
-                    data={
-                        data
-                    }
-                />
-
+                <Footer data={data} />
             </div>
-
         </PageBackground>
     );
 }

@@ -1245,6 +1245,672 @@
 
 
 
+// #OLD CODE
+
+
+// const pool = require("../config/database");
+
+// const {
+//     toValidEnergy,
+//     roundEnergy,
+//     evaluateGenerationReading
+// } = require("../utils/generationCounter");
+
+
+// // =====================================================
+// // IST DATE HELPERS
+// // =====================================================
+
+// const IST_OFFSET_MS = 330 * 60 * 1000;
+
+// function toMysqlDate(date) {
+
+//     const istDate = new Date(
+//         date.getTime() + IST_OFFSET_MS
+//     );
+
+//     return istDate.toISOString().slice(0, 10);
+
+// }
+
+// function getMonthKey(date) {
+
+//     return `${toMysqlDate(date).slice(0, 7)}-01`;
+
+// }
+
+// function getYearKey(date) {
+
+//     return `${toMysqlDate(date).slice(0, 4)}-01-01`;
+
+// }
+
+
+// // =====================================================
+// // PROCESS GENERATION READING
+// // =====================================================
+
+// async function processGenerationReading(
+//     imei,
+//     currentLkwh,
+//     recordedAt = new Date()
+// ) {
+
+//     // =================================================
+//     // VALIDATE INCOMING ENERGY
+//     // =================================================
+
+//     const lkwh = toValidEnergy(currentLkwh);
+
+//     if (!imei || lkwh === null) {
+
+//         return {
+//             status: "INVALID_READING"
+//         };
+
+//     }
+
+
+//     // =================================================
+//     // VALIDATE TIMESTAMP
+//     // =================================================
+
+//     if (
+//         recordedAt === null ||
+//         recordedAt === "" ||
+//         typeof recordedAt === "boolean"
+//     ) {
+
+//         return {
+//             status: "INVALID_TIMESTAMP"
+//         };
+
+//     }
+
+//     const readingDate = new Date(recordedAt);
+
+//     if (
+//         !Number.isFinite(
+//             readingDate.getTime()
+//         )
+//     ) {
+
+//         return {
+//             status: "INVALID_TIMESTAMP"
+//         };
+
+//     }
+
+
+//     const recordDate = toMysqlDate(readingDate);
+
+//     const monthKey = getMonthKey(readingDate);
+
+//     const yearKey = getYearKey(readingDate);
+
+
+//     const connection = await pool.getConnection();
+
+
+//     try {
+
+//         await connection.beginTransaction();
+
+
+//         // =============================================
+//         // LOCK CURRENT GENERATION STATE
+//         // =============================================
+
+//         const [stateRows] =
+//             await connection.execute(
+//                 `
+//                 SELECT
+
+//                     current_lkwh,
+//                     last_lkwh,
+
+//                     today_generated_kwh,
+//                     month_generated_kwh,
+//                     year_generated_kwh,
+//                     continuous_generation_kwh,
+
+//                     DATE_FORMAT(
+//                         state_date,
+//                         '%Y-%m-%d'
+//                     ) AS state_date,
+
+//                     DATE_FORMAT(
+//                         state_month,
+//                         '%Y-%m-%d'
+//                     ) AS state_month,
+
+//                     DATE_FORMAT(
+//                         state_year,
+//                         '%Y-%m-%d'
+//                     ) AS state_year,
+
+//                     last_reading_at,
+
+//                     reset_candidate_count,
+//                     reset_candidate_start_lkwh,
+//                     reset_candidate_last_lkwh,
+//                     reset_candidate_at
+
+//                 FROM generation_state
+
+//                 WHERE imei = ?
+
+//                 FOR UPDATE
+//                 `,
+//                 [imei]
+//             );
+
+
+//         // =============================================
+//         // FIRST READING
+//         // =============================================
+
+//         if (stateRows.length === 0) {
+
+//             await connection.execute(
+//                 `
+//                 INSERT INTO generation_state
+//                 (
+//                     imei,
+//                     current_lkwh,
+//                     last_lkwh,
+
+//                     today_generated_kwh,
+//                     month_generated_kwh,
+//                     year_generated_kwh,
+//                     continuous_generation_kwh,
+
+//                     state_date,
+//                     state_month,
+//                     state_year,
+
+//                     last_reading_at
+//                 )
+
+//                 VALUES (
+//                     ?, ?, ?,
+//                     0, 0, 0, ?,
+//                     ?, ?, ?, ?
+//                 )
+//                 `,
+//                 [
+//                     imei,
+//                     lkwh,
+//                     lkwh,
+
+//                     lkwh,
+
+//                     recordDate,
+//                     monthKey,
+//                     yearKey,
+
+//                     readingDate
+//                 ]
+//             );
+
+
+//             // Establish today's initial baseline.
+
+//             await connection.execute(
+//                 `
+//                 INSERT INTO daily_energy
+//                 (
+//                     imei,
+//                     record_date,
+//                     start_lkwh,
+//                     end_lkwh,
+//                     generated_kwh
+//                 )
+
+//                 VALUES (?, ?, ?, ?, 0)
+
+//                 ON DUPLICATE KEY UPDATE
+
+//                     end_lkwh = VALUES(end_lkwh)
+//                 `,
+//                 [
+//                     imei,
+//                     recordDate,
+//                     lkwh,
+//                     lkwh
+//                 ]
+//             );
+
+
+//             // Initialize first valid energy timestamp.
+
+//             await connection.execute(
+//                 `
+//                 UPDATE devices
+
+//                 SET first_energy_at = ?
+
+//                 WHERE imei = ?
+//                   AND first_energy_at IS NULL
+//                 `,
+//                 [
+//                     readingDate,
+//                     imei
+//                 ]
+//             );
+
+
+//             await connection.commit();
+
+
+//             return {
+
+//                 status: "INITIALIZED",
+
+//                 acceptedLkwh: lkwh,
+
+//                 delta: 0
+
+//             };
+
+//         }
+
+
+//         // =============================================
+//         // EXISTING STATE
+//         // =============================================
+
+//         const state = stateRows[0];
+
+
+//         // =============================================
+//         // REJECT DUPLICATE / OUT-OF-ORDER READINGS
+//         // =============================================
+
+//         if (state.last_reading_at) {
+
+//             const lastReadingTime = new Date(
+//                 state.last_reading_at
+//             ).getTime();
+
+//             if (
+//                 !Number.isFinite(lastReadingTime) ||
+//                 readingDate.getTime() <=
+//                     lastReadingTime
+//             ) {
+
+//                 await connection.rollback();
+
+//                 return {
+//                     status: "STALE_READING"
+//                 };
+
+//             }
+
+//         }
+
+
+//         // =============================================
+//         // VALIDATE EXISTING BASELINE
+//         // =============================================
+
+//         const lastLkwh = toValidEnergy(
+//             state.last_lkwh
+//         );
+
+//         if (lastLkwh === null) {
+
+//             console.warn(
+//                 `Invalid previous LKWH for ${imei}`
+//             );
+
+//             await connection.rollback();
+
+//             return {
+//                 status: "INVALID_BASELINE"
+//             };
+
+//         }
+
+
+//         // =============================================
+//         // EVALUATE GENERATION COUNTER
+//         // =============================================
+
+//         const result = evaluateGenerationReading(
+//             state,
+//             lkwh,
+//             readingDate
+//         );
+
+
+//         const {
+//             status,
+//             acceptedLkwh,
+//             delta,
+//             candidate
+//         } = result;
+
+
+//         // =============================================
+//         // RESET STILL AWAITING CONFIRMATION
+//         //
+//         // IMPORTANT:
+//         //
+//         // Do not change accepted LKWH.
+//         // Do not change generation totals.
+//         // Do not update daily_energy.
+//         //
+//         // Only persist candidate information and
+//         // the latest processed reading timestamp.
+//         // =============================================
+
+//         if (status === "RESET_PENDING") {
+
+//             await connection.execute(
+//                 `
+//                 UPDATE generation_state
+
+//                 SET
+
+//                     reset_candidate_count = ?,
+
+//                     reset_candidate_start_lkwh = ?,
+
+//                     reset_candidate_last_lkwh = ?,
+
+//                     reset_candidate_at = ?,
+
+//                     last_reading_at = ?
+
+//                 WHERE imei = ?
+//                 `,
+//                 [
+//                     candidate.count,
+
+//                     candidate.startLkwh,
+
+//                     candidate.lastLkwh,
+
+//                     candidate.startedAt,
+
+//                     readingDate,
+
+//                     imei
+//                 ]
+//             );
+
+
+//             await connection.commit();
+
+
+//             console.warn(
+//                 `LKWH reset candidate for ${imei}`,
+//                 {
+//                     baseline: lastLkwh,
+//                     incoming: lkwh,
+//                     count: candidate.count
+//                 }
+//             );
+
+
+//             return result;
+
+//         }
+
+
+//         // =============================================
+//         // LOAD EXISTING GENERATION TOTALS
+//         // =============================================
+
+//         let todayGenerated =
+//             Number(state.today_generated_kwh) || 0;
+
+//         let monthGenerated =
+//             Number(state.month_generated_kwh) || 0;
+
+//         let yearGenerated =
+//             Number(state.year_generated_kwh) || 0;
+
+//         let continuousGeneration =
+//             Number(
+//                 state.continuous_generation_kwh
+//             ) || 0;
+
+
+//         // =============================================
+//         // AUTOMATIC CALENDAR ROLLOVER
+//         // =============================================
+
+//         const newDay =
+//             state.state_date !== recordDate;
+
+//         const newMonth =
+//             state.state_month !== monthKey;
+
+//         const newYear =
+//             state.state_year !== yearKey;
+
+
+//         if (newDay) {
+
+//             todayGenerated = 0;
+
+//         }
+
+//         if (newMonth) {
+
+//             monthGenerated = 0;
+
+//         }
+
+//         if (newYear) {
+
+//             yearGenerated = 0;
+
+//         }
+
+
+//         // =============================================
+//         // APPLY VERIFIED GENERATION
+//         // =============================================
+
+//         todayGenerated = roundEnergy(
+//             todayGenerated + delta
+//         );
+
+//         monthGenerated = roundEnergy(
+//             monthGenerated + delta
+//         );
+
+//         yearGenerated = roundEnergy(
+//             yearGenerated + delta
+//         );
+
+//         continuousGeneration = roundEnergy(
+//             continuousGeneration + delta
+//         );
+
+
+//         // =============================================
+//         // UPDATE ACCEPTED GENERATION STATE
+//         // =============================================
+
+//         await connection.execute(
+//             `
+//             UPDATE generation_state
+
+//             SET
+
+//                 current_lkwh = ?,
+//                 last_lkwh = ?,
+
+//                 today_generated_kwh = ?,
+//                 month_generated_kwh = ?,
+//                 year_generated_kwh = ?,
+
+//                 continuous_generation_kwh = ?,
+
+//                 state_date = ?,
+//                 state_month = ?,
+//                 state_year = ?,
+
+//                 last_reading_at = ?,
+
+//                 reset_candidate_count = 0,
+
+//                 reset_candidate_start_lkwh = NULL,
+
+//                 reset_candidate_last_lkwh = NULL,
+
+//                 reset_candidate_at = NULL
+
+//             WHERE imei = ?
+//             `,
+//             [
+//                 acceptedLkwh,
+//                 acceptedLkwh,
+
+//                 todayGenerated,
+//                 monthGenerated,
+//                 yearGenerated,
+
+//                 continuousGeneration,
+
+//                 recordDate,
+//                 monthKey,
+//                 yearKey,
+
+//                 readingDate,
+
+//                 imei
+//             ]
+//         );
+
+
+//         // =============================================
+//         // DETERMINE DAILY BASELINE
+//         // =============================================
+
+//         const dailyStartLkwh =
+
+//             status === "RESET_CONFIRMED"
+
+//                 ? Number(
+//                     state.reset_candidate_start_lkwh
+//                 )
+
+//                 : lastLkwh;
+
+
+//         // =============================================
+//         // UPDATE DAILY ENERGY
+//         //
+//         // Preserve existing daily generation.
+//         // Only add newly verified generation.
+//         // =============================================
+
+//         await connection.execute(
+//             `
+//             INSERT INTO daily_energy
+//             (
+//                 imei,
+//                 record_date,
+//                 start_lkwh,
+//                 end_lkwh,
+//                 generated_kwh
+//             )
+
+//             VALUES (?, ?, ?, ?, ?)
+
+//             ON DUPLICATE KEY UPDATE
+
+//                 end_lkwh = VALUES(end_lkwh),
+
+//                 generated_kwh =
+//                     generated_kwh +
+//                     VALUES(generated_kwh)
+//             `,
+//             [
+//                 imei,
+//                 recordDate,
+//                 dailyStartLkwh,
+//                 acceptedLkwh,
+//                 delta
+//             ]
+//         );
+
+
+//         // =============================================
+//         // COMMIT TRANSACTION
+//         // =============================================
+
+//         await connection.commit();
+
+
+//         if (status === "RESET_CONFIRMED") {
+
+//             console.warn(
+//                 `LKWH reset confirmed for ${imei}`,
+//                 {
+//                     previousBaseline: lastLkwh,
+
+//                     resetStart:
+//                         state.reset_candidate_start_lkwh,
+
+//                     newBaseline: acceptedLkwh,
+
+//                     recoveredGeneration: delta
+//                 }
+//             );
+
+//         }
+
+
+//         if (status === "RESET_CANCELLED") {
+
+//             console.log(
+//                 `False LKWH reset cancelled for ${imei}`,
+//                 {
+//                     preservedBaseline: lastLkwh,
+
+//                     incoming: lkwh,
+
+//                     delta
+//                 }
+//             );
+
+//         }
+
+
+//         return result;
+
+
+//     } catch (error) {
+
+//         await connection.rollback();
+
+//         throw error;
+
+
+//     } finally {
+
+//         connection.release();
+
+//     }
+
+// }
+
+
+// module.exports = {
+
+//     processGenerationReading
+
+// };
+
+// #OLD CODE
+
+
 
 
 
@@ -1263,6 +1929,7 @@ const {
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
+
 function toMysqlDate(date) {
 
     const istDate = new Date(
@@ -1273,11 +1940,13 @@ function toMysqlDate(date) {
 
 }
 
+
 function getMonthKey(date) {
 
     return `${toMysqlDate(date).slice(0, 7)}-01`;
 
 }
+
 
 function getYearKey(date) {
 
@@ -1290,57 +1959,11 @@ function getYearKey(date) {
 // PROCESS GENERATION READING
 // =====================================================
 
-async function processGenerationReading(
-    imei,
-    currentLkwh,
-    recordedAt = new Date()
+async function processOnce(
+    invSerial,
+    lkwh,
+    readingDate
 ) {
-
-    // =================================================
-    // VALIDATE INCOMING ENERGY
-    // =================================================
-
-    const lkwh = toValidEnergy(currentLkwh);
-
-    if (!imei || lkwh === null) {
-
-        return {
-            status: "INVALID_READING"
-        };
-
-    }
-
-
-    // =================================================
-    // VALIDATE TIMESTAMP
-    // =================================================
-
-    if (
-        recordedAt === null ||
-        recordedAt === "" ||
-        typeof recordedAt === "boolean"
-    ) {
-
-        return {
-            status: "INVALID_TIMESTAMP"
-        };
-
-    }
-
-    const readingDate = new Date(recordedAt);
-
-    if (
-        !Number.isFinite(
-            readingDate.getTime()
-        )
-    ) {
-
-        return {
-            status: "INVALID_TIMESTAMP"
-        };
-
-    }
-
 
     const recordDate = toMysqlDate(readingDate);
 
@@ -1355,6 +1978,42 @@ async function processGenerationReading(
     try {
 
         await connection.beginTransaction();
+
+
+        // =============================================
+        // LOCK INVERTER MASTER
+        //
+        // Prevents two concurrent first readings
+        // from initializing the same inverter.
+        // =============================================
+
+        const [inverterRows] =
+            await connection.execute(
+                `
+                SELECT inv_serial
+
+                FROM inverters
+
+                WHERE inv_serial = ?
+
+                FOR UPDATE
+                `,
+                [invSerial]
+            );
+
+
+        if (
+            inverterRows.length !== 1 ||
+            inverterRows[0].inv_serial !== invSerial
+        ) {
+
+            await connection.rollback();
+
+            return {
+                status: "UNKNOWN_INVERTER"
+            };
+
+        }
 
 
         // =============================================
@@ -1398,16 +2057,16 @@ async function processGenerationReading(
 
                 FROM generation_state
 
-                WHERE imei = ?
+                WHERE inv_serial = ?
 
                 FOR UPDATE
                 `,
-                [imei]
+                [invSerial]
             );
 
 
         // =============================================
-        // FIRST READING
+        // FIRST VALID ENERGY READING
         // =============================================
 
         if (stateRows.length === 0) {
@@ -1416,7 +2075,7 @@ async function processGenerationReading(
                 `
                 INSERT INTO generation_state
                 (
-                    imei,
+                    inv_serial,
                     current_lkwh,
                     last_lkwh,
 
@@ -1439,7 +2098,7 @@ async function processGenerationReading(
                 )
                 `,
                 [
-                    imei,
+                    invSerial,
                     lkwh,
                     lkwh,
 
@@ -1454,13 +2113,13 @@ async function processGenerationReading(
             );
 
 
-            // Establish today's initial baseline.
+            // Establish the initial daily baseline.
 
             await connection.execute(
                 `
                 INSERT INTO daily_energy
                 (
-                    imei,
+                    inv_serial,
                     record_date,
                     start_lkwh,
                     end_lkwh,
@@ -1468,13 +2127,9 @@ async function processGenerationReading(
                 )
 
                 VALUES (?, ?, ?, ?, 0)
-
-                ON DUPLICATE KEY UPDATE
-
-                    end_lkwh = VALUES(end_lkwh)
                 `,
                 [
-                    imei,
+                    invSerial,
                     recordDate,
                     lkwh,
                     lkwh
@@ -1482,20 +2137,25 @@ async function processGenerationReading(
             );
 
 
-            // Initialize first valid energy timestamp.
+            // Save first valid energy timestamp
+            // in the inverter master table.
 
             await connection.execute(
                 `
-                UPDATE devices
+                UPDATE inverters
 
-                SET first_energy_at = ?
+                SET first_energy_at =
+                    LEAST(
+                        COALESCE(first_energy_at, ?),
+                        ?
+                    )
 
-                WHERE imei = ?
-                  AND first_energy_at IS NULL
+                WHERE inv_serial = ?
                 `,
                 [
                     readingDate,
-                    imei
+                    readingDate,
+                    invSerial
                 ]
             );
 
@@ -1517,14 +2177,14 @@ async function processGenerationReading(
 
 
         // =============================================
-        // EXISTING STATE
+        // EXISTING GENERATION STATE
         // =============================================
 
         const state = stateRows[0];
 
 
         // =============================================
-        // REJECT DUPLICATE / OUT-OF-ORDER READINGS
+        // REJECT DUPLICATE / OUT-OF-ORDER RECEIPT TIMES
         // =============================================
 
         if (state.last_reading_at) {
@@ -1533,10 +2193,10 @@ async function processGenerationReading(
                 state.last_reading_at
             ).getTime();
 
+
             if (
                 !Number.isFinite(lastReadingTime) ||
-                readingDate.getTime() <=
-                    lastReadingTime
+                readingDate.getTime() <= lastReadingTime
             ) {
 
                 await connection.rollback();
@@ -1558,10 +2218,11 @@ async function processGenerationReading(
             state.last_lkwh
         );
 
+
         if (lastLkwh === null) {
 
             console.warn(
-                `Invalid previous LKWH for ${imei}`
+                `Invalid previous LKWH for ${invSerial}`
             );
 
             await connection.rollback();
@@ -1594,15 +2255,6 @@ async function processGenerationReading(
 
         // =============================================
         // RESET STILL AWAITING CONFIRMATION
-        //
-        // IMPORTANT:
-        //
-        // Do not change accepted LKWH.
-        // Do not change generation totals.
-        // Do not update daily_energy.
-        //
-        // Only persist candidate information and
-        // the latest processed reading timestamp.
         // =============================================
 
         if (status === "RESET_PENDING") {
@@ -1623,7 +2275,7 @@ async function processGenerationReading(
 
                     last_reading_at = ?
 
-                WHERE imei = ?
+                WHERE inv_serial = ?
                 `,
                 [
                     candidate.count,
@@ -1636,7 +2288,7 @@ async function processGenerationReading(
 
                     readingDate,
 
-                    imei
+                    invSerial
                 ]
             );
 
@@ -1645,7 +2297,7 @@ async function processGenerationReading(
 
 
             console.warn(
-                `LKWH reset candidate for ${imei}`,
+                `LKWH reset candidate for ${invSerial}`,
                 {
                     baseline: lastLkwh,
                     incoming: lkwh,
@@ -1698,11 +2350,13 @@ async function processGenerationReading(
 
         }
 
+
         if (newMonth) {
 
             monthGenerated = 0;
 
         }
+
 
         if (newYear) {
 
@@ -1765,7 +2419,7 @@ async function processGenerationReading(
 
                 reset_candidate_at = NULL
 
-            WHERE imei = ?
+            WHERE inv_serial = ?
             `,
             [
                 acceptedLkwh,
@@ -1783,7 +2437,7 @@ async function processGenerationReading(
 
                 readingDate,
 
-                imei
+                invSerial
             ]
         );
 
@@ -1805,16 +2459,13 @@ async function processGenerationReading(
 
         // =============================================
         // UPDATE DAILY ENERGY
-        //
-        // Preserve existing daily generation.
-        // Only add newly verified generation.
         // =============================================
 
         await connection.execute(
             `
             INSERT INTO daily_energy
             (
-                imei,
+                inv_serial,
                 record_date,
                 start_lkwh,
                 end_lkwh,
@@ -1832,7 +2483,7 @@ async function processGenerationReading(
                     VALUES(generated_kwh)
             `,
             [
-                imei,
+                invSerial,
                 recordDate,
                 dailyStartLkwh,
                 acceptedLkwh,
@@ -1851,7 +2502,7 @@ async function processGenerationReading(
         if (status === "RESET_CONFIRMED") {
 
             console.warn(
-                `LKWH reset confirmed for ${imei}`,
+                `LKWH reset confirmed for ${invSerial}`,
                 {
                     previousBaseline: lastLkwh,
 
@@ -1870,7 +2521,7 @@ async function processGenerationReading(
         if (status === "RESET_CANCELLED") {
 
             console.log(
-                `False LKWH reset cancelled for ${imei}`,
+                `False LKWH reset cancelled for ${invSerial}`,
                 {
                     preservedBaseline: lastLkwh,
 
@@ -1892,10 +2543,116 @@ async function processGenerationReading(
 
         throw error;
 
-
     } finally {
 
         connection.release();
+
+    }
+
+}
+
+
+// =====================================================
+// MAIN GENERATION FUNCTION
+// =====================================================
+
+async function processGenerationReading(
+    invSerial,
+    currentLkwh,
+    recordedAt = new Date()
+) {
+
+
+    // =============================================
+    // VALIDATE INCOMING ENERGY AND INVERTER SERIAL
+    // =============================================
+
+    const lkwh = toValidEnergy(currentLkwh);
+
+
+    if (
+        typeof invSerial !== "string" ||
+        !/^[A-Z0-9]{1,50}$/.test(invSerial) ||
+        lkwh === null
+    ) {
+
+        return {
+            status: "INVALID_READING"
+        };
+
+    }
+
+
+    // =============================================
+    // VALIDATE TIMESTAMP
+    // =============================================
+
+    if (
+        recordedAt === null ||
+        recordedAt === "" ||
+        typeof recordedAt === "boolean"
+    ) {
+
+        return {
+            status: "INVALID_TIMESTAMP"
+        };
+
+    }
+
+
+    const readingDate = new Date(recordedAt);
+
+
+    if (
+        !Number.isFinite(readingDate.getTime())
+    ) {
+
+        return {
+            status: "INVALID_TIMESTAMP"
+        };
+
+    }
+
+
+    // =============================================
+    // PROCESS READING WITH DATABASE LOCK RETRY
+    // =============================================
+
+    for (
+        let attempt = 0;
+        attempt < 3;
+        attempt++
+    ) {
+
+        try {
+
+            return await processOnce(
+                invSerial,
+                lkwh,
+                readingDate
+            );
+
+        } catch (error) {
+
+            const retryable = [
+                "ER_LOCK_DEADLOCK",
+                "ER_LOCK_WAIT_TIMEOUT"
+            ].includes(error.code);
+
+
+            if (!retryable || attempt === 2) {
+                throw error;
+            }
+
+
+            await new Promise(
+                resolve => setTimeout(
+                    resolve,
+                    20 * (attempt + 1)
+                )
+            );
+
+        }
 
     }
 

@@ -1,16 +1,8 @@
 import P from "../theme/colors";
 
-import {
-    calculateEcoImpact,
-    formatCO2Tonnes,
-    formatTreeCount
-} from "../utils/ecoImpact";
+import { calculateEcoImpact, formatCO2Tonnes, formatTreeCount } from "../utils/ecoImpact";
 
-
-function FactoryIcon({
-    size = 80,
-    color = "#ffffff"
-}) {
+function FactoryIcon({ size = 80, color = "#ffffff" }) {
     return (
         <svg
             width={size}
@@ -18,11 +10,10 @@ function FactoryIcon({
             viewBox="0 0 800 800"
             xmlns="http://www.w3.org/2000/svg"
             style={{
-                display: "block"
+                display: "block",
             }}
         >
             <g fill={color}>
-
                 {/* =========================================
                     LEFT CHIMNEY
                 ========================================= */}
@@ -37,14 +28,7 @@ function FactoryIcon({
                 />
 
                 {/* CHIMNEY TOP */}
-                <rect
-                    x="82"
-                    y="185"
-                    width="106"
-                    height="45"
-                    rx="8"
-                />
-
+                <rect x="82" y="185" width="106" height="45" rx="8" />
 
                 {/* =========================================
                     FACTORY BUILDING
@@ -67,17 +51,10 @@ function FactoryIcon({
                     "
                 />
 
-
                 {/* =========================================
                     RIGHT BUILDING SECTION
                 ========================================= */}
-                <rect
-                    x="585"
-                    y="400"
-                    width="140"
-                    height="250"
-                />
-
+                <rect x="585" y="400" width="140" height="250" />
 
                 {/* =========================================
                     WINDOWS
@@ -86,74 +63,26 @@ function FactoryIcon({
                     background is different.
                 ========================================= */}
 
-                <rect
-                    x="220"
-                    y="505"
-                    width="55"
-                    height="70"
-                    rx="4"
-                    fill="#16262d"
-                />
+                <rect x="220" y="505" width="55" height="70" rx="4" fill="#16262d" />
 
-                <rect
-                    x="325"
-                    y="505"
-                    width="55"
-                    height="70"
-                    rx="4"
-                    fill="#16262d"
-                />
+                <rect x="325" y="505" width="55" height="70" rx="4" fill="#16262d" />
 
-                <rect
-                    x="430"
-                    y="505"
-                    width="55"
-                    height="70"
-                    rx="4"
-                    fill="#16262d"
-                />
+                <rect x="430" y="505" width="55" height="70" rx="4" fill="#16262d" />
 
-                <rect
-                    x="610"
-                    y="485"
-                    width="40"
-                    height="55"
-                    rx="3"
-                    fill="#16262d"
-                />
+                <rect x="610" y="485" width="40" height="55" rx="3" fill="#16262d" />
 
-                <rect
-                    x="665"
-                    y="485"
-                    width="40"
-                    height="55"
-                    rx="3"
-                    fill="#16262d"
-                />
-
+                <rect x="665" y="485" width="40" height="55" rx="3" fill="#16262d" />
 
                 {/* =========================================
                     BASE / GROUND
                 ========================================= */}
-                <rect
-                    x="20"
-                    y="645"
-                    width="760"
-                    height="70"
-                    rx="20"
-                />
-
+                <rect x="20" y="645" width="760" height="70" rx="20" />
             </g>
         </svg>
     );
 }
 
-
-
-function TreeIcon({
-    size = 80,
-    color = "#ffffff"
-}) {
+function TreeIcon({ size = 80, color = "#ffffff" }) {
     return (
         <svg
             width={size}
@@ -162,63 +91,35 @@ function TreeIcon({
             xmlns="http://www.w3.org/2000/svg"
             style={{
                 display: "block",
-                color
+                color,
             }}
         >
             <g fill="currentColor">
-
                 {/* =================================================
                     TREE CROWN
                 ================================================= */}
 
                 {/* TOP */}
-                <circle
-                    cx="400"
-                    cy="155"
-                    r="155"
-                />
+                <circle cx="400" cy="155" r="155" />
 
                 {/* LEFT */}
-                <circle
-                    cx="242"
-                    cy="260"
-                    r="155"
-                />
+                <circle cx="242" cy="260" r="155" />
 
                 {/* RIGHT */}
-                <circle
-                    cx="558"
-                    cy="260"
-                    r="155"
-                />
+                <circle cx="558" cy="260" r="155" />
 
                 {/* LOWER LEFT */}
-                <circle
-                    cx="270"
-                    cy="415"
-                    r="158"
-                />
+                <circle cx="270" cy="415" r="158" />
 
                 {/* LOWER RIGHT */}
-                <circle
-                    cx="530"
-                    cy="415"
-                    r="158"
-                />
-
+                <circle cx="530" cy="415" r="158" />
 
                 {/* =================================================
                     CENTER FILL
                     Removes any gaps between crown circles
                 ================================================= */}
 
-                <rect
-                    x="220"
-                    y="130"
-                    width="360"
-                    height="310"
-                />
-
+                <rect x="220" y="130" width="360" height="310" />
 
                 {/* =================================================
                     TREE TRUNK
@@ -252,168 +153,104 @@ function TreeIcon({
                     "
                 />
 
-
                 {/* =================================================
                     BASE / GROUND
                 ================================================= */}
 
-                <rect
-                    x="0"
-                    y="748"
-                    width="800"
-                    height="52"
-                    rx="26"
-                />
-
+                <rect x="0" y="748" width="800" height="52" rx="26" />
             </g>
         </svg>
     );
 }
 
-export default function GenerationEcoCard({
-    totalGenerationKWh
-}) {
-
+export default function GenerationEcoCard({ totalGenerationKWh }) {
     // =====================================================
     // ECO CALCULATION
     // =====================================================
 
-    const {
-        co2SavedKg,
-        treesPlanted
-    } =
-        calculateEcoImpact(
-            totalGenerationKWh
-        );
+    const { co2SavedKg, treesPlanted } = calculateEcoImpact(totalGenerationKWh);
 
+    const co2Display = formatCO2Tonnes(co2SavedKg);
 
-    const co2Display =
-        formatCO2Tonnes(
-            co2SavedKg
-        );
-
-
-    const treeDisplay =
-        formatTreeCount(
-            treesPlanted
-        );
-
+    const treeDisplay = formatTreeCount(treesPlanted);
 
     // =====================================================
     // CARD STYLE
     // =====================================================
 
     const cardStyle = {
+        width: "100%",
 
-        width:
-            "100%",
+        boxSizing: "border-box",
 
-        boxSizing:
-            "border-box",
+        background: "rgba(22, 38, 45, 0.88)",
 
-        background:
-            "rgba(22, 38, 45, 0.88)",
+        border: "1px solid rgba(255,255,255,0.08)",
 
-        border:
-            "1px solid rgba(255,255,255,0.08)",
+        borderRadius: 14,
 
-        borderRadius:
-            14,
+        padding: "14px 18px 16px",
 
-        padding:
-            "14px 18px 16px",
+        marginBottom: 16,
 
-        marginBottom:
-            16,
+        boxShadow: P.shadowCard,
 
-        boxShadow:
-            P.shadowCard,
+        display: "grid",
 
-        display:
-            "grid",
+        gridTemplateColumns: "1fr 1fr",
 
-        gridTemplateColumns:
-            "1fr 1fr",
+        gap: 20,
 
-        gap:
-            20,
-
-        fontFamily:
-            "'Inter', sans-serif"
+        fontFamily: "'Inter', sans-serif",
     };
 
-
     return (
-
-        <div
-            style={
-                cardStyle
-            }
-        >
-
+        <div style={cardStyle}>
             {/* =================================================
                 CO2 SAVED
             ================================================= */}
 
             <div
                 style={{
-                    display:
-                        "flex",
+                    display: "flex",
 
-                    flexDirection:
-                        "column",
+                    flexDirection: "column",
 
-                    alignItems:
-                        "center",
+                    alignItems: "center",
 
-                    justifyContent:
-                        "center",
+                    justifyContent: "center",
 
-                    textAlign:
-                        "center",
+                    textAlign: "center",
 
-                    minWidth:
-                        0
+                    minWidth: 0,
                 }}
             >
-
                 <div
                     style={{
-                        fontSize:
-                            18,
+                        fontSize: 18,
 
-                        fontWeight:
-                            500,
+                        fontWeight: 500,
 
-                        color:
-                            "#ffffff",
+                        color: "#ffffff",
 
-                        marginBottom:
-                            8,
+                        marginBottom: 8,
 
-                        fontFamily:
-                            "'DM Sans', sans-serif"
+                        fontFamily: "'DM Sans', sans-serif",
                     }}
                 >
                     CO
                     <sub
                         style={{
-                            fontSize:
-                                11
+                            fontSize: 11,
                         }}
                     >
                         2
-                    </sub>
-                    {" "}
+                    </sub>{" "}
                     Saved
                 </div>
 
-
                 {/* FACTORY ICON */}
-<FactoryIcon
-    size={78}
-    color="#ffffff"
-/>
+                <FactoryIcon size={78} color="#ffffff" />
                 {/* <svg
                     width="58"
                     height="58"
@@ -447,57 +284,38 @@ export default function GenerationEcoCard({
 
                 </svg> */}
 
-
                 <div
                     style={{
-                        marginTop:
-                            8,
+                        marginTop: 8,
 
-                        fontSize:
-                            18,
+                        fontSize: 18,
 
-                        fontWeight:
-                            700,
+                        fontWeight: 700,
 
-                        color:
-                            "#ffffff",
+                        color: "#ffffff",
 
-                        fontFamily:
-                            "'DM Sans', sans-serif"
+                        fontFamily: "'DM Sans', sans-serif",
                     }}
                 >
+                    {co2Display}
 
-                    {
-                        co2Display
-                    }
+                    {co2Display !== "--" && (
+                        <span
+                            style={{
+                                marginLeft: 4,
 
-                    {
-                        co2Display !== "--" && (
+                                fontSize: 12,
 
-                            <span
-                                style={{
-                                    marginLeft:
-                                        4,
+                                fontWeight: 500,
 
-                                    fontSize:
-                                        12,
-
-                                    fontWeight:
-                                        500,
-
-                                    color:
-                                        "rgba(255,255,255,0.65)"
-                                }}
-                            >
-                                t
-                            </span>
-                        )
-                    }
-
+                                color: "rgba(255,255,255,0.65)",
+                            }}
+                        >
+                            t
+                        </span>
+                    )}
                 </div>
-
             </div>
-
 
             {/* =================================================
                 TREES PLANTED
@@ -505,50 +323,37 @@ export default function GenerationEcoCard({
 
             <div
                 style={{
-                    display:
-                        "flex",
+                    display: "flex",
 
-                    flexDirection:
-                        "column",
+                    flexDirection: "column",
 
-                    alignItems:
-                        "center",
+                    alignItems: "center",
 
-                    justifyContent:
-                        "center",
+                    justifyContent: "center",
 
-                    textAlign:
-                        "center",
+                    textAlign: "center",
 
-                    minWidth:
-                        0
+                    minWidth: 0,
                 }}
             >
-
                 <div
                     style={{
-                        fontSize:
-                            18,
+                        fontSize: 18,
 
-                        fontWeight:
-                            500,
+                        fontWeight: 500,
 
-                        color:
-                            "#ffffff",
+                        color: "#ffffff",
 
-                        marginBottom:
-                            8,
+                        marginBottom: 8,
 
-                        fontFamily:
-                            "'DM Sans', sans-serif"
+                        fontFamily: "'DM Sans', sans-serif",
                     }}
                 >
                     Trees Planted
                 </div>
 
-
                 {/* TREE ICON */}
-{/* 
+                {/* 
                 <svg
                     width="58"
                     height="58"
@@ -582,37 +387,24 @@ export default function GenerationEcoCard({
                     />
 
                 </svg> */}
-                <TreeIcon
-    size={75}
-    color="#ffffff"
-/>
-
+                <TreeIcon size={75} color="#ffffff" />
 
                 <div
                     style={{
-                        marginTop:
-                            8,
+                        marginTop: 8,
 
-                        fontSize:
-                            18,
+                        fontSize: 18,
 
-                        fontWeight:
-                            700,
+                        fontWeight: 700,
 
-                        color:
-                            "#ffffff",
+                        color: "#ffffff",
 
-                        fontFamily:
-                            "'DM Sans', sans-serif"
+                        fontFamily: "'DM Sans', sans-serif",
                     }}
                 >
-                    {
-                        treeDisplay
-                    }
+                    {treeDisplay}
                 </div>
-
             </div>
-
         </div>
     );
 }

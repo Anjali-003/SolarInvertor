@@ -9,7 +9,6 @@
 // VD = 7  -> Three-phase string inverter
 // =====================================================
 
-
 // =====================================================
 // COMBINE TWO 16-BIT REGISTERS
 //
@@ -22,7 +21,6 @@
 //     const highValue = Number(high);
 //     const lowValue = Number(low);
 
-
 //     if (
 //         !Number.isFinite(highValue) ||
 //         !Number.isFinite(lowValue) ||
@@ -32,7 +30,6 @@
 //         return null;
 //     }
 
-
 //     return (
 //         (
 //             ((highValue & 0xFFFF) << 16) |
@@ -41,31 +38,24 @@
 //     );
 // }
 
+const { extractInverterSerial } = require("./extractInverterSerial");
+
 // =====================================================
 // SAFE NUMERIC CONVERSION
 // =====================================================
 
 function toValidNumber(value) {
-
-    if (
-        typeof value !== "number" &&
-        typeof value !== "string"
-    ) {
+    if (typeof value !== "number" && typeof value !== "string") {
         return null;
     }
 
-    if (
-        typeof value === "string" &&
-        value.trim() === ""
-    ) {
+    if (typeof value === "string" && value.trim() === "") {
         return null;
     }
 
     const number = Number(value);
 
-    return Number.isFinite(number)
-        ? number
-        : null;
+    return Number.isFinite(number) ? number : null;
 }
 
 // =====================================================
@@ -73,7 +63,6 @@ function toValidNumber(value) {
 // =====================================================
 
 function combineUint16(high, low) {
-
     const highValue = toValidNumber(high);
     const lowValue = toValidNumber(low);
 
@@ -83,21 +72,15 @@ function combineUint16(high, low) {
         !Number.isInteger(highValue) ||
         !Number.isInteger(lowValue) ||
         highValue < 0 ||
-        highValue > 0xFFFF ||
+        highValue > 0xffff ||
         lowValue < 0 ||
-        lowValue > 0xFFFF
+        lowValue > 0xffff
     ) {
         return null;
     }
 
-    return (
-        (
-            (highValue << 16) |
-            lowValue
-        ) >>> 0
-    );
+    return ((highValue << 16) | lowValue) >>> 0;
 }
-
 
 // function combineUint16(high, low) {
 
@@ -128,7 +111,6 @@ function combineUint16(high, low) {
 // =====================================================
 
 function normalizeVD5(payload) {
-
     // -------------------------------------------------
     // CUMULATIVE ENERGY
     //
@@ -144,9 +126,7 @@ function normalizeVD5(payload) {
     // const LKWL =
     //     Number(payload.LKWL);
 
-
     // let cumulativeEnergy = null;
-
 
     // if (
     //     LKWH !== -1 &&
@@ -163,23 +143,15 @@ function normalizeVD5(payload) {
     // if (LKWH !== -1 && LKWL !== -1) {
     // const combinedEnergy = combineUint16(LKWH, LKWL);
 
-        // cumulativeEnergy =
-        //     combineUint16(
-        //         LKWH,
-        //         LKWL
-        //     );
-        const combinedEnergy =
-    combineUint16(
-        payload.LKWH,
-        payload.LKWL
-    );
+    // cumulativeEnergy =
+    //     combineUint16(
+    //         LKWH,
+    //         LKWL
+    //     );
+    const combinedEnergy = combineUint16(payload.LKWH, payload.LKWL);
 
-const cumulativeEnergy =
-    combinedEnergy !== null
-        ? combinedEnergy / 10
-        : null;
+    const cumulativeEnergy = combinedEnergy !== null ? combinedEnergy / 10 : null;
     // }
-
 
     // -------------------------------------------------
     // RATED CAPACITY
@@ -191,7 +163,6 @@ const cumulativeEnergy =
     // const ratWatts =
     //     Number(payload.RAT);
 
-
     // const ratedCapacityKw =
     //     Number.isFinite(ratWatts) &&
     //     ratWatts > 0
@@ -200,13 +171,9 @@ const cumulativeEnergy =
 
     //         : null;
 
-const ratWatts = toValidNumber(payload.RAT);
+    const ratWatts = toValidNumber(payload.RAT);
 
-const ratedCapacityKw =
-    ratWatts !== null &&
-    ratWatts > 0
-        ? ratWatts / 1000
-        : null;
+    const ratedCapacityKw = ratWatts !== null && ratWatts > 0 ? ratWatts / 1000 : null;
     // -------------------------------------------------
     // SOLAR POWER
     //
@@ -216,7 +183,6 @@ const ratedCapacityKw =
 
     // const ppowWatts =
     //     Number(payload.PPOW);
-
 
     // const solarPowerKw =
     //     Number.isFinite(ppowWatts) &&
@@ -228,25 +194,18 @@ const ratedCapacityKw =
 
     const ppowWatts = toValidNumber(payload.PPOW);
 
-const solarPowerKw =
-    ppowWatts !== null &&
-    ppowWatts >= 0
-        ? ppowWatts / 1000
-        : null;
-
+    const solarPowerKw = ppowWatts !== null && ppowWatts >= 0 ? ppowWatts / 1000 : null;
 
     return {
-
         deviceType: 5,
 
         cumulativeEnergy,
 
         ratedCapacityKw,
 
-        solarPowerKw
+        solarPowerKw,
     };
 }
-
 
 // =====================================================
 // VD = 7
@@ -268,7 +227,6 @@ const solarPowerKw =
 //             payload.LKWH_L
 //         );
 
-
 //     // -------------------------------------------------
 //     // SYSTEM RATING
 //     //
@@ -283,7 +241,6 @@ const solarPowerKw =
 //             payload.SYSR_H,
 //             payload.SYSR_L
 //         );
-
 
 //     /*
 //      * IMPORTANT:
@@ -304,7 +261,6 @@ const solarPowerKw =
 
 //             : null;
 
-
 //     // -------------------------------------------------
 //     // SOLAR POWER
 //     //
@@ -321,9 +277,7 @@ const solarPowerKw =
 //     const dcp2 =
 //         Number(payload.DCP2);
 
-
 //     let solarPowerKw = null;
-
 
 //     if (
 //         Number.isFinite(dcp1) &&
@@ -335,11 +289,9 @@ const solarPowerKw =
 //         const solarPowerWatts =
 //             dcp1 + dcp2;
 
-
 //         solarPowerKw =
 //             solarPowerWatts / 1000;
 //     }
-
 
 //     return {
 
@@ -359,7 +311,6 @@ const solarPowerKw =
 // =====================================================
 
 function normalizeVD7(payload) {
-
     // -------------------------------------------------
     // CUMULATIVE ENERGY
     //
@@ -370,12 +321,7 @@ function normalizeVD7(payload) {
     //     (LKWH_H << 16) | LKWH_L
     // -------------------------------------------------
 
-    const cumulativeEnergy =
-        combineUint16(
-            payload.LKWH_H,
-            payload.LKWH_L
-        );
-
+    const cumulativeEnergy = combineUint16(payload.LKWH_H, payload.LKWH_L);
 
     // -------------------------------------------------
     // SYSTEM RATING
@@ -391,32 +337,20 @@ function normalizeVD7(payload) {
     // Lower 12 bits = rated voltage
     // -------------------------------------------------
 
-    const systemRating =
-        combineUint16(
-            payload.SYSR_H,
-            payload.SYSR_L
-        );
-
+    const systemRating = combineUint16(payload.SYSR_H, payload.SYSR_L);
 
     let ratedVA = null;
     let ratedVoltage = null;
     let ratedCapacityKw = null;
 
-
-    if (
-        Number.isFinite(systemRating) &&
-        systemRating > 0
-    ) {
-
+    if (Number.isFinite(systemRating) && systemRating > 0) {
         // ---------------------------------------------
         // UPPER 20 BITS
         //
         // Remove the lower 12 voltage bits.
         // ---------------------------------------------
 
-        ratedVA =
-            systemRating >>> 12;
-
+        ratedVA = systemRating >>> 12;
 
         // ---------------------------------------------
         // LOWER 12 BITS
@@ -425,9 +359,7 @@ function normalizeVD7(payload) {
         // 1111 1111 1111
         // ---------------------------------------------
 
-        ratedVoltage =
-            systemRating & 0xFFF;
-
+        ratedVoltage = systemRating & 0xfff;
 
         // ---------------------------------------------
         // CAPACITY
@@ -443,15 +375,10 @@ function normalizeVD7(payload) {
         // 25000 VA -> 25
         // ---------------------------------------------
 
-        if (
-            ratedVA > 0
-        ) {
-
-            ratedCapacityKw =
-                ratedVA / 1000;
+        if (ratedVA > 0) {
+            ratedCapacityKw = ratedVA / 1000;
         }
     }
-
 
     // -------------------------------------------------
     // SOLAR POWER
@@ -477,10 +404,8 @@ function normalizeVD7(payload) {
     //         payload.DCP2
     //     );
 
-
     // let solarPowerKw =
     //     null;
-
 
     // if (
     //     Number.isFinite(dcp1) &&
@@ -493,37 +418,25 @@ function normalizeVD7(payload) {
     //         dcp1 +
     //         dcp2;
 
-
     //     solarPowerKw =
     //         solarPowerWatts /
     //         1000;
     // }
 
-
-
     const dcp1 = toValidNumber(payload.DCP1);
-const dcp2 = toValidNumber(payload.DCP2);
+    const dcp2 = toValidNumber(payload.DCP2);
 
-let solarPowerKw = null;
+    let solarPowerKw = null;
 
-if (
-    dcp1 !== null &&
-    dcp2 !== null &&
-    dcp1 >= 0 &&
-    dcp2 >= 0
-) {
-
-    solarPowerKw = (dcp1 + dcp2) / 1000;
-
-}
-
+    if (dcp1 !== null && dcp2 !== null && dcp1 >= 0 && dcp2 >= 0) {
+        solarPowerKw = (dcp1 + dcp2) / 1000;
+    }
 
     // -------------------------------------------------
     // NORMALIZED RESULT
     // -------------------------------------------------
 
     return {
-
         deviceType: 7,
 
         cumulativeEnergy,
@@ -539,59 +452,83 @@ if (
 
         ratedVoltage,
 
-        systemRating
+        systemRating,
     };
 }
-
 
 // =====================================================
 // MAIN NORMALIZER
 // =====================================================
 
+// function normalizeInverterPayload(payload) {
+
+//     if (
+//         !payload ||
+//         typeof payload !== "object"
+//     ) {
+
+//         throw new Error(
+//             "Invalid inverter payload"
+//         );
+//     }
+
+//     const deviceType =
+//         Number(payload.VD);
+
+//     switch (deviceType) {
+
+//         case 5:
+
+//             return normalizeVD5(
+//                 payload
+//             );
+
+//         case 7:
+
+//             return normalizeVD7(
+//                 payload
+//             );
+
+//         default:
+
+//             throw new Error(
+//                 `Unsupported inverter device type: ${payload.VD}`
+//             );
+//     }
+// }
+
 function normalizeInverterPayload(payload) {
-
-    if (
-        !payload ||
-        typeof payload !== "object"
-    ) {
-
-        throw new Error(
-            "Invalid inverter payload"
-        );
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        throw new Error("Invalid inverter payload");
     }
 
+    const deviceType = Number(payload.VD);
 
-    const deviceType =
-        Number(payload.VD);
-
+    let normalized;
 
     switch (deviceType) {
-
         case 5:
+            normalized = normalizeVD5(payload);
 
-            return normalizeVD5(
-                payload
-            );
-
+            break;
 
         case 7:
+            normalized = normalizeVD7(payload);
 
-            return normalizeVD7(
-                payload
-            );
-
+            break;
 
         default:
-
-            throw new Error(
-                `Unsupported inverter device type: ${payload.VD}`
-            );
+            throw new Error(`Unsupported inverter device type: ${payload.VD}`);
     }
-}
 
+    return {
+        ...normalized,
+
+        invSerial: extractInverterSerial(payload),
+    };
+}
 
 module.exports = {
     normalizeInverterPayload,
-    combineUint16
-
+    combineUint16,
 };
