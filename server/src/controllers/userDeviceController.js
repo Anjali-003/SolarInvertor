@@ -409,7 +409,7 @@ exports.saveDeviceLocation = async (req, res) => {
 
         if (result.affectedRows === 0) {
             return res.status(409).json({
-                error: "No inverter linked to this logger yet"
+                error: "No inverter linked to this Data Logger yet"
             });
         }
 
@@ -469,7 +469,7 @@ exports.saveDeviceSite = async (req, res) => {
 
         if (result.affectedRows === 0) {
             return res.status(409).json({
-                error: "No inverter linked to this logger yet"
+                error: "No inverter linked to this Data Logger yet"
             });
         }
 
