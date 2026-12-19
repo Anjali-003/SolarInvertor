@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import P from "../theme/colors";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminPageLayout from "../components/AdminPageLayout";
+import SolarPanelBackground from "../components/SolarPanelBackground";
 
 export default function AdminProfile() {
 
@@ -18,12 +19,13 @@ export default function AdminProfile() {
     };
 
     return (
-        <>
+        <div style={{ minHeight: "100vh", background: "#111926", isolation: "isolate" }}>
+        <SolarPanelBackground />
         <AdminPageHeader title="PROFILE" />
 
         <AdminPageLayout>
 
-<p className="page-subtitle">
+<p className="page-subtitle" style={{ color: "#E5E7EB" }}>
     Your account details
 </p>
 
@@ -67,7 +69,7 @@ export default function AdminProfile() {
                     textAlign: "center",
                     fontSize: 20,
                     fontWeight: 700,
-                    color: P.textPrimary,
+                    color: P.textWhite,
                     fontFamily: "'DM Sans', sans-serif",
                     marginBottom: 8,
                     paddingTop: 8,
@@ -79,7 +81,7 @@ export default function AdminProfile() {
                 style={{
                     textAlign: "center",
                     fontSize: 13,
-                    color: P.textSecond,
+                    color: "#E5E7EB",
                     fontFamily: "'Inter', sans-serif",
                     marginBottom: 28,
                 }}
@@ -180,6 +182,6 @@ export default function AdminProfile() {
                 Logout
             </button>
         </AdminPageLayout>
-        </>
+        </div>
     );
 }

@@ -1,7 +1,8 @@
 // =====================================================
 // ADMIN DEVICES (ALL DEVICES)
 //
-// Every registered device, with search, status filter and sort.
+// Every registered device, with search, status and capacity
+// filters, and sort.
 // There can be lakhs of devices, so the server does the
 // searching and sends 50 at a time ("Load more").
 // =====================================================
@@ -10,19 +11,17 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Search, X } from "lucide-react";
 import logo from "../assets/logo.png";
+import SolarPanelBackground from "../components/SolarPanelBackground";
 import solarPanel from "../assets/solar-panel-small.png";
+import { formatAge, getStatus, isOldData } from "../utils/deviceStatus";
 
 // Search starts this long after the last key press (debounce).
 // Long enough for someone slowly copying a serial number.
 const SEARCH_DELAY_MS = 500;
 
-// Last data older than this is shown in red. One full day, because
-// an inverter normally sends nothing at night.
-const OLD_DATA_SECONDS = 24 * 60 * 60;
-
-const STATUS_LABELS = {
-  active: "Active",
-  nodata: "No data yet",
+const STATUS_BADGES = {
+  active: { label: "Active", color: "bg-green-700" },
+  nodata: { label: "No data yet", color: "bg-gray-500" },
 };
 
 const FILTERS = [
@@ -36,12 +35,25 @@ const SORTS = [
   { key: "stale", label: "Oldest data first" },
 ];
 
+// Rated capacity ranges. Same keys as CAPACITY_FILTERS on the server.
+const CAPACITIES = [
+  { key: "all", label: "Any capacity" },
+  { key: "upto2", label: "Up to 2 kW" },
+  { key: "2to3", label: "2 to 3 kW" },
+  { key: "3to10", label: "3 to 10 kW" },
+  { key: "above10", label: "Above 10 kW" },
+  { key: "unknown", label: "Capacity not known" },
+];
+
 // Same on every button: font, and a visible ring for keyboard users
 const BUTTON =
   "cursor-pointer font-body focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-dark";
 
 // Round or square button with only an icon in it
 const ICON_BUTTON = `${BUTTON} grid size-11 place-items-center border-0 bg-transparent p-0 text-soft hover:bg-black/5`;
+
+// Capacity and sort dropdowns: half the width each on phones
+const SELECT = `${BUTTON} min-h-10 min-w-0 flex-1 rounded-[10px] border px-2.5 text-sm font-semibold md:flex-none`;
 
 // 1 column on phones, 2 on tablets, 3 on computers
 const LIST = "m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 lg:grid-cols-3";
@@ -50,24 +62,8 @@ const LIST = "m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 lg:grid-co
 // HELPERS
 // =====================================================
 
-// Active = the device has sent data at least once, however long ago
-function getStatus(device) {
-  const seconds = device.seconds_since_data;
-
-  return seconds === null || seconds === undefined ? "nodata" : "active";
-}
-
 function timeAgo(seconds) {
-  if (seconds < 60) return "just now";
-
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hr ago`;
-
-  const days = Math.floor(hours / 24);
-  return days === 1 ? "1 day ago" : `${days} days ago`;
+  return seconds < 60 ? "just now" : `${formatAge(seconds)} ago`;
 }
 
 // 100000 -> "1,00,000"
@@ -75,18 +71,37 @@ function formatCount(number) {
   return number.toLocaleString("en-IN");
 }
 
+// \p{L} = letter, \p{M} = mark (Hindi matra), \p{N} = number.
+// [^...] means "anything except these".
+
+// Any one character that is not a letter or number: - / . space
+const NOT_LETTER_OR_NUMBER = /[^\p{L}\p{M}\p{N}]/gu;
+
+// Any number of symbols (- / .), but no space. Put between letters.
+const SYMBOLS_ALLOWED = "[^\\p{L}\\p{M}\\p{N}\\s]*";
+
 // Pattern that finds the searched words in a card, null = no search.
 // Same rule as the server: dashes do not matter, so "ssgs-01k2"
-// marks "SSGS01K2".
+// marks "SSGS01K2" and "SSGS-01-K2".
 function getMatchPattern(search) {
-  const words = search
-    .split(/\s+/)
-    .map((word) => word.replace(/[^\p{L}\p{M}\p{N}]/gu, ""))
-    .filter(Boolean)
-    .sort((a, b) => b.length - a.length) // longest word first
-    .map((word) => [...word].join("[^\\p{L}\\p{M}\\p{N}\\s]*"));
+  // 1. Split into words: "ssgs-01k2 delhi" -> ["ssgs-01k2", "delhi"]
+  let words = search.split(/\s+/);
 
-  return words.length > 0 ? new RegExp(`(${words.join("|")})`, "giu") : null;
+  // 2. Remove symbols: "ssgs-01k2" -> "ssgs01k2". Drop empty words.
+  words = words.map((word) => word.replace(NOT_LETTER_OR_NUMBER, ""));
+  words = words.filter((word) => word !== "");
+
+  if (words.length === 0) return null;
+
+  // Longest word first, so "ramesh" is marked whole, not just "ram"
+  words.sort((a, b) => b.length - a.length);
+
+  // 3. Allow symbols between letters: "ab" -> "a[symbols]*b"
+  const parts = words.map((word) => [...word].join(SYMBOLS_ALLOWED));
+
+  // ( ) = keep the match, | = or
+  // g = every match, i = upper/lower case same, u = needed for \p{...}
+  return new RegExp(`(${parts.join("|")})`, "giu");
 }
 
 // GET with the admin token. Throws on any error; err.status is the HTTP status.
@@ -123,8 +138,10 @@ export default function AdminDevices() {
   // device. beforeAt is its last data time, needed to sort by it.
   const [request, setRequest] = useState(() => {
     const status = searchParams.get("status");
+    const capacity = searchParams.get("capacity");
     return {
       search: query.trim(),
+      capacity: CAPACITIES.some((c) => c.key === capacity) ? capacity : "all",
       status: FILTERS.some((f) => f.key === status) ? status : "all",
       sort: searchParams.get("sort") === "stale" ? "stale" : "newest",
       beforeId: null,
@@ -134,7 +151,11 @@ export default function AdminDevices() {
   const [devices, setDevices] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [finished, setFinished] = useState({ request: null, error: null });
-  const [countsResult, setCountsResult] = useState({ search: null, counts: null });
+  const [countsResult, setCountsResult] = useState({
+    search: null,
+    capacity: null,
+    counts: null,
+  });
 
   // Loading = the current request has not finished yet
   const loading = finished.request !== request;
@@ -154,6 +175,7 @@ export default function AdminDevices() {
       try {
         const params = new URLSearchParams({
           search: request.search,
+          capacity: request.capacity,
           status: request.status,
           sort: request.sort,
         });
@@ -199,19 +221,19 @@ export default function AdminDevices() {
 
   // Counting lakhs of devices is slower than one page, so it is
   // a separate request. If it fails, the buttons just show no number.
-  const { search } = request;
+  const { search, capacity } = request;
 
   useEffect(() => {
     const controller = new AbortController();
 
     const loadCounts = async () => {
       try {
-        const params = new URLSearchParams({ search });
+        const params = new URLSearchParams({ search, capacity });
         const counts = await getJson(
           `/api/admin/devices/counts?${params}`,
           controller.signal
         );
-        setCountsResult({ search, counts });
+        setCountsResult({ search, capacity, counts });
       } catch (err) {
         if (!controller.signal.aborted) {
           console.error("Failed to load device counts:", err);
@@ -221,10 +243,12 @@ export default function AdminDevices() {
 
     loadCounts();
     return () => controller.abort();
-  }, [search]);
+  }, [search, capacity]);
 
-  // Old numbers are not shown for a new search
-  const counts = countsResult.search === search ? countsResult.counts : null;
+  // Old numbers are not shown for a new search or capacity
+  const countsFresh =
+    countsResult.search === search && countsResult.capacity === capacity;
+  const counts = countsFresh ? countsResult.counts : null;
 
   // =====================================================
   // SEARCH, FILTER, SORT, LOAD MORE
@@ -236,8 +260,13 @@ export default function AdminDevices() {
     return () => clearTimeout(searchTimer.current);
   }, []);
 
-  // Show the first page for this search, filter and sort, now
-  const show = (nextQuery, nextStatus, nextSort = request.sort) => {
+  // Show the first page for this search, filter, sort and capacity, now
+  const show = (
+    nextQuery,
+    nextStatus,
+    nextSort = request.sort,
+    nextCapacity = request.capacity
+  ) => {
     clearTimeout(searchTimer.current);
     setQuery(nextQuery);
 
@@ -245,13 +274,15 @@ export default function AdminDevices() {
     if (
       nextSearch === request.search &&
       nextStatus === request.status &&
-      nextSort === request.sort
+      nextSort === request.sort &&
+      nextCapacity === request.capacity
     ) {
       return;
     }
 
     setRequest({
       search: nextSearch,
+      capacity: nextCapacity,
       status: nextStatus,
       sort: nextSort,
       beforeId: null,
@@ -259,6 +290,7 @@ export default function AdminDevices() {
 
     const params = {};
     if (nextSearch) params.q = nextSearch;
+    if (nextCapacity !== "all") params.capacity = nextCapacity;
     if (nextStatus !== "all") params.status = nextStatus;
     if (nextSort !== "newest") params.sort = nextSort;
     setSearchParams(params, { replace: true });
@@ -295,32 +327,37 @@ export default function AdminDevices() {
     navigate("/admin/devices/dashboard");
   };
 
-  const searching = request.search !== "" || request.status !== "all";
+  const searching =
+    request.search !== "" ||
+    request.status !== "all" ||
+    request.capacity !== "all";
   const listVisible = devices.length > 0 && !(error && firstPage);
   const total = counts?.[request.status];
   const pattern = getMatchPattern(request.search);
 
   return (
-    <div className="min-h-screen bg-linear-160 from-[#FFF8EC] to-[#FEF3E2] font-body text-ink">
+    <div className="isolate min-h-screen bg-[#111926] font-body text-ink">
+      <SolarPanelBackground />
+
       <header className="mx-auto box-border flex max-w-300 items-center gap-2 px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-1">
         <button
           type="button"
-          className={`${ICON_BUTTON} -ml-2.5 rounded-full`}
+          className={`${BUTTON} -ml-2.5 grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-white hover:bg-white/10`}
           onClick={() => navigate("/admin")}
           aria-label="Back to admin home"
         >
           <ArrowLeft size={22} />
         </button>
 
-        <h1 className="m-0 flex-1 font-heading text-2xl/[1.2] font-extrabold">
+        <h1 className="m-0 flex-1 font-heading text-2xl/[1.2] font-extrabold text-white">
           Devices
         </h1>
 
-        <img src={logo} alt="Company logo" className="h-11 w-21 object-contain" />
+        <img src={logo} alt="Company logo" className="h-9 w-19 rounded-lg bg-white object-contain p-1" />
       </header>
 
       {/* SEARCH + FILTER: stays on top while scrolling */}
-      <div className="sticky top-0 z-10 mx-auto box-border max-w-300 bg-cream px-4 pt-2 pb-2.5">
+      <div className="sticky top-0 z-10 mx-auto box-border max-w-300 bg-[#152232] px-4 pt-2 pb-2.5 md:rounded-b-[18px]">
         <div className="relative">
           <Search
             size={18}
@@ -354,37 +391,76 @@ export default function AdminDevices() {
           )}
         </div>
 
-        <div
-          className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]"
-          role="group"
-          aria-label="Filter by status"
-        >
-          {FILTERS.map(({ key, label }) => {
-            const selected = request.status === key;
+        {/* All filters in one row: status buttons on the left, capacity
+            and sort on the right. On phones the two selects go below. */}
+        <div className="mt-2 flex flex-col gap-2 md:flex-row md:items-center">
+          <div
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-0"
+            role="group"
+            aria-label="Filter by status"
+          >
+            {FILTERS.map(({ key, label }) => {
+              const selected = request.status === key;
 
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => show(query, key)}
-                className={`${BUTTON} min-h-10 flex-auto rounded-[10px] border px-3 text-sm font-semibold whitespace-nowrap md:flex-none ${
-                  selected
-                    ? "border-gray-800 bg-gray-800 text-white"
-                    : "border-gray-200 bg-white text-gray-700"
-                }`}
-              >
-                {label}{" "}
-                <span
-                  className={`font-medium tabular-nums ${
-                    selected ? "text-gray-300" : "text-gray-500"
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => show(query, key)}
+                  className={`${BUTTON} min-h-10 flex-auto rounded-[10px] border px-3 text-sm font-semibold whitespace-nowrap md:flex-none ${
+                    selected
+                      ? "border-amber bg-amber text-ink"
+                      : "border-gray-200 bg-white text-gray-700"
                   }`}
                 >
-                  {counts && formatCount(counts[key])}
-                </span>
-              </button>
-            );
-          })}
+                  {label}{" "}
+                  <span
+                    className={`font-medium tabular-nums ${
+                      selected ? "text-ink" : "text-gray-500"
+                    }`}
+                  >
+                    {counts && formatCount(counts[key])}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex gap-2 md:ml-auto">
+            {/* Amber when a capacity is picked, so a hidden filter is not forgotten */}
+            <select
+              aria-label="Filter by capacity"
+              value={request.capacity}
+              onChange={(e) =>
+                show(query, request.status, request.sort, e.target.value)
+              }
+              className={`${SELECT} ${
+                request.capacity === "all"
+                  ? "border-gray-200 bg-white text-gray-700"
+                  : "border-amber bg-amber text-ink"
+              }`}
+            >
+              {CAPACITIES.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Sort devices"
+              value={request.sort}
+              onChange={(e) => show(query, request.status, e.target.value)}
+              className={`${SELECT} border-gray-200 bg-white text-gray-700`}
+            >
+              {SORTS.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -409,32 +485,19 @@ export default function AdminDevices() {
             }
             buttonText={searching ? "Show all devices" : "Register a device"}
             onClick={() =>
-              searching ? show("", "all") : navigate("/admin/register-device")
+              searching
+                ? show("", "all", request.sort, "all")
+                : navigate("/admin/register-device")
             }
           />
         )}
 
         {listVisible && (
           <>
-            <div className="mt-1 mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <p className="m-0 text-[13px] text-soft" role="status">
-                Showing {formatCount(devices.length)}
-                {total !== undefined && ` of ${formatCount(total)}`} devices
-              </p>
-
-              <select
-                aria-label="Sort devices"
-                value={request.sort}
-                onChange={(e) => show(query, request.status, e.target.value)}
-                className={`${BUTTON} min-h-10 rounded-[10px] border border-gray-200 bg-white px-2.5 text-[13px] font-semibold text-gray-700`}
-              >
-                {SORTS.map(({ key, label }) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <p className="mt-1 mb-2.5 text-[13px] text-gray-200" role="status">
+              Showing {formatCount(devices.length)}
+              {total !== undefined && ` of ${formatCount(total)}`} devices
+            </p>
 
             {/* The old list stays, faded, until the new one arrives */}
             <ul
@@ -511,9 +574,9 @@ function Message({ text, buttonText, onClick, role }) {
 // =====================================================
 
 function DeviceCard({ device, pattern, onOpen }) {
-  const status = getStatus(device);
+  const status = getStatus(device.seconds_since_data);
+  const badge = STATUS_BADGES[status];
   const capacityKw = Number(device.rated_capacity_kw);
-  const isOld = device.seconds_since_data > OLD_DATA_SECONDS;
 
   return (
     <button
@@ -523,17 +586,15 @@ function DeviceCard({ device, pattern, onOpen }) {
     >
       <span className="flex w-full flex-wrap items-center gap-x-2 gap-y-1">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold text-white ${
-            status === "active" ? "bg-green-700" : "bg-gray-500"
-          }`}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold text-white ${badge.color}`}
         >
           <span className="size-1.5 rounded-full bg-white" />
-          {STATUS_LABELS[status]}
+          {badge.label}
         </span>
         {status === "active" && (
           <span
             className={`text-[12px] ${
-              isOld ? "font-semibold text-red-700" : "text-gray-500"
+              isOldData(device.seconds_since_data) ? "font-semibold text-red-700" : "text-gray-500"
             }`}
           >
             Last data {timeAgo(device.seconds_since_data)}

@@ -1366,6 +1366,7 @@ import React, {
 
 import { useNavigate } from "react-router-dom";
 import P from "../theme/colors";
+import SolarPanelBackground from "../components/SolarPanelBackground";
 
 const MAX_DEVICES = 100;
 const MAX_COMMAND_BYTES = 1024;
@@ -1905,7 +1906,8 @@ export default function AdminSendCommand() {
         <div
             style={{
                 minHeight: "100vh",
-                background: P.bgGradient,
+                background: "#111926",
+                isolation: "isolate",
                 padding: "24px 16px 110px",
                 display: "flex",
                 flexDirection: "column",
@@ -1914,6 +1916,7 @@ export default function AdminSendCommand() {
                 fontFamily: "'Inter', sans-serif",
             }}
         >
+            <SolarPanelBackground />
 
             {/* HEADER */}
 

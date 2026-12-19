@@ -5,11 +5,11 @@ export default function AdminPageHeader({ title }) {
     <div
         style={{
             height: 64,
-            background: P.surface,
+            background: "#152232",
             display: "flex",
             alignItems: "center",
             padding: "0 18px",
-            borderBottom: "1px solid #ECECEC",
+            borderBottom: "1px solid rgba(255,255,255,0.15)",
             boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
             position: "sticky",
             top: 0,
@@ -22,7 +22,7 @@ export default function AdminPageHeader({ title }) {
                 textAlign: "center",
                 fontSize: 18,
                 fontWeight: 700,
-                color: P.textAmber,
+                color: P.amber,
                 letterSpacing: 2,
                 fontFamily: "'DM Sans', sans-serif",
             }}

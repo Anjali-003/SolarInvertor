@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import ErrorMessage from "../components/ErrorMessage";
 import ImeiInput from "../components/ImeiInput";
 import P from "../theme/colors";
+import SolarPanelBackground from "../components/SolarPanelBackground";
 
 export default function AdminRegisterDevice() {
   const navigate = useNavigate();
@@ -84,7 +85,8 @@ export default function AdminRegisterDevice() {
     <div
       style={{
         minHeight: "100vh",
-        background: P.bgGradient,
+        background: "#111926",
+        isolation: "isolate",
         fontFamily: "'Inter', sans-serif",
 
         display: "flex",
@@ -98,6 +100,8 @@ export default function AdminRegisterDevice() {
         boxSizing: "border-box",
       }}
     >
+      <SolarPanelBackground />
+
       {/* =====================================================
           HEADER CARD
           LOGO + TITLE

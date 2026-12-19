@@ -6,6 +6,7 @@
 
 import { useLocation, useNavigate } from "react-router-dom";
 import P from "../theme/colors";
+import SolarPanelBackground from "../components/SolarPanelBackground";
 
 export default function AdminDeviceRegistered() {
   const navigate = useNavigate();
@@ -19,7 +20,8 @@ export default function AdminDeviceRegistered() {
       <div
         style={{
           minHeight: "100vh",
-          background: P.bgGradient,
+          background: "#111926",
+        isolation: "isolate",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -27,6 +29,8 @@ export default function AdminDeviceRegistered() {
           fontFamily: "'Inter', sans-serif",
         }}
       >
+        <SolarPanelBackground />
+
         <div
           style={{
             width: "100%",
@@ -81,11 +85,14 @@ export default function AdminDeviceRegistered() {
     <div
       style={{
         minHeight: "100vh",
-        background: P.bgGradient,
+        background: "#111926",
+        isolation: "isolate",
         padding: "120px 20px 40px",
         fontFamily: "'Inter', sans-serif",
       }}
     >
+      <SolarPanelBackground />
+
       <div
         style={{
           width: "100%",

@@ -16,13 +16,14 @@ const {
 // =====================================================
 // DEVICES LIST (one page at a time)
 //
-// GET /api/admin/devices?search=&status=&sort=&beforeId=&beforeAt=
+// GET /api/admin/devices?search=&capacity=&status=&sort=&beforeId=&beforeAt=
 //   -> { devices, hasMore }
-// GET /api/admin/devices/counts?search=
+// GET /api/admin/devices/counts?search=&capacity=
 //   -> { all, active, nodata }
 //
 // search    words matched against IMEI, logger serial,
 //           solution, plant name and address
+// capacity  upto2, 2to3, 3to10, above10 or unknown (rated kW)
 // status    "active" = has sent data at least once,
 //           "nodata" = never sent any
 // sort      "stale" = oldest last data first, then devices that
@@ -54,6 +55,18 @@ const LAST_DATA_AT = `(
   ORDER BY m.created_at DESC
   LIMIT 1
 )`;
+
+// capacity filter: key from the app -> condition on rated_capacity_kw.
+// Slabs follow PM Surya Ghar CFA (2 kW, 3 kW), plus 10 kW for big
+// plants. "unknown" = capacity not read from the inverter yet.
+// Any other value = no filter.
+const CAPACITY_FILTERS = {
+    upto2: "d.rated_capacity_kw > 0 AND d.rated_capacity_kw <= 2",
+    "2to3": "d.rated_capacity_kw > 2 AND d.rated_capacity_kw <= 3",
+    "3to10": "d.rated_capacity_kw > 3 AND d.rated_capacity_kw <= 10",
+    above10: "d.rated_capacity_kw > 10",
+    unknown: "(d.rated_capacity_kw IS NULL OR d.rated_capacity_kw <= 0)",
+};
 
 // Every word must be found in one of the fields. For each word one
 // JOIN keeps only the devices whose IMEI is in the matching list.
@@ -97,6 +110,9 @@ exports.getAdminDevices = async (req, res) => {
 
         const { joins, params } = buildDeviceSearch(req.query.search);
         const where = [];
+
+        const capacity = CAPACITY_FILTERS[req.query.capacity];
+        if (capacity) where.push(capacity);
 
         if (status === "active" && !stale) where.push(HAS_DATA);
         if (status === "nodata") where.push(`NOT ${HAS_DATA}`);
@@ -187,16 +203,20 @@ ORDER BY ${listOrder}
     }
 };
 
-// Numbers for the filter buttons: search applied, status not
+// Numbers for the filter buttons: search and capacity applied, status not
 exports.getAdminDeviceCounts = async (req, res) => {
     try {
 
         const { joins, params } = buildDeviceSearch(req.query.search);
+        const capacity = CAPACITY_FILTERS[req.query.capacity];
 
         const [[row]] = await pool.execute(
             `
-SELECT COUNT(*) AS total, COALESCE(SUM(${HAS_DATA}), 0) AS active
+SELECT
+  COUNT(*) AS total,
+  COALESCE(SUM(${HAS_DATA}), 0) AS active
 FROM devices AS d ${joins}
+${capacity ? `WHERE ${capacity}` : ""}
 `,
             params
         );
