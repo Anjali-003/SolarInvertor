@@ -114,7 +114,7 @@ test("API 1: 10 requests, then 10 more 59.8 s later -> none gets 429", async () 
 });
 
 describe("limitFor: never below twice the spec minimum", () => {
-    const { limitFor } = require("../../src/mnre/middleware/rateLimit");
+    const { limitFor } = require("../../../src/mnre/middleware/rateLimit");
 
     test("no env value -> twice the minimum", () => {
         expect(limitFor("token", undefined)).toBe(20);

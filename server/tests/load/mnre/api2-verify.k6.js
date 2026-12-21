@@ -1,7 +1,7 @@
 // k6 performance / load test for MNRE API 2 (POST /pmsgmby/v1/devices/verify)
 // Needs k6: https://grafana.com/docs/k6/latest/set-up/install-k6/
 //
-//   k6 run -e CLIENT_ID=... -e CLIENT_SECRET=... tests/load/api2-verify.k6.js
+//   k6 run -e CLIENT_ID=... -e CLIENT_SECRET=... tests/load/mnre/api2-verify.k6.js
 //
 // Options (-e NAME=value):
 //   BASE_URL       default http://localhost:3000

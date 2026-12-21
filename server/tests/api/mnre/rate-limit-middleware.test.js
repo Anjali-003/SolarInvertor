@@ -3,7 +3,7 @@
 
 const express = require("express");
 const request = require("supertest");
-const rateLimit = require("../../src/mnre/middleware/rateLimit");
+const rateLimit = require("../../../src/mnre/middleware/rateLimit");
 
 const START = 1_800_000_000_000; // a fixed moment, in ms
 let now = START;

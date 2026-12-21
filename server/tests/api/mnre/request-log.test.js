@@ -10,7 +10,7 @@ const LOG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "mnre-log-test-"));
 process.env.MNRE_LOG_DIR = LOG_DIR; // before helpers.js / routes load
 
 const request = require("supertest");
-const { KEEP_DAYS, fileTransport, logger } = require("../../src/mnre/utils/requestLog");
+const { KEEP_DAYS, fileTransport, logger } = require("../../../src/mnre/utils/requestLog");
 const { pool, buildApp, newRequestId, makeToken, createTestClient, deleteTestClient, istNow } = require("./helpers");
 
 const app = buildApp();

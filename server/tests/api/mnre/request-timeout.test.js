@@ -6,8 +6,8 @@ process.env.MNRE_REQUEST_TIMEOUT_MS = "300";
 
 const express = require("express");
 const request = require("supertest");
-const requestTimeout = require("../../src/mnre/middleware/requestTimeout");
-const { sendSuccess } = require("../../src/mnre/utils/envelope");
+const requestTimeout = require("../../../src/mnre/middleware/requestTimeout");
+const { sendSuccess } = require("../../../src/mnre/utils/envelope");
 const { pool, buildApp, newRequestId, makeToken, expectEnvelope } = require("./helpers");
 
 afterEach(() => {

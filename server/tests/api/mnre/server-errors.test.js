@@ -5,7 +5,7 @@
 // The database failures are simulated by mocking pool.query / pool.execute.
 
 const request = require("supertest");
-const serverErrorCode = require("../../src/mnre/utils/serverError");
+const serverErrorCode = require("../../../src/mnre/utils/serverError");
 const {
     pool, buildApp, istNow, newRequestId, makeToken, expectEnvelope
 } = require("./helpers");

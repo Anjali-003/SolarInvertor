@@ -40,7 +40,7 @@ if (!clientId || !clientSecret) {
 console.log(`k6 ${testType} test, client ${clientId}. Is npm run k6:seed done and npm run mnre-only running?`);
 
 // k6 reads these as __ENV.CLIENT_ID and so on
-const k6 = spawnSync("k6", ["run", "tests/load/api2-verify.k6.js"], {
+const k6 = spawnSync("k6", ["run", "tests/load/mnre/api2-verify.k6.js"], {
     cwd: require("path").join(__dirname, ".."),
     stdio: "inherit",
     env: {

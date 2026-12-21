@@ -25,8 +25,8 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const mysql = require("mysql2/promise");
 
-const pool = require("../../src/config/database");
-const mnreRoutes = require("../../src/mnre/routes");
+const pool = require("../../../src/config/database");
+const mnreRoutes = require("../../../src/mnre/routes");
 
 // The MNRE router mounted the same way as in index.js
 function buildApp() {
@@ -67,7 +67,7 @@ async function deleteTestClient(clientId) {
 
 // Loads server/seeds/mnre_api2_test_data.sql (safe to run again)
 async function loadApi2Seed() {
-    const sql = fs.readFileSync(path.join(__dirname, "../../seeds/mnre_api2_test_data.sql"), "utf8");
+    const sql = fs.readFileSync(path.join(__dirname, "../../../seeds/mnre_api2_test_data.sql"), "utf8");
     const connection = await mysql.createConnection({
         host: process.env.DB_HOST,
         user: process.env.DB_USER,
