@@ -8,6 +8,9 @@ const adminAuth =
 const deviceController =
     require("../controllers/adminDeviceController");
 
+const registerController =
+    require("../controllers/adminRegisterController");
+
 const energyController =
     require("../controllers/energyController");
 
@@ -33,11 +36,10 @@ router.get(
 
 
 // Register a new device directly.
-router.post(
-    "/devices/register",
-    adminAuth,
-    deviceController.registerDevice
-);
+router.get("/register/options", adminAuth, registerController.getOptions);
+router.get("/register/loggers", adminAuth, registerController.getWaitingLoggers);
+router.get("/register/imeis", adminAuth, registerController.getWaitingImeis);
+router.post("/register", adminAuth, registerController.registerLoggers);
 
 
 // router.get(

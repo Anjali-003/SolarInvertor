@@ -14,19 +14,17 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Download, FileSpreadsheet, Upload } from "lucide-react";
-import api from "../utils/api";
-import logo from "../assets/logo.png";
+import CompanyLogo from "../components/CompanyLogo";
 import emptyExcel from "../assets/logger-upload-sample.xlsx?url";
 import AddLoggers from "../components/AddLoggers";
 import CountCard from "../components/CountCard";
 import LoggerList from "../components/LoggerList";
 import Pager from "../components/Pager";
+import RegisterStep from "../components/RegisterStep";
 import ResultRow, { ResultHeadings } from "../components/ResultRow";
 import SolarPanelBackground from "../components/SolarPanelBackground";
 import UndoUpload from "../components/UndoUpload";
-
-// Same limit as server/src/middleware/uploadExcel.js
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+import { findFileError, findUploadError, postExcel } from "../utils/loggerExcel";
 
 // A file can have thousands of rows. Drawing all of them at once
 // makes the page hang.
@@ -58,30 +56,6 @@ const SAMPLE_ROWS = [
 // =====================================================
 // HELPERS
 // =====================================================
-
-// Why this file cannot be uploaded, or "" if it is fine
-function findFileError(file) {
-    if (!file.name.toLowerCase().endsWith(".xlsx")) {
-        return "Only .xlsx files are allowed. Please save the file as .xlsx and upload again.";
-    }
-
-    if (file.size > MAX_FILE_SIZE) {
-        return "Maximum file size is 5 MB.";
-    }
-
-    return "";
-}
-
-function findUploadError(err) {
-    // The browser also refuses to send a file that was edited after it was chosen
-    if (!err.response) {
-        return "Unable to connect to server. If you changed the file, choose it again.";
-    }
-
-    if (err.response.status === 401) return "Your login has expired. Please log in again.";
-
-    return err.response.data?.error || "Upload failed.";
-}
 
 // plural(1, "row") -> "1 row", plural(5, "row") -> "5 rows"
 function plural(count, word) {
@@ -146,23 +120,13 @@ export default function UploadIMEI() {
         chooseFile(e.dataTransfer.files[0]);
     }
 
-    async function postFile(excelFile, save, rowCorrections) {
-        const formData = new FormData();
-        formData.append("corrections", JSON.stringify(rowCorrections));
-        formData.append("file", excelFile);
-
-        const { data } = await api.post("/admin/upload-imei", formData, { params: { save } });
-
-        return { ...data, fileName: excelFile.name };
-    }
-
     // save = false: the server only checks the file
     async function sendFile(excelFile, save, rowCorrections) {
         setBusy(save ? "saving" : "checking");
         setError("");
 
         try {
-            const data = await postFile(excelFile, save, rowCorrections);
+            const data = await postExcel(excelFile, save, rowCorrections);
 
             setCorrections(rowCorrections);
             setResult({ ...data, receivedAt: Date.now() });
@@ -183,7 +147,7 @@ export default function UploadIMEI() {
         setBusy("correcting");
 
         try {
-            const data = await postFile(file, false, rowCorrections);
+            const data = await postExcel(file, false, rowCorrections);
 
             setCorrections(rowCorrections);
             // Same receivedAt: the open list and page stay as they are
@@ -214,11 +178,7 @@ export default function UploadIMEI() {
                     Upload IMEI
                 </h1>
 
-                <img
-                    src={logo}
-                    alt="Company logo"
-                    className="h-9 w-19 rounded-lg bg-white object-contain p-1"
-                />
+                <CompanyLogo />
             </header>
 
             <main className="mx-auto box-border max-w-275 px-4 pt-5 pb-[calc(32px+env(safe-area-inset-bottom))]">
@@ -456,6 +416,7 @@ function PrepareStep() {
 
 function UploadResult({ result, busy, error, onSave, onChooseFile, onCorrect, onUndone }) {
     const { saved } = result;
+    const [registered, setRegistered] = useState(false);
 
     const goodRows = [
         ...result.insertedList.map((item) => ({ ...item, reason: "New IMEI" })),
@@ -600,7 +561,16 @@ function UploadResult({ result, busy, error, onSave, onChooseFile, onCorrect, on
                 </span>
             </div>
 
-            {result.undoId && (
+            {/* Also when all of them were saved before */}
+            {(saved || goodRows.length === 0) && (
+                <RegisterStep
+                    imeis={[...goodRows, ...result.existingList].map((item) => item.imei)}
+                    onRegistered={() => setRegistered(true)}
+                />
+            )}
+
+            {/* A registered Data Logger is not removed by the undo */}
+            {result.undoId && !registered && (
                 <UndoUpload
                     undoId={result.undoId}
                     label="Undo this upload"

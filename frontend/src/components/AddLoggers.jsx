@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import api from "../utils/api";
 import ImeiInput from "./ImeiInput";
+import RegisterStep from "./RegisterStep";
 import UndoUpload from "./UndoUpload";
 
 // Same limit as server adminLoggerController.js
@@ -293,6 +294,7 @@ function LoggerFields({ row, number, visible, canRemove, onChange, onRemove, onC
 
 function SavedRows({ save, onUndone }) {
     const { undoId, rows, undone } = save;
+    const [registered, setRegistered] = useState(false);
     const count = (outcome) => rows.filter((row) => row.outcome === outcome).length;
 
     let title = undoId ? "Saved" : "Nothing new to save";
@@ -320,7 +322,15 @@ function SavedRows({ save, onUndone }) {
                 ))}
             </ul>
 
-            {undoId && !undone && (
+            {!undone && (
+                <RegisterStep
+                    imeis={rows.map((row) => row.imei)}
+                    onRegistered={() => setRegistered(true)}
+                />
+            )}
+
+            {/* A registered Data Logger is not removed by the undo */}
+            {undoId && !undone && !registered && (
                 <UndoUpload
                     undoId={undoId}
                     label="Undo"

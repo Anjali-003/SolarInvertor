@@ -8,6 +8,7 @@ const uploadExcel = require("../middleware/uploadExcel");
 
 const { uploadIMEIs, undoUpload } = require("../controllers/adminUploadController");
 const loggerController = require("../controllers/adminLoggerController");
+const { changePassword } = require("../controllers/adminPasswordController");
 
 router.get("/test", (req, res) => {
   res.json({
@@ -16,6 +17,8 @@ router.get("/test", (req, res) => {
 });
 
 router.post("/login", controller.login);
+
+router.put("/password", adminAuth, changePassword);
 
 router.get(
   "/profile",

@@ -2833,6 +2833,8 @@ export default function AdminSendCommand() {
             <button
                 type="button"
                 aria-label="Back to Admin dashboard"
+                // Above the tab bar on small screens
+                className="max-md:bottom-[calc(76px+env(safe-area-inset-bottom))]!"
                 onClick={() => navigate("/admin")}
                 style={{
                     position: "fixed",

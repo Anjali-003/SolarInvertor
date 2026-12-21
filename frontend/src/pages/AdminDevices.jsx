@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Search, X } from "lucide-react";
-import logo from "../assets/logo.png";
+import CompanyLogo from "../components/CompanyLogo";
 import SolarPanelBackground from "../components/SolarPanelBackground";
 import solarPanel from "../assets/solar-panel-small.png";
 import { formatAge, getStatus, isOldData } from "../utils/deviceStatus";
@@ -353,7 +353,7 @@ export default function AdminDevices() {
           Devices
         </h1>
 
-        <img src={logo} alt="Company logo" className="h-9 w-19 rounded-lg bg-white object-contain p-1" />
+        <CompanyLogo />
       </header>
 
       {/* SEARCH + FILTER: stays on top while scrolling */}
