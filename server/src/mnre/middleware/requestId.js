@@ -7,8 +7,8 @@
 
 const { sendError } = require("../utils/envelope");
 
-const UUID_REGEX =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function requireRequestId(req, res, next) {
     const requestId = req.get("X-Request-ID");
@@ -19,6 +19,7 @@ function requireRequestId(req, res, next) {
     }
 
     res.locals.mnreRequestId = requestId;
+    res.setHeader("X-Request-ID", requestId);
     next();
 }
 
@@ -42,7 +43,8 @@ function rejectReplayedRequestId(req, res, next) {
         }
     }
 
-    const requestId = res.locals.mnreRequestId;
+    // const requestId = res.locals.mnreRequestId;
+    const requestId = res.locals.mnreRequestId.toLowerCase();
 
     if (seenRequestIds.has(requestId)) {
         return sendError(res, "PMSG-1209");
@@ -55,5 +57,5 @@ function rejectReplayedRequestId(req, res, next) {
 
 module.exports = {
     requireRequestId,
-    rejectReplayedRequestId
+    rejectReplayedRequestId,
 };

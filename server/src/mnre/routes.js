@@ -54,6 +54,9 @@ router.use((req, res, next) => {
 
 router.use(ipWhitelist);
 router.use(requireRequestId);
+// IS IT CORRECT TO DO SO? 
+// router.use(requireRequestId);
+// router.use(ipWhitelist);
 
 // =====================================================
 // API 1 - GENERATE TOKEN
