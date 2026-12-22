@@ -15,6 +15,40 @@ import PowerFlowCard from "../components/PowerFlowCard";
 import PageBackground from "../components/PageBackground";
 import { isValidReading, sanitizeReading } from "../utils/sanitizeReading";
 
+// =====================================================
+// POWER VALUES
+//
+// Same rules as the user app (Home.jsx). If a rule changes,
+// change it in both. "--" = no valid reading.
+// =====================================================
+
+// Output to the grid, in VA
+function getPowerFlowValue(data) {
+  if (data?.deviceType === 7) {
+    const power = Number(data.EXPW);
+    return power >= 0 ? power.toFixed(2) : "--";
+  }
+
+  const voltage = Number(data?.DCV1);
+  const current = Number(data?.DCI1);
+  const valid =
+    isValidReading(voltage, "voltage") && isValidReading(current, "current");
+
+  return valid ? (voltage * current).toFixed(2) : "--";
+}
+
+// Power coming from the panels, in W
+function getSolarPower(data) {
+  if (data?.deviceType === 7) {
+    const p1 = Number(data.DCP1);
+    const p2 = Number(data.DCP2);
+    return p1 >= 0 && p2 >= 0 ? (p1 + p2).toFixed(2) : "--";
+  }
+
+  const power = Number(data?.PPOW);
+  return isValidReading(power, "powerW") ? power : "--";
+}
+
 export default function AdminDeviceHome() {
   const navigate = useNavigate();
 
@@ -125,60 +159,10 @@ export default function AdminDeviceHome() {
   };
 
   // =====================================================
-  // PARAMETER HELPER
-  // =====================================================
-
-  const getParameterValue = (parameter) => {
-    return data?.[parameter] ?? "--";
-  };
-
-  // =====================================================
-  // DC POWER
-  //
-  // DCV1 × DCI1 = Watts
-  // Convert Watts -> kW
-  // =====================================================
-
-  const getDCPower = () => {
-    const voltage = Number(data?.DCV1);
-
-    const current = Number(data?.DCI1);
-
-    if (
-      !isValidReading(voltage, "voltage") ||
-      !isValidReading(current, "current")
-    ) {
-      return "--";
-    }
-
-    return ((voltage * current) / 1000).toFixed(3);
-  };
-
-  // =====================================================
-  // SOLAR POWER
-  //
-  // PPOW = Watts
-  // Convert to kW
-  // =====================================================
-
-  const getSolarPower = () => {
-    const power = Number(data?.PPOW);
-
-    if (!isValidReading(power, "powerW")) {
-      return "--";
-    }
-
-    return (power / 1000).toFixed(3);
-  };
-
-  // =====================================================
   // TOTAL GENERATION
   // =====================================================
 
-  const totalGeneration = sanitizeReading(
-    getParameterValue("LKWH"),
-    "energyKWh",
-  );
+  const totalGeneration = sanitizeReading(data?.cumulativeEnergy, "energyKWh");
 
   // =====================================================
   // NO DEVICE SELECTED
@@ -287,9 +271,13 @@ export default function AdminDeviceHome() {
                     ================================================= */}
 
           <PowerFlowCard
-            dcPower={getDCPower()}
-            solarPower={getSolarPower()}
+            deviceType={data?.deviceType}
+            ist={data?.IST}
+            powerFlowValue={getPowerFlowValue(data)}
+            solarPower={getSolarPower(data)}
             st3={data?.ST3}
+            stInterval={data?.STINTERVAL}
+            lastUpdated={lastUpdated}
           />
 
           {/* =================================================

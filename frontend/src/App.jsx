@@ -33,12 +33,12 @@ import AdminDevicePower from "./pages/AdminDevicePower";
 import AdminDeviceFault from "./pages/AdminDeviceFault";
 import AdminDeviceDetails from "./pages/AdminDeviceDetails";
 import AdminRegisterDevice from "./pages/AdminRegisterDevice";
-import AdminDeviceRegistered from "./pages/AdminDeviceRegistered";
 
 // ================= ADMIN PROTECTED ROUTES =================
 
 import AdminProtectedRoute from "./components/AdminProtectedRoute";
 import AdminLayout from "./components/AdminLayout";
+import AdminTabBar from "./components/AdminTabBar";
 
 // ================= CONTEXT =================
 
@@ -73,11 +73,6 @@ function App() {
                     path="/admin-login"
                     element={<AdminLogin />}
                 />
-
-                <Route
-    path="/admin/send-command"
-    element={<AdminSendCommand />}
-/>
 
 
                 {/* =====================================================
@@ -145,33 +140,6 @@ function App() {
                 ===================================================== */}
 
                 <Route
-                    path="/admin/devices"
-                    element={
-                        <AdminProtectedRoute>
-                            <AdminDevices />
-                        </AdminProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/admin/register-device"
-                    element={
-                        <AdminProtectedRoute>
-                            <AdminRegisterDevice />
-                        </AdminProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/admin/device-registered"
-                    element={
-                        <AdminProtectedRoute>
-                            <AdminDeviceRegistered />
-                        </AdminProtectedRoute>
-                    }
-                />
-
-                <Route
                     element={
                         <AdminProtectedRoute>
                             <AdminDeviceProvider>
@@ -208,28 +176,56 @@ function App() {
                     ADMIN PAGES
                 ===================================================== */}
 
-                <Route
-                    element={
-                        <AdminProtectedRoute>
-                            <AdminLayout />
-                        </AdminProtectedRoute>
-                    }
-                >
+                {/* On small screens these pages, except /admin, have a tab bar at the bottom */}
+                <Route element={<AdminTabBar />}>
 
                     <Route
-                        path="/admin"
-                        element={<AdminHome />}
+                        path="/admin/devices"
+                        element={
+                            <AdminProtectedRoute>
+                                <AdminDevices />
+                            </AdminProtectedRoute>
+                        }
                     />
 
                     <Route
-                        path="/admin/upload-imei"
-                        element={<UploadIMEI />}
+                        path="/admin/register-device"
+                        element={
+                            <AdminProtectedRoute>
+                                <AdminRegisterDevice />
+                            </AdminProtectedRoute>
+                        }
                     />
 
                     <Route
-                        path="/admin/profile"
-                        element={<AdminProfile />}
+                        path="/admin/send-command"
+                        element={<AdminSendCommand />}
                     />
+
+                    <Route
+                        element={
+                            <AdminProtectedRoute>
+                                <AdminLayout />
+                            </AdminProtectedRoute>
+                        }
+                    >
+
+                        <Route
+                            path="/admin"
+                            element={<AdminHome />}
+                        />
+
+                        <Route
+                            path="/admin/upload-imei"
+                            element={<UploadIMEI />}
+                        />
+
+                        <Route
+                            path="/admin/profile"
+                            element={<AdminProfile />}
+                        />
+
+                    </Route>
 
                 </Route>
 

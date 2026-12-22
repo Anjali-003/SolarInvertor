@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import P from "../theme/colors";
 
-export default function ImeiInput({ value, onChange, onValidationError, placeholder = "IMEI Number", inputStyle = {}, required = false }) {  const [scanning, setScanning] = useState(false);
+export default function ImeiInput({ value, onChange, onValidationError, placeholder = "IMEI Number", inputStyle = {}, required = false, inputMode = "numeric", maxLength = 16 }) {  const [scanning, setScanning] = useState(false);
   const scannerRef = useRef(null);
   const scannerId = "imei-qr-scanner";
 
@@ -65,9 +65,9 @@ export default function ImeiInput({ value, onChange, onValidationError, placehol
       <div style={{ position: "relative", width: "100%" }}>
         <input
           type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={16}
+          inputMode={inputMode}
+          pattern={inputMode === "numeric" ? "[0-9]*" : undefined}
+          maxLength={maxLength}
           placeholder={placeholder}
           value={value}
           onChange={onChange}

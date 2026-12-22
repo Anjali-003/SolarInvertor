@@ -15,10 +15,7 @@ export default function AdminRefreshButton() {
         try {
             await refreshAll();
         } catch (err) {
-            console.error(
-                "Admin refresh failed:",
-                err
-            );
+            console.error("Admin refresh failed:", err);
         } finally {
             setRefreshing(false);
         }
@@ -45,20 +42,15 @@ export default function AdminRefreshButton() {
 
                 background: "transparent",
 
-                cursor: refreshing
-                    ? "default"
-                    : "pointer",
+                cursor: refreshing ? "default" : "pointer",
 
                 color: P.textPrimary,
 
                 fontSize: 22,
 
-                opacity: refreshing
-                    ? 0.5
-                    : 1,
+                opacity: refreshing ? 0.5 : 1,
 
-                WebkitTapHighlightColor:
-                    "transparent",
+                WebkitTapHighlightColor: "transparent",
             }}
         >
             {refreshing ? "⟳" : "↻"}

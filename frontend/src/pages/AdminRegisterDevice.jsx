@@ -1,466 +1,539 @@
 // =====================================================
-// ADMIN REGISTER DEVICE
+// REGISTER DEVICE
 //
-// Admin registers devices directly without an account owner.
+// A saved Data Logger starts to work only after it is registered.
+// The admin picks the version and the solution once, chooses an
+// Excel (its Data Loggers get ticked) or ticks them in the list, and
+// registers them together.
+// Ticks stay when the admin searches or goes to another page.
 // =====================================================
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import ErrorMessage from "../components/ErrorMessage";
+import { ArrowLeft, FileSpreadsheet } from "lucide-react";
+import api from "../utils/api";
+import CompanyLogo from "../components/CompanyLogo";
 import ImeiInput from "../components/ImeiInput";
-import P from "../theme/colors";
+import Pager from "../components/Pager";
+import RegisterFields from "../components/RegisterFields";
+import SolarPanelBackground from "../components/SolarPanelBackground";
+import { findFileError, findUploadError, postExcel } from "../utils/loggerExcel";
+import {
+    countLoggers,
+    describePair,
+    findError,
+    findMissing,
+    registerLoggers,
+} from "../utils/registerLoggers";
+
+const SEARCH_DELAY_MS = 300;
+
+const BUTTON =
+    "cursor-pointer font-body focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-dark disabled:cursor-default disabled:opacity-60";
+
+const MAIN_BUTTON = `${BUTTON} min-h-12 rounded-xl border-0 bg-amber px-6 text-base font-bold text-ink enabled:hover:bg-amber-400`;
+
+const PLAIN_BUTTON = `${BUTTON} min-h-11 rounded-[10px] border border-solid border-gray-300 bg-white px-4 text-[15px] font-semibold text-ink enabled:hover:border-amber`;
+
+const LINK_BUTTON = `${BUTTON} min-h-11 border-0 bg-transparent px-1 text-[15px] font-semibold text-violet-700 underline`;
+
+// Same on the headings and the rows, so that they line up
+const COLUMNS = "grid grid-cols-[1.5rem_1fr] items-center gap-x-4 sm:grid-cols-[1.5rem_1fr_1fr]";
+
+const SEARCH_STYLE = {
+    height: 48,
+    padding: "0 44px 0 14px",
+    borderRadius: 12,
+    border: "1px solid #D1D5DB",
+    background: "#FFFFFF",
+    color: "#1A1A1A",
+    fontSize: 16,
+    fontFamily: "'Inter', sans-serif",
+};
 
 export default function AdminRegisterDevice() {
-  const navigate = useNavigate();
+    const navigate = useNavigate();
 
-  const [imei, setImei] = useState("");
-  const [deviceVersion, setDeviceVersion] = useState("");
-  const [solution, setSolution] = useState("");
+    const [options, setOptions] = useState(null); // { waiting, serialMissing, versions, solutions }
+    const [pair, setPair] = useState({ version: "", solution: "", deviceType: "" });
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+    // What to load. Setting a new object here loads it.
+    const [request, setRequest] = useState({ search: "", page: 1 });
+    const [finished, setFinished] = useState({ request: null, error: "" });
+    const [list, setList] = useState({ loggers: [], total: 0, pages: 0 });
+    const [text, setText] = useState(""); // in the search box
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+    const [selected, setSelected] = useState(new Set()); // IMEIs
+    const [confirming, setConfirming] = useState(false);
+    const [busy, setBusy] = useState(""); // "" or what is going on
+    const [error, setError] = useState("");
+    const [done, setDone] = useState("");
+    const [excel, setExcel] = useState(null); // see readExcel()
 
-    // Validate IMEI
-    if (!/^\d{15,16}$/.test(imei)) {
-      setError("IMEI must be 15 digits with no letters or symbols");
-      return;
+    const searchTimer = useRef(null);
+    const listRef = useRef(null);
+    const fileInputRef = useRef(null);
+
+    const loading = finished.request !== request;
+    const listError = loading ? "" : finished.error;
+
+    useEffect(() => {
+        return () => clearTimeout(searchTimer.current);
+    }, []);
+
+    // A new request cancels the old one, so a late answer to an old
+    // search can never replace the new list
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+
+        Promise.all([
+            api.get("/admin/register/loggers", { params: request, signal }),
+            api.get("/admin/register/options", { signal }),
+        ])
+            .then(([loggers, newOptions]) => {
+                setList(loggers.data);
+                setOptions(newOptions.data);
+                setFinished({ request, error: "" });
+            })
+            .catch((err) => {
+                if (signal.aborted) return;
+
+                console.error("Waiting loggers failed:", err);
+                setFinished({ request, error: findError(err) });
+            });
+
+        return () => controller.abort();
+    }, [request]);
+
+    function handleSearch(e) {
+        const search = e.target.value;
+        setText(search);
+
+        clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => {
+            setRequest({ search, page: 1 });
+        }, SEARCH_DELAY_MS);
     }
 
-    try {
-      setLoading(true);
-      setError("");
-
-      const token = localStorage.getItem("adminToken");
-
-      const res = await fetch(
-        // "http://localhost:3000/api/admin/devices/register",
-        //VPSCHANGE
-        "/api/admin/devices/register",
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-
-          body: JSON.stringify({
-            imei,
-            solution,
-            deviceVersion,
-          }),
-        },
-      );
-
-      const data = await res.json();
-
-      console.log("API RESPONSE:", data);
-
-      if (!res.ok) {
-        console.error("Backend error:", data);
-
-        setError(data.details || data.error || "Device registration failed");
-
-        return;
-      }
-
-      navigate("/admin/device-registered", {
-        state: {
-          device: data.device,
-        },
-      });
-    } catch (err) {
-      console.error(err);
-      setError("Server error");
-    } finally {
-      setLoading(false);
+    function goToPage(page) {
+        setRequest({ ...request, page });
+        listRef.current.scrollIntoView(); // the buttons are below the list
     }
-  };
 
-  return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: P.bgGradient,
-        fontFamily: "'Inter', sans-serif",
+    function changeSelected(newSelected) {
+        setSelected(newSelected);
+        setConfirming(false);
+        setError("");
+        setDone("");
+    }
 
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
+    function toggle(imei) {
+        const newSelected = new Set(selected);
+        if (!newSelected.delete(imei)) newSelected.add(imei);
 
-        justifyContent: "flex-start",
+        changeSelected(newSelected);
+    }
 
-        padding: "24px 20px 110px",
+    // All that match the search, on the other pages too
+    async function selectAll() {
+        setBusy("selecting");
+        setError("");
 
-        boxSizing: "border-box",
-      }}
-    >
-      {/* =====================================================
-          HEADER CARD
-          LOGO + TITLE
-      ===================================================== */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 420,
-          boxSizing: "border-box",
+        try {
+            const { data } = await api.get("/admin/register/imeis", {
+                params: { search: request.search },
+            });
+            changeSelected(new Set([...selected, ...data.imeis]));
+        } catch (err) {
+            setError(findError(err));
+        } finally {
+            setBusy("");
+        }
+    }
 
-          background: P.surface,
-          borderRadius: 24,
+    // Ticks the Data Loggers of an Excel. The server only checks the
+    // file, nothing is saved.
+    async function readExcel(e) {
+        const file = e.target.files[0];
+        e.target.value = ""; // choosing the same file again also fires onChange
+        if (!file) return;
 
-          padding: "18px 22px",
+        setExcel(null);
+        changeSelected(new Set());
 
-          marginBottom: 18,
+        const fileError = findFileError(file);
+        if (fileError) {
+            setError(fileError);
+            return;
+        }
 
-          boxShadow: `${P.shadowCardLg}, ${P.shadowCard}`,
+        setBusy("reading");
 
-          border: `1px solid ${P.border}`,
+        try {
+            const [result, { data }] = await Promise.all([
+                postExcel(file, false, {}),
+                api.get("/admin/register/imeis"),
+            ]);
 
-          display: "flex",
-          alignItems: "center",
+            const waiting = new Set(data.imeis);
+            // An Excel with only IMEIs is fine too: the serial is saved already
+            const onlyImei = result.invalidList.filter((item) => !item.serial);
+            const found = [...result.existingList, ...onlyImei].filter((item) =>
+                waiting.has(item.imei),
+            );
+            const imeis = new Set(found.map((item) => item.imei));
 
-          gap: 18,
-        }}
-      >
-        {/* LOGO */}
-        <div
-          style={{
-            width: 76,
-            height: 76,
+            changeSelected(imeis);
+            setExcel({
+                fileName: file.name,
+                found: imeis.size,
+                registered: result.existingList.filter((item) => !waiting.has(item.imei)).length,
+                notSaved: result.insertedList.length + result.serialFilledList.length,
+                wrong:
+                    result.conflictList.length +
+                    result.invalidList.length -
+                    onlyImei.filter((item) => waiting.has(item.imei)).length,
+            });
+        } catch (err) {
+            setError(findUploadError(err));
+        } finally {
+            setBusy("");
+        }
+    }
 
-            flexShrink: 0,
+    function askToConfirm() {
+        const missing = findMissing(pair, options?.solutions || []);
+        setError(missing);
+        setConfirming(missing === "");
+    }
 
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+    async function register() {
+        setBusy("registering");
+        setError("");
 
-            borderRadius: 14,
-          }}
-        >
-          <img
-            src="/src/assets/logo.png"
-            alt="Company Logo"
-            style={{
-              width: 116,
-              height: 116,
-              objectFit: "contain",
-            }}
-          />
+        const result = await registerLoggers([...selected], pair);
+
+        if (result.registered > 0) {
+            window.scrollTo(0, 0); // the message is at the top
+            setDone(`${countLoggers(result.registered)} registered with ${describePair(pair)}.`);
+        }
+
+        setExcel(null);
+        setSelected(new Set(result.left));
+        setError(result.error);
+        setBusy("");
+        setConfirming(false);
+        setText("");
+        setRequest({ search: "", page: 1 });
+    }
+
+    return (
+        <div className="isolate min-h-screen bg-[#111926] font-body text-white">
+            <SolarPanelBackground />
+
+            <header className="mx-auto box-border flex max-w-275 items-center gap-2 px-4 pt-[calc(14px+env(safe-area-inset-top))]">
+                <button
+                    type="button"
+                    className={`${BUTTON} -ml-2.5 grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-white hover:bg-white/10`}
+                    onClick={() => navigate("/admin")}
+                    aria-label="Back to admin home"
+                >
+                    <ArrowLeft size={22} />
+                </button>
+
+                <h1 className="m-0 flex-1 font-heading text-2xl/[1.2] font-extrabold">
+                    Register Device
+                </h1>
+
+                <CompanyLogo />
+            </header>
+
+            <main className="mx-auto box-border max-w-275 px-4 pt-5 pb-[calc(32px+env(safe-area-inset-bottom))]">
+                {done && (
+                    <div
+                        role="status"
+                        className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-green-100 px-4 py-3 text-[15px]/normal font-semibold text-green-900"
+                    >
+                        <span className="min-w-50 flex-1">{done}</span>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/admin/devices")}
+                            className={PLAIN_BUTTON}
+                        >
+                            See devices
+                        </button>
+                    </div>
+                )}
+
+                <div className="rounded-[18px] bg-white p-4 text-ink md:p-6">
+                    <StepHeading number="1" title="Version and solution" />
+
+                    {options && (
+                        <RegisterFields
+                            pair={pair}
+                            versions={options.versions}
+                            solutions={options.solutions}
+                            disabled={busy !== ""}
+                            onChange={(newPair) => {
+                                setPair(newPair);
+                                setConfirming(false);
+                            }}
+                        />
+                    )}
+
+                    <div ref={listRef} className="mt-8">
+                        <StepHeading number="2" title="Select Data Loggers" />
+                    </div>
+
+                    <p className="mt-1.5 mb-3 text-[15px]/normal text-soft">
+                        {options && `${countLoggers(options.waiting)} waiting to be registered.`}
+                        {options?.serialMissing > 0 &&
+                            ` ${options.serialMissing.toLocaleString("en-IN")} more without a serial number. Add it in Upload IMEI first.`}
+                    </p>
+
+                    <button
+                        type="button"
+                        onClick={() => fileInputRef.current.click()}
+                        disabled={busy !== ""}
+                        className={`${MAIN_BUTTON} inline-flex w-full items-center justify-center gap-2 sm:w-auto`}
+                    >
+                        <FileSpreadsheet size={20} aria-hidden="true" />
+                        {busy === "reading" ? "Reading the Excel..." : "Choose Excel"}
+                    </button>
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".xlsx"
+                        onChange={readExcel}
+                        hidden
+                    />
+                    <p className="mt-1.5 mb-0 text-sm/normal text-soft">
+                        All its Data Loggers get selected. IMEI in column A, like in Upload IMEI.
+                    </p>
+
+                    {excel && <ExcelResult excel={excel} />}
+
+                    <p className="mt-5 mb-2 text-[15px] font-semibold">Or select from the list</p>
+
+                    <ImeiInput
+                        value={text}
+                        onChange={handleSearch}
+                        placeholder="Search or scan: IMEI or serial number"
+                        inputMode="text"
+                        maxLength={50}
+                        inputStyle={SEARCH_STYLE}
+                    />
+
+                    <div className="mt-2 flex min-h-11 flex-wrap items-center gap-x-5">
+                        {list.total > 0 && !listError && (
+                            <button
+                                type="button"
+                                onClick={selectAll}
+                                disabled={busy !== "" || loading}
+                                className={LINK_BUTTON}
+                            >
+                                Select all {list.total.toLocaleString("en-IN")}
+                                {request.search && " found"}
+                            </button>
+                        )}
+                        {selected.size > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setExcel(null);
+                                    changeSelected(new Set());
+                                }}
+                                disabled={busy !== ""}
+                                className={LINK_BUTTON}
+                            >
+                                Clear selection
+                            </button>
+                        )}
+                    </div>
+
+                    {list.loggers.length > 0 && !listError && (
+                        <>
+                            <div
+                                className={`${COLUMNS} rounded-[10px] bg-gray-100 px-3 py-2.5 text-sm font-semibold text-soft`}
+                            >
+                                <span />
+                                <span>
+                                    IMEI<span className="sm:hidden"> and Serial Number</span>
+                                </span>
+                                <span className="hidden sm:inline">Serial Number</span>
+                            </div>
+
+                            <ul
+                                aria-busy={loading}
+                                className={`m-0 list-none p-0 ${loading ? "opacity-50" : ""}`}
+                            >
+                                {list.loggers.map(({ imei, serial }) => (
+                                    <li
+                                        key={imei}
+                                        className="border-0 border-t border-solid border-line first:border-t-0"
+                                    >
+                                        <label
+                                            className={`${COLUMNS} min-h-12 cursor-pointer px-3 py-2 text-[15px]/normal hover:bg-amber/10`}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={selected.has(imei)}
+                                                onChange={() => toggle(imei)}
+                                                disabled={busy !== ""}
+                                                className="m-0 size-5 cursor-pointer accent-amber-dark"
+                                            />
+                                            <span className="font-semibold tabular-nums">
+                                                {imei}
+                                            </span>
+                                            <span className="col-start-2 text-soft wrap-anywhere sm:col-start-3">
+                                                {serial}
+                                            </span>
+                                        </label>
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <div className="mt-3">
+                                <Pager
+                                    page={request.page}
+                                    pages={list.pages}
+                                    disabled={loading || busy !== ""}
+                                    onChange={goToPage}
+                                />
+                            </div>
+                        </>
+                    )}
+
+                    {list.loggers.length === 0 && !listError && (
+                        <p role="status" className="my-3 text-[15px]/normal text-soft">
+                            {loading && "Loading..."}
+                            {!loading && !request.search && "All Data Loggers are registered."}
+                            {!loading &&
+                                request.search &&
+                                "Not found here. It is already registered, has no serial number, or is not saved in Upload IMEI yet."}
+                        </p>
+                    )}
+
+                    {listError && (
+                        <div
+                            role="alert"
+                            className="my-3 flex flex-wrap items-center gap-3 rounded-xl bg-red-100 px-4 py-3 text-[15px]/normal font-semibold text-red-900"
+                        >
+                            <span className="min-w-50 flex-1">{listError}</span>
+                            <button
+                                type="button"
+                                onClick={() => setRequest({ ...request })}
+                                className={PLAIN_BUTTON}
+                            >
+                                Try again
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Stays at the bottom of the screen while the list is long */}
+                    {(selected.size > 0 || error) && (
+                        <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] -mx-4 mt-4 -mb-4 rounded-b-[18px] border-0 border-t border-solid border-gray-300 bg-white px-4 py-3 md:bottom-0 md:-mx-6 md:-mb-6 md:px-6">
+                            {error && (
+                                <p
+                                    role="alert"
+                                    className="mt-0 mb-2 text-[15px]/normal font-semibold text-red-700"
+                                >
+                                    {error}
+                                </p>
+                            )}
+
+                            {selected.size > 0 && !confirming && (
+                                <button
+                                    type="button"
+                                    onClick={askToConfirm}
+                                    disabled={busy !== ""}
+                                    className={`${MAIN_BUTTON} w-full sm:w-auto`}
+                                >
+                                    Register {countLoggers(selected.size)}
+                                </button>
+                            )}
+
+                            {selected.size > 0 && confirming && (
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <p className="m-0 min-w-60 flex-1 text-[15px]/normal">
+                                        <strong>
+                                            Register {countLoggers(selected.size)} with{" "}
+                                            {describePair(pair)}?
+                                        </strong>{" "}
+                                        This cannot be undone, and their serial numbers get locked.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={register}
+                                        disabled={busy !== ""}
+                                        className={MAIN_BUTTON}
+                                    >
+                                        {busy === "registering"
+                                            ? "Registering..."
+                                            : "Yes, register"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setConfirming(false)}
+                                        disabled={busy !== ""}
+                                        className={PLAIN_BUTTON}
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </main>
         </div>
+    );
+}
 
-        {/* TITLE + SUBTITLE */}
+// What was found in the Excel, and why the others are not selected
+function ExcelResult({ excel }) {
+    const navigate = useNavigate();
+    const { fileName, found, registered, notSaved, wrong } = excel;
+    const number = (value) => value.toLocaleString("en-IN");
+
+    const others = [];
+    if (registered > 0) others.push(`${number(registered)} already registered`);
+    if (notSaved > 0) others.push(`${number(notSaved)} not saved yet`);
+    if (wrong > 0) others.push(`${number(wrong)} not saved or with a mistake`);
+
+    return (
         <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-          }}
+            role="status"
+            className={`mt-3 rounded-xl px-4 py-3 text-[15px]/normal wrap-anywhere ${
+                found > 0 ? "bg-green-100 text-green-950" : "bg-amber-100 text-amber-950"
+            }`}
         >
-          <h1
-            style={{
-              margin: 0,
+            <strong>
+                {countLoggers(found)} selected from {fileName}.
+            </strong>
+            {others.length > 0 && <div>Not selected: {others.join(", ")}.</div>}
 
-              fontSize: 26,
-              fontWeight: 800,
-
-              color: P.textPrimary,
-
-              fontFamily: "'DM Sans', sans-serif",
-
-              lineHeight: 1.15,
-            }}
-          >
-            Register Device
-          </h1>
-
-          <p
-            style={{
-              margin: "5px 0 0",
-
-              fontSize: 13,
-
-              color: P.amber,
-
-              fontFamily: "'Inter', sans-serif",
-
-              lineHeight: 1.3,
-            }}
-          >
-            Add a new inverter device
-          </p>
+            {notSaved + wrong > 0 && (
+                <button
+                    type="button"
+                    onClick={() => navigate("/admin/upload-imei")}
+                    className={LINK_BUTTON}
+                >
+                    Save them in Upload IMEI
+                </button>
+            )}
         </div>
-      </div>
-
-      {/* =====================================================
-          REGISTRATION CARD
-      ===================================================== */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 420,
-          boxSizing: "border-box",
-
-          background: P.surface,
-          borderRadius: 24,
-
-          padding: "24px 22px",
-
-          boxShadow: `${P.shadowCardLg}, ${P.shadowCard}`,
-
-          border: `1px solid ${P.border}`,
-        }}
-      >
-        {/* =================================================
-            CARD HEADING
-        ================================================= */}
-        <div
-          style={{
-            marginBottom: 20,
-          }}
-        >
-          <h2
-            style={{
-              margin: 0,
-
-              fontSize: 20,
-              fontWeight: 800,
-
-              color: P.textPrimary,
-
-              fontFamily: "'DM Sans', sans-serif",
-
-              lineHeight: 1.2,
-            }}
-          >
-            Device Details
-          </h2>
-
-          <p
-            style={{
-              margin: "5px 0 0",
-
-              fontSize: 12,
-
-              color: P.textMuted,
-
-              fontFamily: "'Inter', sans-serif",
-
-              lineHeight: 1.4,
-            }}
-          >
-            Enter the details of the inverter device
-          </p>
-        </div>
-
-        {/* =================================================
-            ERROR MESSAGE
-        ================================================= */}
-        <ErrorMessage message={error} />
-
-        {/* =================================================
-            FORM
-        ================================================= */}
-        <form onSubmit={handleSubmit}>
-          {/* =================================================
-              IMEI
-          ================================================= */}
-          <div
-            style={{
-              marginBottom: 14,
-            }}
-          >
-            <ImeiInput
-              value={imei}
-              onChange={(e) => setImei(e.target.value)}
-              placeholder="IMEI Number"
-              required
-              inputStyle={{
-                width: "100%",
-
-                padding: "15px 20px",
-
-                borderRadius: 10,
-                border: "none",
-
-                background: P.surfaceForm,
-
-                fontSize: 14,
-
-                fontFamily: "'Inter', sans-serif",
-
-                color: P.textPrimary,
-
-                outline: "none",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-
-          {/* =================================================
-              DEVICE VERSION
-          ================================================= */}
-          <div
-            style={{
-              marginBottom: 24,
-            }}
-          >
-            <input
-              type="text"
-              placeholder="Device Version"
-              value={deviceVersion}
-              onChange={(e) => setDeviceVersion(e.target.value)}
-              style={{
-                width: "100%",
-
-                padding: "15px 20px",
-
-                borderRadius: 10,
-                border: "none",
-
-                background: P.surfaceForm,
-
-                fontSize: 14,
-
-                fontFamily: "'Inter', sans-serif",
-
-                color: P.textPrimary,
-
-                boxSizing: "border-box",
-                outline: "none",
-              }}
-              required
-            />
-          </div>
-
-          {/* =================================================
-              SOLUTION
-          ================================================= */}
-          <div
-            style={{
-              marginBottom: 14,
-            }}
-          >
-            <input
-              type="text"
-              placeholder="Solution"
-              value={solution}
-              onChange={(e) => setSolution(e.target.value)}
-              style={{
-                width: "100%",
-
-                padding: "15px 20px",
-
-                borderRadius: 10,
-                border: "none",
-
-                background: P.surfaceForm,
-
-                fontSize: 14,
-
-                fontFamily: "'Inter', sans-serif",
-
-                color: P.textPrimary,
-
-                boxSizing: "border-box",
-                outline: "none",
-              }}
-              required
-            />
-          </div>
-
-          {/* =================================================
-              REGISTER BUTTON
-          ================================================= */}
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: "100%",
-
-              padding: "15px 16px",
-
-              border: "none",
-              borderRadius: 50,
-
-              fontWeight: 700,
-              fontSize: 16,
-
-              cursor: loading ? "not-allowed" : "pointer",
-
-              color: P.surface,
-
-              opacity: loading ? 0.7 : 1,
-
-              background: P.btnPrimary,
-
-              boxShadow: P.shadowBtn,
-
-              fontFamily: "'DM Sans', sans-serif",
-
-              letterSpacing: 0.3,
-            }}
-          >
-            {loading ? "Registering..." : "Register Device"}
-          </button>
-        </form>
-      </div>
-
-      {/* =====================================================
-          FIXED BACK BUTTON
-          BOTTOM LEFT
-      ===================================================== */}
-      <div
-        style={{
-          position: "fixed",
-
-          left: 30,
-
-          bottom: "calc(36px + env(safe-area-inset-bottom))",
-
-          zIndex: 1000,
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => navigate("/admin/devices")}
-          aria-label="Back to admin devices"
-          style={{
-            width: 44,
-            height: 44,
-
-            borderRadius: "50%",
-
-            border: `1px solid ${P.border}`,
-
-            background: P.surface,
-
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-
-            padding: 0,
-
-            cursor: "pointer",
-
-            color: P.textSecond,
-
-            fontSize: 22,
-            fontWeight: 500,
-
-            lineHeight: 1,
-
-            fontFamily: "'Inter', sans-serif",
-
-            boxShadow: "0 4px 14px rgba(0, 0, 0, 0.16)",
-
-            WebkitTapHighlightColor: "transparent",
-          }}
-        >
-          ←
-        </button>
-      </div>
-    </div>
-  );
+    );
+}
+
+function StepHeading({ number, title }) {
+    return (
+        <h2 className="m-0 flex items-center gap-2.5 font-heading text-lg/tight font-extrabold">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#152232] text-sm text-white">
+                {number}
+            </span>
+            {title}
+        </h2>
+    );
 }

@@ -2,3 +2,7 @@ node_modules/
 .env
 Readme.md
 notes/
+a.json
+samples.jsonc
+seed
+server/logs/

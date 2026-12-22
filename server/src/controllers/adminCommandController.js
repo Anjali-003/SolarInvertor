@@ -57,7 +57,6 @@
 //     }
 // };
 
-
 // // =====================================================
 // // SEND COMMAND TO SELECTED DEVICES
 // // =====================================================
@@ -176,18 +175,9 @@
 //     }
 // };
 
-
-
-
-
-
-
-
 const pool = require("../config/database");
 
-const {
-    publishCommand,
-} = require("../services/adminCommandService");
+const { publishCommand } = require("../services/adminCommandService");
 
 const MAX_DEVICES = 100;
 const PAGE_SIZE = 30;
@@ -199,53 +189,31 @@ const MAX_COMMAND_BYTES = 1024;
 function readFilters(source) {
     const prefix = String(source.prefix ?? "").trim();
 
-    const solution = String(
-        source.solution ?? ""
-    ).trim();
+    const solution = String(source.solution ?? "").trim();
 
-    const deviceVersion = String(
-        source.deviceVersion ?? ""
-    ).trim();
+    const deviceVersion = String(source.deviceVersion ?? "").trim();
 
-    const deviceType = String(
-        source.deviceType ?? ""
-    ).trim();
+    const deviceType = String(source.deviceType ?? "").trim();
 
-    const firmwareVersion = String(
-        source.firmwareVersion ?? ""
-    ).trim();
+    const firmwareVersion = String(source.firmwareVersion ?? "").trim();
 
     if (prefix && !/^\d{1,15}$/.test(prefix)) {
-        throw new Error(
-            "IMEI prefix must contain 1 to 15 digits"
-        );
+        throw new Error("IMEI prefix must contain 1 to 15 digits");
     }
 
-    if (
-        solution.length > 100 ||
-        deviceVersion.length > 100
-    ) {
+    if (solution.length > 100 || deviceVersion.length > 100) {
         throw new Error("Invalid filter length");
     }
 
-    if (
-        deviceType &&
-        !/^\d+$/.test(deviceType)
-    ) {
+    if (deviceType && !/^\d+$/.test(deviceType)) {
         throw new Error("Invalid device type");
     }
 
-    if (
-        deviceType &&
-        !Number.isSafeInteger(Number(deviceType))
-    ) {
+    if (deviceType && !Number.isSafeInteger(Number(deviceType))) {
         throw new Error("Invalid device type");
     }
 
-    if (
-        firmwareVersion &&
-        !/^\d{1,30}$/.test(firmwareVersion)
-    ) {
+    if (firmwareVersion && !/^\d{1,30}$/.test(firmwareVersion)) {
         throw new Error("Invalid firmware version");
     }
 
@@ -254,7 +222,7 @@ function readFilters(source) {
         solution,
         deviceVersion,
         deviceType,
-        firmwareVersion
+        firmwareVersion,
     };
 }
 
@@ -282,19 +250,17 @@ function buildWhere(filters) {
     }
 
     if (filters.deviceType) {
-    conditions.push("device_type = ?");
-    params.push(Number(filters.deviceType));
-}
+        conditions.push("device_type = ?");
+        params.push(Number(filters.deviceType));
+    }
 
-if (filters.firmwareVersion) {
-    conditions.push("firmware_version = ?");
-    params.push(filters.firmwareVersion);
-}
+    if (filters.firmwareVersion) {
+        conditions.push("firmware_version = ?");
+        params.push(filters.firmwareVersion);
+    }
 
     return {
-        where: conditions.length
-            ? `WHERE ${conditions.join(" AND ")}`
-            : "",
+        where: conditions.length ? `WHERE ${conditions.join(" AND ")}` : "",
         params,
     };
 }
@@ -338,31 +304,19 @@ exports.getFilterOptions = async (req, res) => {
         return res.json({
             success: true,
 
-            solutions: solutions.map(
-                row => row.solution
-            ),
+            solutions: solutions.map((row) => row.solution),
 
-            versions: versions.map(
-                row => row.device_version
-            ),
+            versions: versions.map((row) => row.device_version),
 
-            deviceTypes: deviceTypes.map(
-                row => row.device_type
-            ),
+            deviceTypes: deviceTypes.map((row) => row.device_type),
 
-            firmwareVersions: firmwareVersions.map(
-                row => row.firmware_version
-            )
+            firmwareVersions: firmwareVersions.map((row) => row.firmware_version),
         });
-
     } catch (err) {
-        console.error(
-            "FILTER OPTIONS ERROR:",
-            err
-        );
+        console.error("FILTER OPTIONS ERROR:", err);
 
         return res.status(500).json({
-            error: "Failed to load filter options"
+            error: "Failed to load filter options",
         });
     }
 };
@@ -385,11 +339,7 @@ exports.searchDevices = async (req, res) => {
     try {
         const requestedPage = Number(req.query.page || 1);
 
-        if (
-            !Number.isSafeInteger(requestedPage) ||
-            requestedPage < 1 ||
-            requestedPage > 1000000
-        ) {
+        if (!Number.isSafeInteger(requestedPage) || requestedPage < 1 || requestedPage > 1000000) {
             return res.status(400).json({
                 error: "Invalid page number",
             });
@@ -401,7 +351,7 @@ exports.searchDevices = async (req, res) => {
             `SELECT COUNT(*) AS total
              FROM devices
              ${where}`,
-            params
+            params,
         );
 
         const total = Number(countRows[0].total);
@@ -424,7 +374,7 @@ FROM devices
             LIMIT ${PAGE_SIZE}
             OFFSET ${offset}
             `,
-            params
+            params,
         );
 
         return res.json({
@@ -460,16 +410,16 @@ exports.selectMatchingDevices = async (req, res) => {
     }
 
     if (
-    !filters.prefix &&
-    !filters.solution &&
-    !filters.deviceVersion &&
-    !filters.deviceType &&
-    !filters.firmwareVersion
-) {
-    return res.status(400).json({
-        error: "Apply at least one filter before bulk selection"
-    });
-}
+        !filters.prefix &&
+        !filters.solution &&
+        !filters.deviceVersion &&
+        !filters.deviceType &&
+        !filters.firmwareVersion
+    ) {
+        return res.status(400).json({
+            error: "Apply at least one filter before bulk selection",
+        });
+    }
     {
         return res.status(400).json({
             error: "Apply at least one filter before bulk selection",
@@ -490,7 +440,7 @@ exports.selectMatchingDevices = async (req, res) => {
             ORDER BY imei ASC
             LIMIT ${MAX_DEVICES + 1}
             `,
-            params
+            params,
         );
 
         if (devices.length > MAX_DEVICES) {
@@ -523,46 +473,31 @@ exports.sendCommand = async (req, res) => {
     try {
         const { imeis, command } = req.body || {};
 
-        if (
-            !Array.isArray(imeis) ||
-            imeis.length === 0 ||
-            imeis.length > MAX_DEVICES
-        ) {
+        if (!Array.isArray(imeis) || imeis.length === 0 || imeis.length > MAX_DEVICES) {
             return res.status(400).json({
-                error:
-                    `Select between 1 and ${MAX_DEVICES} devices`,
+                error: `Select between 1 and ${MAX_DEVICES} devices`,
             });
         }
 
         if (
             typeof command !== "string" ||
             !command.trim() ||
-            Buffer.byteLength(command, "utf8") >
-                MAX_COMMAND_BYTES
+            Buffer.byteLength(command, "utf8") > MAX_COMMAND_BYTES
         ) {
             return res.status(400).json({
-                error:
-                    "Command must contain 1 to 1024 UTF-8 bytes",
+                error: "Command must contain 1 to 1024 UTF-8 bytes",
             });
         }
 
         const uniqueImeis = [...new Set(imeis)];
 
-        if (
-            uniqueImeis.some(
-                imei =>
-                    typeof imei !== "string" ||
-                    !/^\d{15}$/.test(imei)
-            )
-        ) {
+        if (uniqueImeis.some((imei) => typeof imei !== "string" || !/^\d{15}$/.test(imei))) {
             return res.status(400).json({
                 error: "Invalid IMEI in selection",
             });
         }
 
-        const placeholders = uniqueImeis
-            .map(() => "?")
-            .join(",");
+        const placeholders = uniqueImeis.map(() => "?").join(",");
 
         const [devices] = await pool.execute(
             `
@@ -573,15 +508,10 @@ exports.sendCommand = async (req, res) => {
             FROM devices
             WHERE imei IN (${placeholders})
             `,
-            uniqueImeis
+            uniqueImeis,
         );
 
-        const deviceMap = new Map(
-            devices.map(device => [
-                String(device.imei),
-                device,
-            ])
-        );
+        const deviceMap = new Map(devices.map((device) => [String(device.imei), device]));
 
         const results = [];
 
@@ -601,9 +531,7 @@ exports.sendCommand = async (req, res) => {
                 !device.solution ||
                 !device.device_version ||
                 !/^[A-Za-z0-9_-]+$/.test(device.solution) ||
-                !/^[A-Za-z0-9_-]+$/.test(
-                    device.device_version
-                )
+                !/^[A-Za-z0-9_-]+$/.test(device.device_version)
             ) {
                 results.push({
                     imei,
@@ -613,23 +541,15 @@ exports.sendCommand = async (req, res) => {
                 continue;
             }
 
-            results.push(
-                await publishCommand(device, command)
-            );
+            results.push(await publishCommand(device, command));
         }
 
         return res.json({
             success: true,
             total: results.length,
-            published: results.filter(
-                result => result.status === "published"
-            ).length,
-            failed: results.filter(
-                result => result.status === "failed"
-            ).length,
-            unknown: results.filter(
-                result => result.status === "unknown"
-            ).length,
+            published: results.filter((result) => result.status === "published").length,
+            failed: results.filter((result) => result.status === "failed").length,
+            unknown: results.filter((result) => result.status === "unknown").length,
             results,
         });
     } catch (err) {

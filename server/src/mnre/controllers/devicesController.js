@@ -11,6 +11,7 @@
 
 const pool = require("../../config/database");
 const { sendSuccess, sendError, formatIST } = require("../utils/envelope");
+const serverErrorCode = require("../utils/serverError");
 
 const MAX_SERIALS = 5000;
 const MAX_SERIAL_LENGTH = 50;
@@ -84,9 +85,10 @@ async function findGateways(normalisedSerials) {
     }
 
     // pool.query (not execute) expands IN (?) for an array.
+    // MAX_EXECUTION_TIME: MySQL stops the query after 20 s (ER_QUERY_TIMEOUT -> PMSG-1904), before the 25 s guard.
     const [rows] = await pool.query(
         `
-        SELECT
+        SELECT /*+ MAX_EXECUTION_TIME(20000) */
             il.serial_number,
             il.imei,
             il.model,
@@ -134,7 +136,7 @@ async function findInverters(normalisedSerials) {
 
     const [rows] = await pool.query(
         `
-        SELECT
+        SELECT /*+ MAX_EXECUTION_TIME(20000) */
             di.inv_serial,
             di.inv_model,
             di.imei,
@@ -392,6 +394,6 @@ exports.verifyDevices = async (req, res) => {
     } catch (err) {
         // Log the error type only; never request data.
         console.error("[MNRE] verify error:", err.code || err.name);
-        return sendError(res, "PMSG-1901");
+        return sendError(res, serverErrorCode(err));
     }
 };

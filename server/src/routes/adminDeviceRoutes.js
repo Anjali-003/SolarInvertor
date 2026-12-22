@@ -8,8 +8,11 @@ const adminAuth =
 const deviceController =
     require("../controllers/adminDeviceController");
 
-const adminEnergyController =
-    require("../controllers/adminEnergyController");
+const registerController =
+    require("../controllers/adminRegisterController");
+
+const energyController =
+    require("../controllers/energyController");
 
 const messageController =
     require("../controllers/messageController");
@@ -25,13 +28,18 @@ router.get(
     deviceController.getAdminDevices
 );
 
+router.get(
+    "/devices/counts",
+    adminAuth,
+    deviceController.getAdminDeviceCounts
+);
+
 
 // Register a new device directly.
-router.post(
-    "/devices/register",
-    adminAuth,
-    deviceController.registerDevice
-);
+router.get("/register/options", adminAuth, registerController.getOptions);
+router.get("/register/loggers", adminAuth, registerController.getWaitingLoggers);
+router.get("/register/imeis", adminAuth, registerController.getWaitingImeis);
+router.post("/register", adminAuth, registerController.registerLoggers);
 
 
 // router.get(
@@ -48,24 +56,26 @@ router.get(
 );
 
 
+// Live values, generation, CUF and charts: ?imei=, same functions
+// as the user's routes, so admin and user see the same numbers.
 router.get(
-    "/devices/:id/latest",
+    "/latest-message",
     adminAuth,
-    messageController.getAdminLatestMessage
+    messageController.getLatestMessage
 );
 
 
 router.get(
-    "/devices/:id/energy/summary",
+    "/energy/summary",
     adminAuth,
-    adminEnergyController.getAdminEnergySummary
+    energyController.getEnergySummary
 );
 
 
 router.get(
-    "/devices/:id/energy/chart",
+    "/energy/chart",
     adminAuth,
-    adminEnergyController.getAdminEnergyChart
+    energyController.getEnergyChart
 );
 
 

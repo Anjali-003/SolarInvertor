@@ -23,4 +23,16 @@ router.get(
     controller.lookupDeviceByImei
 );
 
+// Phone GPS position, sent each time a logger serial is entered.
+router.put(
+    "/devices/:imei/location",
+    controller.saveDeviceLocation
+);
+
+// Plant name (the app's "nickname") and address.
+router.put(
+    "/devices/:imei/site",
+    controller.saveDeviceSite
+);
+
 module.exports = router;

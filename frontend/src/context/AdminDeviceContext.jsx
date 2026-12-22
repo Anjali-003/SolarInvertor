@@ -14,8 +14,35 @@ import {
     useState,
     useCallback,
 } from "react";
+import { useLocation } from "react-router-dom";
 
 const AdminDeviceContext = createContext(null);
+
+// =====================================================
+// METER READING
+//
+// Same rules as the user app (fetchLatest in Context.jsx).
+// If a rule changes, change it in both.
+// =====================================================
+
+// The meter sends one big number in two 16-bit halves
+function combineUint16(high, low) {
+    const h = Number(high ?? -1);
+    const l = Number(low ?? -1);
+
+    if (!(h >= 0 && l >= 0)) return null; // missing, or -1 = no data
+    return (h & 0xffff) * 65536 + (l & 0xffff);
+}
+
+// Total energy so far, in kWh. null = not available.
+function getMeterReading(payload, deviceType) {
+    if (deviceType === 7) return combineUint16(payload.LKWH_H, payload.LKWH_L);
+    if (deviceType !== 5) return null;
+
+    // VD5 reports one decimal place too high
+    const reading = combineUint16(payload.LKWH, payload.LKWL);
+    return reading === null ? null : reading / 10;
+}
 
 export function AdminDeviceProvider({ children }) {
     const [selectedDevice, setSelectedDevice] = useState(() => {
@@ -32,6 +59,12 @@ export function AdminDeviceProvider({ children }) {
             return null;
         }
     });
+
+    // Name, address, serial etc. as they are on the server now.
+    // selectedDevice is a copy from when the list was opened, so
+    // it goes stale when the user renames the plant.
+    const [freshDevice, setFreshDevice] = useState(null);
+    const { pathname } = useLocation();
 
     const [data, setData] = useState(null);
 
@@ -99,9 +132,9 @@ export function AdminDeviceProvider({ children }) {
             setError(null);
 
             const res = await fetch(
-                // `http://localhost:3000/api/admin/devices/${selectedDevice.id}/latest`,
+                // `http://localhost:3000/api/admin/latest-message?imei=${selectedDevice.imei}`,
                 // VPSCHANGE
-                                `/api/admin/devices/${selectedDevice.id}/latest`,
+                `/api/admin/latest-message?imei=${selectedDevice.imei}`,
 
                 {
                     headers: {
@@ -119,24 +152,23 @@ export function AdminDeviceProvider({ children }) {
                 );
             }
 
-            /*
-             * ----------------------------------------------------
-             * STORE DEVICE DATA
-             *
-             * LKWH / LKWL come from the device as two 16-bit
-             * halves of a 32-bit total generation counter —
-             * combine them the same way the user dashboard does.
-             * ----------------------------------------------------
-             */
-            const lkwh = Number(json.LKWH) || 0;
-            const lkwl = Number(json.LKWL) || 0;
+            // null = this device has never sent any data
+            if (!json) {
+                setData(null);
+                setLastUpdated(null);
+                return;
+            }
 
-            const combinedLKWH =
-                (((lkwh & 0xFFFF) << 16) | (lkwl & 0xFFFF)) >>> 0;
+            // The readings are inside "payload". Pages read them
+            // directly from data (data.VN, data.PPOW ...), the
+            // same shape as in the user app's Context.jsx.
+            const payload = json.payload || {};
+            const deviceType = Number(json.device_type ?? payload.VD);
 
             setData({
-                ...json,
-                LKWH: combinedLKWH,
+                ...payload,
+                deviceType,
+                cumulativeEnergy: getMeterReading(payload, deviceType),
             });
 
             const createdAt = json.created_at;
@@ -211,9 +243,9 @@ export function AdminDeviceProvider({ children }) {
         try {
 
             const res = await fetch(
-                // `http://localhost:3000/api/admin/devices/${selectedDevice.id}/energy/summary`,
+                // `http://localhost:3000/api/admin/energy/summary?imei=${selectedDevice.imei}`,
                 // VPSCHANGE
-                                `/api/admin/devices/${selectedDevice.id}/energy/summary`,
+                `/api/admin/energy/summary?imei=${selectedDevice.imei}`,
 
                 {
                     method: "GET",
@@ -309,14 +341,15 @@ export function AdminDeviceProvider({ children }) {
 
             try {
                 const params = new URLSearchParams({
+                    imei: selectedDevice.imei,
                     period: String(period),
                     offset: String(offset),
                 });
 
                 const res = await fetch(
-                    // `http://localhost:3000/api/admin/devices/${selectedDevice.id}/energy/chart?${params.toString()}`,
+                    // `http://localhost:3000/api/admin/energy/chart?${params.toString()}`,
                     // VPSCHANGE
-                                        `/api/admin/devices/${selectedDevice.id}/energy/chart?${params.toString()}`,
+                    `/api/admin/energy/chart?${params.toString()}`,
 
                     {
                         headers: {
@@ -440,6 +473,52 @@ export function AdminDeviceProvider({ children }) {
 
     /*
      * ============================================================
+     * KEEP NAME, ADDRESS AND SERIAL FRESH
+     *
+     * Runs on every page change and every 60 seconds. On failure
+     * the last known values stay on screen.
+     * ============================================================
+     */
+    const selectedId = selectedDevice?.id;
+
+    useEffect(() => {
+        if (!selectedId) return;
+
+        let cancelled = false;
+
+        const fetchDevice = async () => {
+            try {
+                const token = localStorage.getItem("adminToken");
+                const res = await fetch(
+                    `/api/admin/devices/${selectedId}/details`,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                if (!res.ok) return;
+
+                const { device } = await res.json();
+                if (!cancelled && device) setFreshDevice(device);
+            } catch (err) {
+                console.error("Admin device refresh failed:", err);
+            }
+        };
+
+        fetchDevice();
+        const interval = setInterval(fetchDevice, 60000);
+
+        return () => {
+            cancelled = true;
+            clearInterval(interval);
+        };
+    }, [selectedId, pathname]);
+
+    // Ignore it if it belongs to a previously opened device
+    const currentDevice =
+        freshDevice?.id === selectedId
+            ? { ...selectedDevice, ...freshDevice }
+            : selectedDevice;
+
+    /*
+     * ============================================================
      * HANDLE DEVICE CHANGE
      * ============================================================
      */
@@ -491,7 +570,7 @@ export function AdminDeviceProvider({ children }) {
      * ============================================================
      */
     const value = {
-        selectedDevice,
+        selectedDevice: currentDevice,
 
         setSelectedDevice:
             handleSetSelectedDevice,

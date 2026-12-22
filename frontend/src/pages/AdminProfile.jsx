@@ -1,185 +1,85 @@
+// =====================================================
+// ADMIN PROFILE: who is logged in, change password and logout.
+// Name and email were saved in the browser at login.
+// =====================================================
+
+import { ArrowLeft, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import P from "../theme/colors";
-import AdminPageHeader from "../components/AdminPageHeader";
-import AdminPageLayout from "../components/AdminPageLayout";
+import CompanyLogo from "../components/CompanyLogo";
+import ChangePassword from "../components/ChangePassword";
+import SolarPanelBackground from "../components/SolarPanelBackground";
 
 export default function AdminProfile() {
-
     const navigate = useNavigate();
 
-    const adminName  = localStorage.getItem("adminName");
-    const adminEmail = localStorage.getItem("adminEmail");
+    const name = localStorage.getItem("adminName") || "Admin";
+    const email = localStorage.getItem("adminEmail") || "Not available";
 
-    const handleLogout = () => {
+    // Only the admin's keys: the same browser can also hold the
+    // user side's saved devices
+    function logOut() {
         localStorage.removeItem("adminToken");
         localStorage.removeItem("adminName");
         localStorage.removeItem("adminEmail");
         navigate("/admin-login");
-    };
+    }
 
     return (
-        <>
-        <AdminPageHeader title="PROFILE" />
+        <div className="isolate min-h-screen bg-[#111926] font-body text-white">
+            <SolarPanelBackground />
 
-        <AdminPageLayout>
-
-<p className="page-subtitle">
-    Your account details
-</p>
-
-            {/* AMBER BANNER + AVATAR */}
-            <div style={{ position: "relative", marginBottom: 60 }}>
-                <div
-                    style={{
-                        background: P.btnPrimary,
-                        height: 120,
-                        borderRadius: 16,
-                    }}
-                />
-                <div
-                    style={{
-                        position: "absolute",
-                        bottom: -50,
-                        left: "50%",
-                        transform: "translateX(-50%)",
-                        width: 90,
-                        height: 90,
-                        borderRadius: "50%",
-                        background: P.surfaceFaded,
-                        border: `4px solid ${P.surface}`,
-                        overflow: "hidden",
-                        boxShadow: P.shadowCardRaised,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                    }}
+            <header className="mx-auto box-border flex max-w-150 items-center gap-2 px-4 pt-[calc(14px+env(safe-area-inset-top))]">
+                <button
+                    type="button"
+                    className="-ml-2.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber"
+                    onClick={() => navigate("/admin")}
+                    aria-label="Back to admin home"
                 >
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={P.textAdminFaint} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" />
-                    </svg>
-                </div>
-            </div>
+                    <ArrowLeft size={22} />
+                </button>
 
-            {/* NAME */}
-            <div
-                style={{
-                    textAlign: "center",
-                    fontSize: 20,
-                    fontWeight: 700,
-                    color: P.textPrimary,
-                    fontFamily: "'DM Sans', sans-serif",
-                    marginBottom: 8,
-                    paddingTop: 8,
-                }}
-            >
-                {adminName || "Administrator"}
-            </div>
-            <div
-                style={{
-                    textAlign: "center",
-                    fontSize: 13,
-                    color: P.textSecond,
-                    fontFamily: "'Inter', sans-serif",
-                    marginBottom: 28,
-                }}
-            >
-                System Administrator
-            </div>
+                <h1 className="m-0 flex-1 font-heading text-2xl/[1.2] font-extrabold">Profile</h1>
 
-            {/* INFO CARD */}
-            <div className="card" style={{ marginBottom: 20, padding: 0, overflow: "hidden" }}>
+                <CompanyLogo />
+            </header>
 
-                {/* Email Row */}
-                <div
-                    style={{
-                        padding: "16px 20px",
-                        borderBottom: `1px solid ${P.borderAdmin}`,
-                    }}
-                >
-                    <div
-                        style={{
-                            fontSize: 11,
-                            color: P.textAmber,
-                            fontWeight: 600,
-                            fontFamily: "'Inter', sans-serif",
-                            marginBottom: 4,
-                            textTransform: "uppercase",
-                            letterSpacing: 0.5,
-                        }}
-                    >
-                        Email
+            <main className="mx-auto box-border max-w-150 px-4 pt-5 pb-[calc(32px+env(safe-area-inset-bottom))]">
+                <div className="rounded-[18px] bg-white p-4 text-ink md:p-6">
+                    <div className="flex items-center gap-4">
+                        <span
+                            aria-hidden="true"
+                            className="grid size-16 shrink-0 place-items-center rounded-full bg-ink font-heading text-2xl font-extrabold text-white"
+                        >
+                            {name[0].toUpperCase()}
+                        </span>
+
+                        <div className="min-w-0">
+                            <h2 className="m-0 font-heading text-xl/[1.3] font-bold wrap-anywhere">
+                                {name}
+                            </h2>
+                            <p className="m-0 mt-0.5 text-[15px]/normal text-soft">Administrator</p>
+                        </div>
                     </div>
-                    <div
-                        style={{
-                            fontSize: 15,
-                            fontWeight: 500,
-                            color: P.textPrimary,
-                            fontFamily: "'Inter', sans-serif",
-                        }}
-                    >
-                        {adminEmail || "--"}
+
+                    <div className="mt-5 border-0 border-t border-solid border-line pt-4">
+                        <p className="m-0 text-sm font-semibold text-soft">Email</p>
+                        <p className="m-0 mt-1 text-base/normal wrap-anywhere">{email}</p>
                     </div>
-                </div>
 
-                {/* Role Row */}
-                <div style={{ padding: "16px 20px", borderBottom: `1px solid ${P.borderAdmin}`, }}>
-                    <div
-                        style={{
-                            fontSize: 11,
-                            color: P.textAmber,
-                            fontWeight: 600,
-                            fontFamily: "'Inter', sans-serif",
-                            marginBottom: 4,
-                            textTransform: "uppercase",
-                            letterSpacing: 0.5,
-                        }}
-                    >
-                        Role
+                    <div className="mt-5 border-0 border-t border-solid border-line pt-5">
+                        <ChangePassword email={email} />
                     </div>
-                    <div
-    style={{
-        fontSize: 15,
-        fontWeight: 500,
-        color: P.textPrimary,
-        fontFamily: "'Inter', sans-serif",
-    }}
->
-    Administrator
-</div>
+
+                    <button
+                        type="button"
+                        onClick={logOut}
+                        className="mt-5 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-solid border-red-700 bg-white px-5 font-heading text-base font-bold text-red-700 hover:bg-red-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-dark sm:w-auto"
+                    >
+                        <LogOut size={18} aria-hidden="true" />
+                        Logout
+                    </button>
                 </div>
-
-            </div>
-
-            {/* LOGOUT BUTTON */}
-            <button
-                onClick={handleLogout}
-                style={{
-                    width: "100%",
-                    padding: "14px",
-                    background: P.btnRed,
-                    border: "none",
-                    borderRadius: 50,
-                    color: P.textWhite,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    fontFamily: "'DM Sans', sans-serif",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                    boxShadow: P.shadowBtnRed,
-                }}
-            >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <polyline points="16 17 21 12 16 7" />
-                    <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-                Logout
-            </button>
-        </AdminPageLayout>
-        </>
+            </main>
+        </div>
     );
 }

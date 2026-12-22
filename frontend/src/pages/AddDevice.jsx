@@ -1,3 +1,4 @@
+//#region old code
 // import { Html5Qrcode } from "html5-qrcode";
 // import { useCallback, useEffect, useRef, useState } from "react";
 // import { useNavigate } from "react-router-dom";
@@ -7996,6 +7997,7 @@
 // //     </button>
 // //   );
 // // }
+//#endregion
 
 
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
@@ -8801,6 +8803,49 @@ if (
   };
 
 
+  // SEND PHONE LOCATION
+  //
+  // Asks the phone where it is and sends it to the server,
+  // each time a logger serial is entered. Never blocks the
+  // add-device flow: denial, timeout or network errors are ignored.
+
+  const sendPhoneLocation = (deviceImei) => {
+    if (!navigator.geolocation) return;
+
+    //Our device asks for the location
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        fetch(`/api/user/devices/${encodeURIComponent(deviceImei)}/location`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            accuracyM: pos.coords.accuracy,
+          }),
+        }).catch(() => {});
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
+
+
+  // SEND SITE DETAILS
+  //
+  // The nickname is the plant name. It and the address are
+  // saved on the server as well as in localStorage. Never
+  // blocks the add-device flow: errors are ignored.
+
+  const sendSiteDetails = (deviceImei, plantName, siteAddress) => {
+    fetch(`/api/user/devices/${encodeURIComponent(deviceImei)}/site`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plantName, address: siteAddress }),
+    }).catch(() => {});
+  };
+
+
   // SAVE DEVICE
   //
   // Device metadata is stored in localStorage.
@@ -8825,21 +8870,9 @@ if (!isValidImei(cleanImei)) {
       return;
     }
 
-    // ALREADY SAVED
-    if (isDeviceSaved(cleanImei)) {
-      setPopup(null);
-
-      showToast("Device already exists", 1200);
-
-      setSelectedDeviceId(cleanImei);
-
-      setTimeout(() => {
-        navigate("/saved-devices", { replace: true });
-        navigate("/home");
-      }, 1200);
-
-      return;
-    }
+    // ALREADY SAVED: the same steps run, so the new name, address
+    // and location replace the old ones on the phone and the server.
+    const alreadySaved = isDeviceSaved(cleanImei);
 
     setLoading(true);
 
@@ -8882,6 +8915,10 @@ if (
     return;
 
 }
+
+      sendPhoneLocation(verifiedImei);
+
+      sendSiteDetails(verifiedImei, nickname.trim(), address.trim());
 
       const {
     deviceVersion,
@@ -8926,7 +8963,8 @@ if (
         serial_number:
             result.device.serial_number ?? null,
 
-        addedAt: new Date().toISOString(),
+        // Keep the first date when only updating
+        ...(alreadySaved ? {} : { addedAt: new Date().toISOString() }),
 
     }
 
@@ -9234,6 +9272,7 @@ onChange={(e) => {
                 placeholder="e.g. Main Roof Inverter"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
+                maxLength={100}
                 style={popupInputStyle}
               />
 
@@ -9242,6 +9281,7 @@ onChange={(e) => {
                 placeholder="e.g. 123 Solar Street"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
+                maxLength={500}
                 style={{ ...popupInputStyle, marginBottom: 4 }}
               />
 

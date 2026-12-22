@@ -40,7 +40,7 @@
         display: grid;
         grid-template-columns: repeat(4, 300px);
         column-gap: 24px;
-        row-gap: 0;
+        row-gap: 24px;
         justify-content: center;
         justify-items: stretch;
         margin-top: 20px;

@@ -1,136 +1,37 @@
-import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import SolarPanelBackground from "../components/SolarPanelBackground";
 import P from "../theme/colors";
 import "./AdminHome.css";
 
 export default function AdminHome() {
     const navigate = useNavigate();
-    const canvasRef = useRef(null);
 
     const username = localStorage.getItem("adminName");
 
+    // Only the admin's keys: the same browser can also hold the
+    // user side's saved devices
     const handleLogout = () => {
-        localStorage.clear();
+        localStorage.removeItem("adminToken");
+        localStorage.removeItem("adminName");
+        localStorage.removeItem("adminEmail");
         navigate("/admin-login");
     };
 
-    // ── WebGL shader background ──────────────────────────
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-
-        function syncSize() {
-            const w = canvas.clientWidth || 400;
-            const h = canvas.clientHeight || 800;
-            if (canvas.width !== w || canvas.height !== h) {
-                canvas.width = w;
-                canvas.height = h;
-            }
-        }
-        if (typeof ResizeObserver !== "undefined") {
-            new ResizeObserver(syncSize).observe(canvas);
-        }
-        syncSize();
-
-        const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-        if (!gl) return;
-
-        const vs = `attribute vec2 a_position;
-varying vec2 v_texCoord;
-void main() {
-  v_texCoord = a_position * 0.5 + 0.5;
-  gl_Position = vec4(a_position, 0.0, 1.0);
-}`;
-        const fs = `precision highp float;
-uniform float u_time;
-varying vec2 v_texCoord;
-void main() {
-    vec2 uv = v_texCoord;
-    vec2 grid = fract(uv * 10.0);
-    float lines = smoothstep(0.0, 0.05, grid.x) * smoothstep(1.0, 0.95, grid.x) *
-                  smoothstep(0.0, 0.05, grid.y) * smoothstep(1.0, 0.95, grid.y);
-    vec3 color = vec3(0.1, 0.15, 0.2);
-    float glint = sin(uv.x * 5.0 + uv.y * 3.0 + u_time * 0.8) * 0.5 + 0.5;
-    glint = pow(glint, 20.0) * 0.2;
-    color += glint;
-    color *= lines * 0.5 + 0.8;
-    color += vec3(0.05, 0.05, 0.1) * (1.0 - uv.y);
-    gl_FragColor = vec4(color, 1.0);
-}`;
-
-        function cs(type, src) {
-            const s = gl.createShader(type);
-            gl.shaderSource(s, src);
-            gl.compileShader(s);
-            return s;
-        }
-
-        const prog = gl.createProgram();
-        gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
-        gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
-        gl.linkProgram(prog);
-        gl.useProgram(prog);
-
-        const buf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-
-        const pos = gl.getAttribLocation(prog, "a_position");
-        gl.enableVertexAttribArray(pos);
-        gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
-
-        const uTime = gl.getUniformLocation(prog, "u_time");
-        const uRes = gl.getUniformLocation(prog, "u_resolution");
-
-        let animId;
-        function render(t) {
-            if (typeof ResizeObserver === "undefined") syncSize();
-            gl.viewport(0, 0, canvas.width, canvas.height);
-            if (uTime) gl.uniform1f(uTime, t * 0.001);
-            if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            animId = requestAnimationFrame(render);
-        }
-        render(0);
-
-        return () => {
-            cancelAnimationFrame(animId);
-        };
-    }, []);
-
-  return (
-    <div
-      style={{
-        minHeight: "100vh",
-        position: "relative",
-        overflow: "hidden",
-        fontFamily: "'Inter', sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-      }}
-    >
-      {/* WEBGL CANVAS BACKGROUND */}
-      <canvas
-        ref={canvasRef}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          zIndex: 0,
-        }}
-      />
-
-      {/* DARK OVERLAY */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "rgba(10, 15, 25, 0.55)",
-          zIndex: 1,
-        }}
-      />
+    return (
+        <div
+            style={{
+                isolation: "isolate",
+                background: "#111926",
+                minHeight: "100vh",
+                position: "relative",
+                overflow: "hidden",
+                fontFamily: "'Inter', sans-serif",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+            }}
+        >
+            <SolarPanelBackground />
 
       {/* CONTENT */}
       <div

@@ -41,8 +41,7 @@ const storage = multer.diskStorage({
 function fileFilter(req, file, cb) {
 
     const allowedExtensions = [
-        ".xlsx",
-        ".xls"
+        ".xlsx"
     ];
 
     const extension = path
@@ -53,7 +52,7 @@ function fileFilter(req, file, cb) {
 
         return cb(
             new Error(
-                "Only Excel (.xlsx, .xls) files are allowed."
+                "Only .xlsx files are allowed. Please save the file as .xlsx and upload again."
             ),
             false
         );
@@ -78,4 +77,21 @@ const upload = multer({
 
 });
 
-module.exports = upload;
+// Sends upload errors (wrong type, too big) as JSON, so the page can show them.
+module.exports = (req, res, next) => {
+
+    upload.single("file")(req, res, (err) => {
+
+        if (!err) {
+            return next();
+        }
+
+        const message = err.code === "LIMIT_FILE_SIZE"
+            ? "Maximum file size is 5 MB."
+            : err.message;
+
+        return res.status(400).json({ error: message });
+
+    });
+
+};
