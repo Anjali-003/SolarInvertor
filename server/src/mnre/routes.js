@@ -28,6 +28,10 @@ const tokenController = require("./controllers/tokenController");
 const devicesController = require("./controllers/devicesController");
 const bearerAuth = require("./middleware/bearerAuth");
 
+const generationController = require(
+    "./controllers/generationController"
+);
+
 const router = express.Router();
 // Read X-Request-ID first, so every answer echoes it
 // (body + response header, Spec 4.2)
@@ -76,6 +80,9 @@ router.use(requestTimeout(Number(process.env.MNRE_REQUEST_TIMEOUT_MS) || 25000))
 
 router.use(ipWhitelist);
 router.use(requireRequestId);
+// IS IT CORRECT TO DO SO?
+// router.use(requireRequestId);
+// router.use(ipWhitelist);
 
 // =====================================================
 // API 1 - GENERATE TOKEN
@@ -104,13 +111,36 @@ router.post(
     devicesController.verifyDevices
 );
 
+
+
 router.all("/devices/verify", (req, res) => sendError(res, "PMSG-1402"));
+
+
+
+// =====================================================
+// API 3 - DAILY ENERGY GENERATION
+// =====================================================
+router.post(
+    "/generation/daily",
+    rateLimit(limitFor("daily", process.env.MNRE_DAILY_RATE_LIMIT)),
+    bearerAuth,
+    jsonBody,
+    generationController.getDailyGeneration
+);
+
+router.all(
+    "/generation/daily",
+    (req, res) => sendError(res, "PMSG-1402")
+);
+
+
 
 // =====================================================
 // UNKNOWN ROUTES / UNEXPECTED ERRORS
 // =====================================================
 
 router.use((req, res) => sendError(res, "PMSG-1401"));
+
 
 // runs when an unhandled error is thrown in any route or middleware
 router.use((err, req, res, next) => {

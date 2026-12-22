@@ -1,4 +1,3 @@
-//#region old code
 // // =====================================================
 // // INVERTER CONTEXT
 // //
@@ -18,7 +17,7 @@
 // } from "react";
 
 // import {
-//     getAllSavedDevices, getDeviceMeta, isValidImei, migrateDeviceMeta, 
+//     getAllSavedDevices, getDeviceMeta, isValidImei, migrateDeviceMeta,
 //   } from "../utils/deviceMeta";
 
 // const InverterContext = createContext();
@@ -257,7 +256,6 @@
 //   // FETCH DEVICES SAVED ON THIS PHONE
 //   // =====================================================
 
-
 // const fetchDevices = useCallback(async () => {
 
 //     const saved = getAllSavedDevices();
@@ -446,9 +444,7 @@
 
 // }, [temporaryDevice]);
 
-
 //   const openTemporaryDevice = useCallback((device) => {
-
 
 //     const imei = String(
 //         device?.imei ?? ""
@@ -478,7 +474,6 @@
 //     };
 
 //     setTemporaryDevice(temporary);
-
 
 //     setDevices((current) => [
 
@@ -523,7 +518,6 @@
 //   // RESTORE SELECTED DEVICE
 //   // =====================================================
 
- 
 // useEffect(() => {
 
 //     if (devices.length === 0) {
@@ -735,7 +729,6 @@
 //       //   }
 
 //       // }
-
 
 //     if (
 //         Number.isFinite(lkwhHigh) &&
@@ -1226,48 +1219,24 @@
 
 // }
 
+// =====================================================
+// INVERTER CONTEXT
+//
+// No accounts anymore. Devices are stored in localStorage.
+// selectedDeviceId is the device IMEI.
+// =====================================================
 
 
+// IN THE BELOW CODE, I HAVE ADDED CONTINOUS GENERATION WHICH WILL BE USED BY ECOCARD AND THE GENERARTION SUMMARY CARD
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- // =====================================================
- // INVERTER CONTEXT
- //
- // No accounts anymore. Devices are stored in localStorage.
- // selectedDeviceId is the device IMEI.
- // =====================================================
- //#endregion
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-
-import {
-    getAllSavedDevices, getDeviceMeta, isValidImei, migrateDeviceMeta, 
-  } from "../utils/deviceMeta";
+    getAllSavedDevices,
+    getDeviceMeta,
+    isValidImei,
+    migrateDeviceMeta,
+} from "../utils/deviceMeta";
 
 const InverterContext = createContext();
 
@@ -1290,28 +1259,28 @@ const REFRESH_INTERVAL_MS = 60000;
 // =====================================================
 
 const EMPTY_ENERGY = {
-  today: null,
-  monthly: null,
-  yearly: null,
+    today: null,
+    monthly: null,
+    yearly: null,
 };
 
 const EMPTY_CHARTS = {
-  today: [],
-  monthly: [],
-  yearly: [],
+    today: [],
+    monthly: [],
+    yearly: [],
 };
 
 const EMPTY_CUF = {
-  today: null,
-  monthly: null,
-  yearly: null,
+    today: null,
+    monthly: null,
+    yearly: null,
 };
 
 const EMPTY_CHART_META = {
-  total: null,
-  unit: null,
-  label: null,
-  range: null,
+    total: null,
+    unit: null,
+    label: null,
+    range: null,
 };
 
 // =====================================================
@@ -1319,23 +1288,19 @@ const EMPTY_CHART_META = {
 // =====================================================
 
 function combineUint16(high, low) {
-  const highValue = Number(high);
-  const lowValue = Number(low);
+    const highValue = Number(high);
+    const lowValue = Number(low);
 
-  if (
-    !Number.isFinite(highValue) ||
-    !Number.isFinite(lowValue) ||
-    highValue < 0 ||
-    lowValue < 0
-  ) {
-    return null;
-  }
+    if (
+        !Number.isFinite(highValue) ||
+        !Number.isFinite(lowValue) ||
+        highValue < 0 ||
+        lowValue < 0
+    ) {
+        return null;
+    }
 
-  return (
-    (((highValue & 0xffff) << 16) |
-      (lowValue & 0xffff)) >>>
-    0
-  );
+    return (((highValue & 0xffff) << 16) | (lowValue & 0xffff)) >>> 0;
 }
 
 // =====================================================
@@ -1343,1114 +1308,854 @@ function combineUint16(high, low) {
 // =====================================================
 
 export function InverterProvider({ children }) {
+    // =====================================================
+    // CURRENT DEVICE DATA
+    // =====================================================
 
-  // =====================================================
-  // CURRENT DEVICE DATA
-  // =====================================================
+    const [data, setData] = useState({});
 
-  const [data, setData] = useState({});
+    const [lastUpdated, setLastUpdated] = useState(null);
 
-  const [lastUpdated, setLastUpdated] = useState(null);
+    // =====================================================
+    // DEVICES
+    // =====================================================
 
-  // =====================================================
-  // DEVICES
-  // =====================================================
+    const [devices, setDevices] = useState([]);
 
-  const [devices, setDevices] = useState([]);
+    const [temporaryDevice, setTemporaryDevice] = useState(null);
 
-  const [temporaryDevice, setTemporaryDevice] =
-    useState(null);
-
-  const [selectedDeviceId, setSelectedDeviceId] =
-    useState(() => {
-      return (
-        isValidImei(localStorage.getItem("selectedDeviceId"))
-          ? localStorage.getItem("selectedDeviceId")
-          : null
-      );
+    const [selectedDeviceId, setSelectedDeviceId] = useState(() => {
+        return isValidImei(localStorage.getItem("selectedDeviceId"))
+            ? localStorage.getItem("selectedDeviceId")
+            : null;
     });
 
-  // =====================================================
-  // ENERGY
-  // =====================================================
+    // =====================================================
+    // ENERGY
+    // =====================================================
 
-  const [energy, setEnergy] = useState(EMPTY_ENERGY);
+    const [energy, setEnergy] = useState(EMPTY_ENERGY);
 
-  const [energyCharts, setEnergyCharts] =
-    useState(EMPTY_CHARTS);
+    const [continuousGeneration, setContinuousGeneration] = useState(null);
 
-  const [cuf, setCuf] = useState(EMPTY_CUF);
+    const [energyCharts, setEnergyCharts] = useState(EMPTY_CHARTS);
 
-  // =====================================================
-  // CHART DATA
-  // =====================================================
+    const [cuf, setCuf] = useState(EMPTY_CUF);
 
-  const [chartData, setChartData] = useState([]);
+    // =====================================================
+    // CHART DATA
+    // =====================================================
 
-  const [chartMeta, setChartMeta] =
-    useState(EMPTY_CHART_META);
+    const [chartData, setChartData] = useState([]);
 
-  // =====================================================
-  // REQUEST TRACKING
-  // =====================================================
+    const [chartMeta, setChartMeta] = useState(EMPTY_CHART_META);
 
-  const latestRequestIdRef = useRef(0);
+    // =====================================================
+    // REQUEST TRACKING
+    // =====================================================
 
-  const energyRequestIdRef = useRef(0);
+    const latestRequestIdRef = useRef(0);
 
-  const chartRequestIdRef = useRef(0);
+    const energyRequestIdRef = useRef(0);
 
-  // Identifies the currently selected device.
-  const selectedDeviceRef = useRef(selectedDeviceId);
+    const chartRequestIdRef = useRef(0);
 
-  // Identifies the currently requested chart.
-  const activeChartKeyRef = useRef(null);
+    // Identifies the currently selected device.
+    const selectedDeviceRef = useRef(selectedDeviceId);
 
-  // =====================================================
-  // CHANGE ACTIVE DEVICE SAFELY
-  // =====================================================
+    // Identifies the currently requested chart.
+    const activeChartKeyRef = useRef(null);
 
-  const changeActiveDevice = useCallback((deviceId) => {
+    // =====================================================
+    // CHANGE ACTIVE DEVICE SAFELY
+    // =====================================================
 
-    if (deviceId == null) {
-      return;
-    }
+    const changeActiveDevice = useCallback((deviceId) => {
+        if (deviceId == null) {
+            return;
+        }
 
-    const imei = String(deviceId).trim();
-    if (!isValidImei(imei)) return;
+        const imei = String(deviceId).trim();
+        if (!isValidImei(imei)) return;
 
-    // Do not clear data when selecting the same device.
-    if (selectedDeviceRef.current === imei) {
-      return;
-    }
+        // Do not clear data when selecting the same device.
+        if (selectedDeviceRef.current === imei) {
+            return;
+        }
 
-    // Immediately identify the new active device.
-    selectedDeviceRef.current = imei;
+        // Immediately identify the new active device.
+        selectedDeviceRef.current = imei;
 
-    // Invalidate all pending requests from the old device.
-    latestRequestIdRef.current++;
-    energyRequestIdRef.current++;
-    chartRequestIdRef.current++;
+        // Invalidate all pending requests from the old device.
+        latestRequestIdRef.current++;
+        energyRequestIdRef.current++;
+        chartRequestIdRef.current++;
 
-    // Reset active chart identity.
-    activeChartKeyRef.current = null;
+        // Reset active chart identity.
+        activeChartKeyRef.current = null;
 
-    // Clear previous device readings.
-    setData({});
-    setLastUpdated(null);
+        // Clear previous device readings.
+        setData({});
+        setLastUpdated(null);
 
-    // Clear previous device energy and CUF.
-    setEnergy({ ...EMPTY_ENERGY });
-    setEnergyCharts({ ...EMPTY_CHARTS });
-    setCuf({ ...EMPTY_CUF });
+        // Clear previous device energy and CUF.
+        setEnergy({ ...EMPTY_ENERGY });
+        setContinuousGeneration(null);
+        setEnergyCharts({ ...EMPTY_CHARTS });
+        setCuf({ ...EMPTY_CUF });
 
-    // Clear previous device chart.
-    setChartData([]);
-    setChartMeta({ ...EMPTY_CHART_META });
+        // Clear previous device chart.
+        setChartData([]);
+        setChartMeta({ ...EMPTY_CHART_META });
 
-    // Update selected device.
-    setSelectedDeviceId(imei);
+        // Update selected device.
+        setSelectedDeviceId(imei);
+    }, []);
 
-  }, []);
+    // =====================================================
+    // SELECT DEVICE
+    // =====================================================
 
-  // =====================================================
-  // SELECT DEVICE
-  // =====================================================
-
-  const selectDevice = useCallback((deviceId) => {
-
-    if (deviceId == null) {
-      return;
-    }
-
-    const imei = String(deviceId).trim();
-    if (!isValidImei(imei)) return;
-
-    changeActiveDevice(imei);
-
-    localStorage.setItem(
-      "selectedDeviceId",
-      imei
-    );
-
-  }, [changeActiveDevice]);
-
-  // =====================================================
-  // FETCH DEVICES SAVED ON THIS PHONE
-  // =====================================================
-
-const fetchDevices = useCallback(async () => {
-
-    const saved = getAllSavedDevices();
-
-    if (saved.length === 0) {
-
-        setDevices(
-            temporaryDevice
-                ? [temporaryDevice]
-                : []
-        );
-
-        return;
-
-    }
-
-    try {
-
-        const results = await Promise.all(
-
-            saved.map(async (local) => {
-
-                const localIdentifier = String(
-                    local.imei ?? ""
-                );
-
-                if (!localIdentifier) {
-
-                    return null;
-
-                }
-
-                // Preserve offline support for devices
-                // that already have a valid IMEI.
-
-                const fallbackDevice =
-
-                    isValidImei(localIdentifier)
-
-                        ? {
-
-                            ...local,
-
-                            id: localIdentifier,
-
-                            imei: localIdentifier,
-
-                        }
-
-                        : null;
-
-                try {
-
-                    const res = await fetch(
-//  `${API_BASE}/api/user/devices/${encodeURIComponent(localIdentifier)}`,
-            // VPSCHANGE
-                        `/api/user/devices/${encodeURIComponent(localIdentifier)}`
-
-                    );
-
-                    if (!res.ok) {
-
-                        console.warn(
-                            "Device lookup failed:",
-                            localIdentifier,
-                            res.status
-                        );
-
-                        return fallbackDevice;
-
-                    }
-
-                    const result = await res.json();
-
-                    // =================================
-                    // USE BACKEND RESOLVED IMEI
-                    // =================================
-
-                    const resolvedImei = String(
-
-                        result.device?.imei ?? ""
-
-                    ).trim();
-
-                    if (!isValidImei(resolvedImei)) {
-
-                        console.error(
-
-                            "Invalid IMEI returned by server:",
-
-                            result.device
-
-                        );
-
-                        return fallbackDevice;
-
-                    }
-
-                    // =================================
-                    // MIGRATE LEGACY SERIAL NUMBER KEY
-                    // =================================
-
-                    let localMeta = local;
-
-                    if (
-                        localIdentifier !== resolvedImei
-                    ) {
-
-                        const migrated = migrateDeviceMeta(
-
-                            localIdentifier,
-
-                            resolvedImei,
-
-                            result.device.serial_number
-
-                        );
-
-                        if (migrated) {
-
-                            localMeta = getDeviceMeta(
-                                resolvedImei
-                            );
-
-                            console.log(
-
-                                "Device identifier migrated:",
-
-                                localIdentifier,
-
-                                "->",
-
-                                resolvedImei
-
-                            );
-
-                        } else {
-
-                            console.warn(
-
-                                "Device metadata migration failed:",
-
-                                localIdentifier
-
-                            );
-
-                            // Keep the original saved record
-                            // for a later migration attempt.
-
-                            return fallbackDevice;
-
-                        }
-
-                    }
-
-                    // =================================
-                    // RETURN CORRECT DEVICE IDENTIFIER
-                    // =================================
-
-                    return {
-
-                        ...localMeta,
-
-                        ...result.device,
-
-                        id: resolvedImei,
-
-                        imei: resolvedImei,
-
-                    };
-
-                } catch (err) {
-
-                    console.error(
-
-                        "Device lookup error:",
-
-                        localIdentifier,
-
-                        err
-
-                    );
-
-                    return fallbackDevice;
-
-                }
-
-            })
-
-        );
-
-        // =============================================
-        // REMOVE INVALID AND DUPLICATE DEVICES
-        // =============================================
-
-        const deviceMap = new Map();
-
-        for (const device of results) {
-
-            if (
-                !device ||
-                !isValidImei(device.imei)
-            ) {
-
-                continue;
-
+    const selectDevice = useCallback(
+        (deviceId) => {
+            if (deviceId == null) {
+                return;
             }
 
-            deviceMap.set(
-                device.imei,
-                device
-            );
+            const imei = String(deviceId).trim();
+            if (!isValidImei(imei)) return;
 
-        }
+            changeActiveDevice(imei);
 
-        // Include temporary device without duplication.
-
-        if (
-            temporaryDevice &&
-            isValidImei(temporaryDevice.imei)
-        ) {
-
-            deviceMap.set(
-
-                temporaryDevice.imei,
-
-                temporaryDevice
-
-            );
-
-        }
-
-        setDevices(
-            Array.from(deviceMap.values())
-        );
-
-    } catch (err) {
-
-        console.error(
-            "Device fetch error:",
-            err
-        );
-
-        setDevices([]);
-
-    }
-
-}, [temporaryDevice]);
-
-
-  const openTemporaryDevice = useCallback((device) => {
-
-    const imei = String(
-        device?.imei ?? ""
-    ).trim();
-
-    if (!isValidImei(imei)) {
-
-        console.error(
-            "Cannot open temporary device: Invalid IMEI",
-            imei
-        );
-
-        return;
-
-    }
-
-    const temporary = {
-
-        ...device,
-
-        id: imei,
-
-        imei,
-
-        nickname: "Temporary Device",
-
-    };
-
-    setTemporaryDevice(temporary);
-
-    setDevices((current) => [
-
-        ...current.filter(
-
-            (item) => item.imei !== imei
-
-        ),
-
-        temporary,
-
-    ]);
-
-    changeActiveDevice(imei);
-
-}, [changeActiveDevice]);
-
-  // =====================================================
-  // LOAD DEVICES ON APP START
-  // =====================================================
-
-  useEffect(() => {
-    fetchDevices();
-  }, [fetchDevices]);
-
-  // =====================================================
-  // RESTORE SELECTED DEVICE
-  // =====================================================
-
- 
-useEffect(() => {
-
-    if (devices.length === 0) {
-
-        return;
-
-    }
-
-    // Keep the currently selected device if valid
-    // and available in the device list.
-
-    const currentDeviceExists =
-
-        isValidImei(selectedDeviceId) &&
-
-        devices.some(
-
-            (device) =>
-
-                String(device.imei) ===
-
-                String(selectedDeviceId)
-
-        );
-
-    if (currentDeviceExists) {
-
-        return;
-
-    }
-
-    // Read localStorage again because fetchDevices()
-    // may have migrated a serial number to an IMEI.
-
-    const storedId = localStorage.getItem(
-        "selectedDeviceId"
+            localStorage.setItem("selectedDeviceId", imei);
+        },
+        [changeActiveDevice],
     );
 
-    const restoredDevice =
+    // =====================================================
+    // FETCH DEVICES SAVED ON THIS PHONE
+    // =====================================================
 
-        isValidImei(storedId)
+    const fetchDevices = useCallback(async () => {
+        const saved = getAllSavedDevices();
 
-            ? devices.find(
+        if (saved.length === 0) {
+            setDevices(temporaryDevice ? [temporaryDevice] : []);
 
-                (device) =>
+            return;
+        }
 
-                    String(device.imei) === storedId
+        try {
+            const results = await Promise.all(
+                saved.map(async (local) => {
+                    const localIdentifier = String(local.imei ?? "");
 
-            )
+                    if (!localIdentifier) {
+                        return null;
+                    }
 
+                    // Preserve offline support for devices
+                    // that already have a valid IMEI.
+
+                    const fallbackDevice = isValidImei(localIdentifier)
+                        ? {
+                              ...local,
+
+                              id: localIdentifier,
+
+                              imei: localIdentifier,
+                          }
+                        : null;
+
+                    try {
+                        const res = await fetch(
+                            //  `${API_BASE}/api/user/devices/${encodeURIComponent(localIdentifier)}`,
+                            // VPSCHANGE
+                            `/api/user/devices/${encodeURIComponent(localIdentifier)}`,
+                        );
+
+                        if (!res.ok) {
+                            console.warn("Device lookup failed:", localIdentifier, res.status);
+
+                            return fallbackDevice;
+                        }
+
+                        const result = await res.json();
+
+                        // =================================
+                        // USE BACKEND RESOLVED IMEI
+                        // =================================
+
+                        const resolvedImei = String(result.device?.imei ?? "").trim();
+
+                        if (!isValidImei(resolvedImei)) {
+                            console.error(
+                                "Invalid IMEI returned by server:",
+
+                                result.device,
+                            );
+
+                            return fallbackDevice;
+                        }
+
+                        // =================================
+                        // MIGRATE LEGACY SERIAL NUMBER KEY
+                        // =================================
+
+                        let localMeta = local;
+
+                        if (localIdentifier !== resolvedImei) {
+                            const migrated = migrateDeviceMeta(
+                                localIdentifier,
+
+                                resolvedImei,
+
+                                result.device.serial_number,
+                            );
+
+                            if (migrated) {
+                                localMeta = getDeviceMeta(resolvedImei);
+
+                                console.log(
+                                    "Device identifier migrated:",
+
+                                    localIdentifier,
+
+                                    "->",
+
+                                    resolvedImei,
+                                );
+                            } else {
+                                console.warn(
+                                    "Device metadata migration failed:",
+
+                                    localIdentifier,
+                                );
+
+                                // Keep the original saved record
+                                // for a later migration attempt.
+
+                                return fallbackDevice;
+                            }
+                        }
+
+                        // =================================
+                        // RETURN CORRECT DEVICE IDENTIFIER
+                        // =================================
+
+                        return {
+                            ...localMeta,
+
+                            ...result.device,
+
+                            id: resolvedImei,
+
+                            imei: resolvedImei,
+                        };
+                    } catch (err) {
+                        console.error(
+                            "Device lookup error:",
+
+                            localIdentifier,
+
+                            err,
+                        );
+
+                        return fallbackDevice;
+                    }
+                }),
+            );
+
+            // =============================================
+            // REMOVE INVALID AND DUPLICATE DEVICES
+            // =============================================
+
+            const deviceMap = new Map();
+
+            for (const device of results) {
+                if (!device || !isValidImei(device.imei)) {
+                    continue;
+                }
+
+                deviceMap.set(device.imei, device);
+            }
+
+            // Include temporary device without duplication.
+
+            if (temporaryDevice && isValidImei(temporaryDevice.imei)) {
+                deviceMap.set(
+                    temporaryDevice.imei,
+
+                    temporaryDevice,
+                );
+            }
+
+            setDevices(Array.from(deviceMap.values()));
+        } catch (err) {
+            console.error("Device fetch error:", err);
+
+            setDevices([]);
+        }
+    }, [temporaryDevice]);
+
+    const openTemporaryDevice = useCallback(
+        (device) => {
+            const imei = String(device?.imei ?? "").trim();
+
+            if (!isValidImei(imei)) {
+                console.error("Cannot open temporary device: Invalid IMEI", imei);
+
+                return;
+            }
+
+            const temporary = {
+                ...device,
+
+                id: imei,
+
+                imei,
+
+                nickname: "Temporary Device",
+            };
+
+            setTemporaryDevice(temporary);
+
+            setDevices((current) => [...current.filter((item) => item.imei !== imei), temporary]);
+
+            changeActiveDevice(imei);
+        },
+        [changeActiveDevice],
+    );
+
+    // =====================================================
+    // LOAD DEVICES ON APP START
+    // =====================================================
+
+    useEffect(() => {
+        fetchDevices();
+    }, [fetchDevices]);
+
+    // =====================================================
+    // RESTORE SELECTED DEVICE
+    // =====================================================
+
+    useEffect(() => {
+        if (devices.length === 0) {
+            return;
+        }
+
+        // Keep the currently selected device if valid
+        // and available in the device list.
+
+        const currentDeviceExists =
+            isValidImei(selectedDeviceId) &&
+            devices.some((device) => String(device.imei) === String(selectedDeviceId));
+
+        if (currentDeviceExists) {
+            return;
+        }
+
+        // Read localStorage again because fetchDevices()
+        // may have migrated a serial number to an IMEI.
+
+        const storedId = localStorage.getItem("selectedDeviceId");
+
+        const restoredDevice = isValidImei(storedId)
+            ? devices.find((device) => String(device.imei) === storedId)
             : null;
 
-    if (restoredDevice) {
+        if (restoredDevice) {
+            changeActiveDevice(restoredDevice.imei);
 
-        changeActiveDevice(restoredDevice.imei);
-
-        return;
-
-    }
-
-    // Do not overwrite an unresolved legacy selection.
-    // Its lookup may have failed due to network issues.
-
-    if (
-        storedId &&
-        !isValidImei(storedId)
-    ) {
-
-        return;
-
-    }
-
-    // Select the first valid device only when
-    // no existing selection can be restored.
-
-    const firstDevice = devices.find(
-
-        (device) => isValidImei(device.imei)
-
-    );
-
-    if (!firstDevice) {
-
-        return;
-
-    }
-
-    changeActiveDevice(
-        firstDevice.imei
-    );
-
-    localStorage.setItem(
-
-        "selectedDeviceId",
-
-        firstDevice.imei
-
-    );
-
-}, [devices, selectedDeviceId, changeActiveDevice]);
-
-
-  // =====================================================
-  // FETCH LATEST DATA
-  // =====================================================
-
-  const fetchLatest = useCallback(async () => {
-
-    const imei = selectedDeviceId;
-
-    // Prevent callbacks belonging to an old device.
-    if (selectedDeviceRef.current !== imei) {
-      return null;
-    }
-
-    const requestId = ++latestRequestIdRef.current;
-
-    if (!isValidImei(imei)) {
-      return null;
-    }
-
-    try {
-
-      const res = await fetch(
-
-        `${API_BASE}/api/latest-message?imei=${encodeURIComponent(imei)}`,
-
-        // VPSCHANGE
-        // `/api/latest-message?imei=${encodeURIComponent(imei)}`,
-
-        {
-          method: "GET",
+            return;
         }
 
-      );
+        // Do not overwrite an unresolved legacy selection.
+        // Its lookup may have failed due to network issues.
 
-      const result = await res.json();
+        if (storedId && !isValidImei(storedId)) {
+            return;
+        }
 
-      // Ignore outdated requests and previous devices.
-      if (
-        requestId !== latestRequestIdRef.current ||
-        selectedDeviceRef.current !== imei
-      ) {
-        return null;
-      }
+        // Select the first valid device only when
+        // no existing selection can be restored.
 
-      if (!res.ok) {
+        const firstDevice = devices.find((device) => isValidImei(device.imei));
 
-        console.error(
-          "Latest API error:",
-          result
+        if (!firstDevice) {
+            return;
+        }
+
+        changeActiveDevice(firstDevice.imei);
+
+        localStorage.setItem(
+            "selectedDeviceId",
+
+            firstDevice.imei,
         );
+    }, [devices, selectedDeviceId, changeActiveDevice]);
+
+    // =====================================================
+    // FETCH LATEST DATA
+    // =====================================================
+
+    const fetchLatest = useCallback(async () => {
+        const imei = selectedDeviceId;
+
+        // Prevent callbacks belonging to an old device.
+        if (selectedDeviceRef.current !== imei) {
+            return null;
+        }
+
+        const requestId = ++latestRequestIdRef.current;
+
+        if (!isValidImei(imei)) {
+            return null;
+        }
+
+        try {
+            const res = await fetch(
+                `${API_BASE}/api/latest-message?imei=${encodeURIComponent(imei)}`,
+
+                // VPSCHANGE
+                // `/api/latest-message?imei=${encodeURIComponent(imei)}`,
+
+                {
+                    method: "GET",
+                },
+            );
+
+            const result = await res.json();
+
+            // Ignore outdated requests and previous devices.
+            if (requestId !== latestRequestIdRef.current || selectedDeviceRef.current !== imei) {
+                return null;
+            }
+
+            if (!res.ok) {
+                console.error("Latest API error:", result);
 
         // Preserve existing readings.
         return null;
       }
 
       // null = this device has never sent any data
-      if (!result) {
-        return null;
-      }
-
-      const payload = result.payload || {};
-
-      const deviceType = Number(
-        result.device_type ?? payload.VD
-      );
-
-      let cumulativeEnergy = null;
-
-      // =====================================================
-      // VD = 5
-      // =====================================================
-
-      // if (deviceType === 5) {
-
-      //   const lkwhHigh = Number(payload.LKWH);
-      //   const lkwhLow = Number(payload.LKWL);
-
-      //   if (
-      //     Number.isFinite(lkwhHigh) &&
-      //     Number.isFinite(lkwhLow) &&
-      //     lkwhHigh !== -1 &&
-      //     lkwhLow !== -1
-      //   ) {
-
-      //     cumulativeEnergy = combineUint16(
-      //       lkwhHigh,
-      //       lkwhLow
-      //     );
-
-      //   }
-
-      // }
-
-      if (deviceType === 5) {
-    const lkwhHigh = Number(payload.LKWH);
-    const lkwhLow = Number(payload.LKWL);
-
-    if (
-        Number.isFinite(lkwhHigh) &&
-        Number.isFinite(lkwhLow) &&
-        lkwhHigh !== -1 &&
-        lkwhLow !== -1
-    ) {
-        const combinedEnergy =
-            combineUint16(
-                lkwhHigh,
-                lkwhLow
-            );
-
-        cumulativeEnergy =
-            combinedEnergy !== null
-                ? combinedEnergy / 10
-                : null;
-    }
+if (!result) {
+    return null;
 }
 
-      // =====================================================
-      // VD = 7
-      // =====================================================
+            const payload = result.payload || {};
 
-      else if (deviceType === 7) {
+            const deviceType = Number(result.device_type ?? payload.VD);
 
-        cumulativeEnergy = combineUint16(
-          payload.LKWH_H,
-          payload.LKWH_L
-        );
+            let cumulativeEnergy = null;
 
-      }
+            // =====================================================
+            // VD = 5
+            // =====================================================
 
-      // =====================================================
-      // STORE DATA
-      // =====================================================
+            // if (deviceType === 5) {
 
-      setData({
-        ...payload,
+            //   const lkwhHigh = Number(payload.LKWH);
+            //   const lkwhLow = Number(payload.LKWL);
 
-        // Common frontend fields
-        deviceType,
-        cumulativeEnergy,
-      });
+            //   if (
+            //     Number.isFinite(lkwhHigh) &&
+            //     Number.isFinite(lkwhLow) &&
+            //     lkwhHigh !== -1 &&
+            //     lkwhLow !== -1
+            //   ) {
 
-      setLastUpdated(
-        result.created_at || null
-      );
+            //     cumulativeEnergy = combineUint16(
+            //       lkwhHigh,
+            //       lkwhLow
+            //     );
 
-      return result;
+            //   }
 
-    } catch (err) {
+            // }
 
-      // Ignore errors belonging to outdated requests.
-      if (
-        requestId !== latestRequestIdRef.current ||
-        selectedDeviceRef.current !== imei
-      ) {
-        return null;
-      }
+            if (deviceType === 5) {
+                const lkwhHigh = Number(payload.LKWH);
+                const lkwhLow = Number(payload.LKWL);
 
-      console.error(
-        "Latest fetch error:",
-        err
-      );
+                if (
+                    Number.isFinite(lkwhHigh) &&
+                    Number.isFinite(lkwhLow) &&
+                    lkwhHigh !== -1 &&
+                    lkwhLow !== -1
+                ) {
+                    const combinedEnergy = combineUint16(lkwhHigh, lkwhLow);
 
-      // Keep existing data during temporary failures.
-      return null;
+                    cumulativeEnergy = combinedEnergy !== null ? combinedEnergy / 10 : null;
+                }
+            }
 
-    }
+            // =====================================================
+            // VD = 7
+            // =====================================================
+            else if (deviceType === 7) {
+                cumulativeEnergy = combineUint16(payload.LKWH_H, payload.LKWH_L);
+            }
 
-  }, [selectedDeviceId]);
+            // =====================================================
+            // STORE DATA
+            // =====================================================
 
-  // =====================================================
-  // FETCH ENERGY SUMMARY AND CUF
-  // =====================================================
+            setData({
+                ...payload,
 
-  const fetchEnergy = useCallback(async () => {
+                // Common frontend fields
+                deviceType,
+                cumulativeEnergy,
+            });
 
-    const imei = selectedDeviceId;
+            setLastUpdated(result.created_at || null);
 
-    // Prevent callbacks belonging to an old device.
-    if (selectedDeviceRef.current !== imei) {
-      return null;
-    }
+            return result;
+        } catch (err) {
+            // Ignore errors belonging to outdated requests.
+            if (requestId !== latestRequestIdRef.current || selectedDeviceRef.current !== imei) {
+                return null;
+            }
 
-    const requestId = ++energyRequestIdRef.current;
+            console.error("Latest fetch error:", err);
 
-    if (!isValidImei(imei)) {
-      return null;
-    }
+            // Keep existing data during temporary failures.
+            return null;
+        }
+    }, [selectedDeviceId]);
 
-    try {
+    // =====================================================
+    // FETCH ENERGY SUMMARY AND CUF
+    // =====================================================
 
-      const res = await fetch(
+    const fetchEnergy = useCallback(async () => {
+        const imei = selectedDeviceId;
 
-        `${API_BASE}/api/energy/summary?imei=${encodeURIComponent(imei)}`,
-
-        // VPSCHANGE
-        // `/api/energy/summary?imei=${encodeURIComponent(imei)}`,
-
-        {
-          method: "GET",
+        // Prevent callbacks belonging to an old device.
+        if (selectedDeviceRef.current !== imei) {
+            return null;
         }
 
-      );
+        const requestId = ++energyRequestIdRef.current;
 
-      const result = await res.json();
-
-      // Ignore outdated requests and previous devices.
-      if (
-        requestId !== energyRequestIdRef.current ||
-        selectedDeviceRef.current !== imei
-      ) {
-        return null;
-      }
-
-      if (!res.ok) {
-
-        console.error(
-          "Energy API error:",
-          result
-        );
-
-        // Preserve existing energy and CUF.
-        return null;
-      }
-
-      setEnergy(
-        result.energy || { ...EMPTY_ENERGY }
-      );
-
-      setEnergyCharts(
-        result.charts || { ...EMPTY_CHARTS }
-      );
-
-      setCuf(
-        result.cuf || { ...EMPTY_CUF }
-      );
-
-      return result;
-
-    } catch (err) {
-
-      // Ignore errors belonging to outdated requests.
-      if (
-        requestId !== energyRequestIdRef.current ||
-        selectedDeviceRef.current !== imei
-      ) {
-        return null;
-      }
-
-      console.error(
-        "Energy fetch error:",
-        err
-      );
-
-      // Preserve existing values during temporary failures.
-      return null;
-
-    }
-
-  }, [selectedDeviceId]);
-
-  // =====================================================
-  // DEVICE DATA AUTO REFRESH
-  // =====================================================
-
-  useEffect(() => {
-
-    if (!isValidImei(selectedDeviceId)) {
-      return;
-    }
-
-    // Initial fetch.
-    fetchLatest();
-    fetchEnergy();
-
-    // Automatically refresh readings, energy and CUF.
-    const intervalId = setInterval(() => {
-
-      fetchLatest();
-      fetchEnergy();
-
-    }, REFRESH_INTERVAL_MS);
-
-    return () => {
-
-      clearInterval(intervalId);
-
-      // Invalidate pending latest and energy requests.
-      latestRequestIdRef.current++;
-      energyRequestIdRef.current++;
-
-    };
-
-  }, [
-    selectedDeviceId,
-    fetchLatest,
-    fetchEnergy,
-  ]);
-
-  // =====================================================
-  // REFRESH EVERYTHING
-  // =====================================================
-
-  const refreshAll = useCallback(async () => {
-
-    await Promise.all([
-      fetchLatest(),
-      fetchEnergy(),
-    ]);
-
-  }, [
-    fetchLatest,
-    fetchEnergy,
-  ]);
-
-  // =====================================================
-  // FETCH CHART DATA
-  // =====================================================
-
-  const fetchEnergyChart = useCallback(
-
-    async (period, offset = 0) => {
-
-      const imei = selectedDeviceId;
-
-      // Prevent callbacks belonging to an old device.
-      if (selectedDeviceRef.current !== imei) {
-        return null;
-      }
-
-      const requestId = ++chartRequestIdRef.current;
-
-      if (!isValidImei(imei)) {
-
-        setChartData([]);
-        setChartMeta({ ...EMPTY_CHART_META });
-
-        activeChartKeyRef.current = null;
-
-        return null;
-      }
-
-      // Unique identity for the requested chart.
-      const chartKey = `${imei}:${period}:${offset}`;
-
-      // =====================================================
-      // CLEAR CHART ONLY WHEN SELECTION CHANGES
-      //
-      // Automatic refresh: keep existing chart.
-      // Manual refresh: keep existing chart.
-      // Different period/offset/device: clear old chart.
-      // =====================================================
-
-      if (activeChartKeyRef.current !== chartKey) {
-
-        activeChartKeyRef.current = chartKey;
-
-        setChartData([]);
-
-        setChartMeta({
-          ...EMPTY_CHART_META,
-        });
-
-      }
-
-      try {
-
-        const params = new URLSearchParams({
-          imei: String(imei),
-          period: String(period),
-          offset: String(offset),
-        });
-
-        const res = await fetch(
-
-          `${API_BASE}/api/energy/chart?${params.toString()}`,
-
-          // VPSCHANGE
-          // `/api/energy/chart?${params.toString()}`,
-
-          {
-            method: "GET",
-          }
-
-        );
-
-        const result = await res.json();
-
-        // =====================================================
-        // REJECT OUTDATED RESPONSES
-        // =====================================================
-
-        if (
-          requestId !== chartRequestIdRef.current ||
-          selectedDeviceRef.current !== imei ||
-          activeChartKeyRef.current !== chartKey
-        ) {
-          return null;
+        if (!isValidImei(imei)) {
+            return null;
         }
 
-        if (!res.ok) {
+        try {
+            const res = await fetch(
+                `${API_BASE}/api/energy/summary?imei=${encodeURIComponent(imei)}`,
 
-          console.error(
-            "Chart API error:",
-            result
-          );
+                // VPSCHANGE
+                // `/api/energy/summary?imei=${encodeURIComponent(imei)}`,
 
-          // Keep existing chart during API failures.
-          return null;
+                {
+                    method: "GET",
+                },
+            );
+
+            const result = await res.json();
+
+            // Ignore outdated requests and previous devices.
+            if (requestId !== energyRequestIdRef.current || selectedDeviceRef.current !== imei) {
+                return null;
+            }
+
+            if (!res.ok) {
+                console.error("Energy API error:", result);
+
+                // Preserve existing energy and CUF.
+                return null;
+            }
+
+            // setEnergy(result.energy || { ...EMPTY_ENERGY });
+
+            // setEnergyCharts(result.charts || { ...EMPTY_CHARTS });
+
+            // setCuf(result.cuf || { ...EMPTY_CUF });
+
+            // =====================================================
+            // STORE ENERGY SUMMARY
+            // =====================================================
+
+            setEnergy(result.energy || { ...EMPTY_ENERGY });
+
+            // =====================================================
+            // STORE CONTINUOUS GENERATION
+            // =====================================================
+
+            const continuous = result.continuous_generation;
+
+            setContinuousGeneration(
+                Number.isFinite(continuous) && continuous >= 0 ? continuous : null,
+            );
+
+            // =====================================================
+            // STORE ENERGY CHARTS
+            // =====================================================
+
+            setEnergyCharts(result.charts || { ...EMPTY_CHARTS });
+
+            // =====================================================
+            // STORE CUF
+            // =====================================================
+
+            setCuf(result.cuf || { ...EMPTY_CUF });
+
+            return result;
+
+        } catch (err) {
+            // Ignore errors belonging to outdated requests.
+            if (requestId !== energyRequestIdRef.current || selectedDeviceRef.current !== imei) {
+                return null;
+            }
+
+            console.error("Energy fetch error:", err);
+
+            // Preserve existing values during temporary failures.
+            return null;
+        }
+    }, [selectedDeviceId]);
+
+    // =====================================================
+    // DEVICE DATA AUTO REFRESH
+    // =====================================================
+
+    useEffect(() => {
+        if (!isValidImei(selectedDeviceId)) {
+            return;
         }
 
-        // Validate the chart before replacing existing data.
-        if (!Array.isArray(result.chart)) {
+        // Initial fetch.
+        fetchLatest();
+        fetchEnergy();
 
-          console.error(
-            "Invalid chart response:",
-            result
-          );
+        // Automatically refresh readings, energy and CUF.
+        const intervalId = setInterval(() => {
+            fetchLatest();
+            fetchEnergy();
+        }, REFRESH_INTERVAL_MS);
 
-          return null;
-        }
+        return () => {
+            clearInterval(intervalId);
 
-        // =====================================================
-        // UPDATE CHART WITHOUT BLANKING
-        // =====================================================
+            // Invalidate pending latest and energy requests.
+            latestRequestIdRef.current++;
+            energyRequestIdRef.current++;
+        };
+    }, [selectedDeviceId, fetchLatest, fetchEnergy]);
 
-        setChartData(result.chart);
+    // =====================================================
+    // REFRESH EVERYTHING
+    // =====================================================
 
-        setChartMeta({
-          total: result.total ?? null,
-          unit: result.unit ?? null,
-          label: result.label ?? null,
-          range: result.range ?? null,
-        });
+    const refreshAll = useCallback(async () => {
+        await Promise.all([fetchLatest(), fetchEnergy()]);
+    }, [fetchLatest, fetchEnergy]);
 
-        return result;
+    // =====================================================
+    // FETCH CHART DATA
+    // =====================================================
 
-      } catch (err) {
+    const fetchEnergyChart = useCallback(
+        async (period, offset = 0) => {
+            const imei = selectedDeviceId;
 
-        // Ignore errors belonging to outdated requests.
-        if (
-          requestId !== chartRequestIdRef.current ||
-          selectedDeviceRef.current !== imei ||
-          activeChartKeyRef.current !== chartKey
-        ) {
-          return null;
-        }
+            // Prevent callbacks belonging to an old device.
+            if (selectedDeviceRef.current !== imei) {
+                return null;
+            }
 
-        console.error(
-          "Chart fetch error:",
-          err
-        );
+            const requestId = ++chartRequestIdRef.current;
 
-        // Preserve existing chart during network failures.
-        return null;
+            if (!isValidImei(imei)) {
+                setChartData([]);
+                setChartMeta({ ...EMPTY_CHART_META });
 
-      }
+                activeChartKeyRef.current = null;
 
-    },
+                return null;
+            }
 
-    [selectedDeviceId]
+            // Unique identity for the requested chart.
+            const chartKey = `${imei}:${period}:${offset}`;
 
-  );
+            // =====================================================
+            // CLEAR CHART ONLY WHEN SELECTION CHANGES
+            //
+            // Automatic refresh: keep existing chart.
+            // Manual refresh: keep existing chart.
+            // Different period/offset/device: clear old chart.
+            // =====================================================
 
-  // =====================================================
-  // INVALIDATE CHART REQUESTS ON PROVIDER UNMOUNT
-  // =====================================================
+            if (activeChartKeyRef.current !== chartKey) {
+                activeChartKeyRef.current = chartKey;
 
-  useEffect(() => {
+                setChartData([]);
 
-    return () => {
+                setChartMeta({
+                    ...EMPTY_CHART_META,
+                });
+            }
 
-      chartRequestIdRef.current++;
+            try {
+                const params = new URLSearchParams({
+                    imei: String(imei),
+                    period: String(period),
+                    offset: String(offset),
+                });
 
-    };
+                const res = await fetch(
+                    `${API_BASE}/api/energy/chart?${params.toString()}`,
 
-  }, []);
+                    // VPSCHANGE
+                    // `/api/energy/chart?${params.toString()}`,
 
-  // =====================================================
-  // DEBUG
-  // =====================================================
+                    {
+                        method: "GET",
+                    },
+                );
 
-  useEffect(() => {
+                const result = await res.json();
 
-    console.log(
-      "ACTIVE DEVICE:",
-      selectedDeviceId
+                // =====================================================
+                // REJECT OUTDATED RESPONSES
+                // =====================================================
+
+                if (
+                    requestId !== chartRequestIdRef.current ||
+                    selectedDeviceRef.current !== imei ||
+                    activeChartKeyRef.current !== chartKey
+                ) {
+                    return null;
+                }
+
+                if (!res.ok) {
+                    console.error("Chart API error:", result);
+
+                    // Keep existing chart during API failures.
+                    return null;
+                }
+
+                // Validate the chart before replacing existing data.
+                if (!Array.isArray(result.chart)) {
+                    console.error("Invalid chart response:", result);
+
+                    return null;
+                }
+
+                // =====================================================
+                // UPDATE CHART WITHOUT BLANKING
+                // =====================================================
+
+                setChartData(result.chart);
+
+                setChartMeta({
+                    total: result.total ?? null,
+                    unit: result.unit ?? null,
+                    label: result.label ?? null,
+                    range: result.range ?? null,
+                });
+
+                return result;
+            } catch (err) {
+                // Ignore errors belonging to outdated requests.
+                if (
+                    requestId !== chartRequestIdRef.current ||
+                    selectedDeviceRef.current !== imei ||
+                    activeChartKeyRef.current !== chartKey
+                ) {
+                    return null;
+                }
+
+                console.error("Chart fetch error:", err);
+
+                // Preserve existing chart during network failures.
+                return null;
+            }
+        },
+
+        [selectedDeviceId],
     );
 
-  }, [selectedDeviceId]);
+    // =====================================================
+    // INVALIDATE CHART REQUESTS ON PROVIDER UNMOUNT
+    // =====================================================
 
-  // =====================================================
-  // SELECTED DEVICE
-  // =====================================================
+    useEffect(() => {
+        return () => {
+            chartRequestIdRef.current++;
+        };
+    }, []);
 
-  const selectedDevice =
+    // =====================================================
+    // DEBUG
+    // =====================================================
 
-    devices.find(
-      (device) =>
-        String(device.imei) ===
-        String(selectedDeviceId)
-    ) || null;
+    useEffect(() => {
+        console.log("ACTIVE DEVICE:", selectedDeviceId);
+    }, [selectedDeviceId]);
 
-  // =====================================================
-  // CONTEXT PROVIDER
-  // =====================================================
+    // =====================================================
+    // SELECTED DEVICE
+    // =====================================================
 
-  return (
+    const selectedDevice =
+        devices.find((device) => String(device.imei) === String(selectedDeviceId)) || null;
 
-    <InverterContext.Provider
+    // =====================================================
+    // CONTEXT PROVIDER
+    // =====================================================
 
-      value={{
+    return (
+        <InverterContext.Provider
+            value={{
+                data,
+                setData,
 
-        data,
-        setData,
+                lastUpdated,
+                setLastUpdated,
 
-        lastUpdated,
-        setLastUpdated,
+                energy,
+                setEnergy,
 
-        energy,
-        setEnergy,
+                continuousGeneration,
 
-        cuf,
-        setCuf,
+                cuf,
+                setCuf,
 
-        energyCharts,
-        setEnergyCharts,
+                energyCharts,
+                setEnergyCharts,
 
-        chartData,
-        chartMeta,
-        fetchEnergyChart,
+                chartData,
+                chartMeta,
+                fetchEnergyChart,
 
-        devices,
-        setDevices,
+                devices,
+                setDevices,
 
-        selectedDeviceId,
-        selectedDevice,
+                selectedDeviceId,
+                selectedDevice,
 
-        // Always use safe device selection.
-        setSelectedDeviceId: selectDevice,
+                // Always use safe device selection.
+                setSelectedDeviceId: selectDevice,
 
-        openTemporaryDevice,
+                openTemporaryDevice,
 
-        refreshDevices: fetchDevices,
+                refreshDevices: fetchDevices,
 
-        refreshLatest: fetchLatest,
+                refreshLatest: fetchLatest,
 
-        refreshEnergy: fetchEnergy,
+                refreshEnergy: fetchEnergy,
 
-        refreshAll,
-
-      }}
-
-    >
-
-      {children}
-
-    </InverterContext.Provider>
-
-  );
-
+                refreshAll,
+            }}
+        >
+            {children}
+        </InverterContext.Provider>
+    );
 }
 
 // =====================================================
@@ -2458,7 +2163,5 @@ useEffect(() => {
 // =====================================================
 
 export function useInverter() {
-
-  return useContext(InverterContext);
-
+    return useContext(InverterContext);
 }

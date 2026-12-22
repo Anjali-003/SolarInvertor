@@ -550,9 +550,6 @@ exports.lookupDeviceByImei = async (req, res) => {
             LIMIT 1
             `,
             [resolvedImei]
-            [
-                resolvedImei
-            ]
         );
 
         const totalGenerationKwh =
@@ -676,9 +673,11 @@ const MAX_ACCURACY_M = 100;
 exports.saveDeviceLocation = async (req, res) => {
     // 1. Read what the app sent
     const imei = String(req.params.imei ?? "").trim();
-    const latitude = Number(req.body?.latitude);
-    const longitude = Number(req.body?.longitude);
-    const accuracyM = Number(req.body?.accuracyM);
+    // const latitude = Number(req.body?.latitude);
+    // const longitude = Number(req.body?.longitude);
+    // const accuracyM = Number(req.body?.accuracyM);
+
+    const { latitude, longitude, accuracyM } = req.body ?? {};
 
     // 2. IMEI must be 15 digits
     if (!/^\d{15}$/.test(imei)) {
@@ -695,7 +694,12 @@ exports.saveDeviceLocation = async (req, res) => {
     }
 
     // 4. Reject a blurry fix
-    if (!Number.isFinite(accuracyM) || accuracyM > MAX_ACCURACY_M) {
+    // if (!Number.isFinite(accuracyM) || accuracyM > MAX_ACCURACY_M) {
+    if (
+    !Number.isFinite(accuracyM) ||
+    accuracyM < 0 ||
+    accuracyM > MAX_ACCURACY_M
+) {
         return res.status(422).json({ error: "Location not accurate enough" });
     }
 

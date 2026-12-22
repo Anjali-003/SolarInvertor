@@ -1,7 +1,6 @@
 // const pool = require("../config/database");
 // const { decrypt } = require("../utils/encryption");
 
-
 // // =====================================================
 // // CSV VALUE ESCAPE
 // // =====================================================
@@ -24,7 +23,6 @@
 
 //     return escaped;
 // }
-
 
 // // =====================================================
 // // MYSQL DATETIME FORMAT
@@ -58,7 +56,6 @@
 //         `${hours}:${minutes}:${seconds}`
 //     );
 // }
-
 
 // // =====================================================
 // // CSV DATE FORMAT
@@ -107,7 +104,6 @@
 //     );
 // }
 
-
 // // =====================================================
 // // DECRYPT MESSAGE
 // // =====================================================
@@ -136,7 +132,6 @@
 //     );
 // }
 
-
 // // =====================================================
 // // DOWNLOAD DAILY INVERTER REPORT
 // // =====================================================
@@ -159,7 +154,6 @@
 //             });
 //         }
 
-
 //         // =============================================
 //         // INPUT
 //         // =============================================
@@ -175,7 +169,6 @@
 //         const endRaw =
 //             req.query.end;
 
-
 //         if (
 //             !Number.isInteger(deviceId) ||
 //             deviceId <= 0
@@ -185,7 +178,6 @@
 //             });
 //         }
 
-
 //         if (!startRaw || !endRaw) {
 //             return res.status(400).json({
 //                 error:
@@ -193,13 +185,11 @@
 //             });
 //         }
 
-
 //         const requestedStart =
 //             new Date(startRaw);
 
 //         const requestedEnd =
 //             new Date(endRaw);
-
 
 //         if (
 //             Number.isNaN(
@@ -215,7 +205,6 @@
 //             });
 //         }
 
-
 //         if (
 //             requestedStart >=
 //             requestedEnd
@@ -225,7 +214,6 @@
 //                     "End date must be after start date"
 //             });
 //         }
-
 
 //         // =============================================
 //         // VERIFY USER OWNS DEVICE
@@ -258,7 +246,6 @@
 //                 ]
 //             );
 
-
 //         if (
 //             deviceRows.length === 0
 //         ) {
@@ -268,13 +255,11 @@
 //             });
 //         }
 
-
 //         const device =
 //             deviceRows[0];
 
 //         const imei =
 //             device.imei;
-
 
 //         // =============================================
 //         // FIRST AVAILABLE MESSAGE
@@ -299,7 +284,6 @@
 //                 [imei]
 //             );
 
-
 //         if (
 //             firstRows.length === 0
 //         ) {
@@ -309,12 +293,10 @@
 //             });
 //         }
 
-
 //         const firstAvailable =
 //             new Date(
 //                 firstRows[0].created_at
 //             );
-
 
 //         // =============================================
 //         // EFFECTIVE START
@@ -330,7 +312,6 @@
 //                 ? firstAvailable
 
 //                 : requestedStart;
-
 
 //         // =============================================
 //         // GET ONE MESSAGE PER DAY
@@ -395,7 +376,6 @@
 //                 ]
 //             );
 
-
 //         if (
 //             rows.length === 0
 //         ) {
@@ -405,14 +385,12 @@
 //             });
 //         }
 
-
 //         // =============================================
 //         // RESPONSE HEADERS
 //         // =============================================
 
 //         const filename =
 //             `inverter-data-${imei}.csv`;
-
 
 //         res.setHeader(
 //             "Content-Type",
@@ -424,10 +402,8 @@
 //             `attachment; filename="${filename}"`
 //         );
 
-
 //         // Excel UTF-8 support
 //         res.write("\uFEFF");
-
 
 //         // =============================================
 //         // REPORT METADATA
@@ -479,7 +455,6 @@
 
 //         res.write("\n");
 
-
 //         // =============================================
 //         // HEADERS
 //         // =============================================
@@ -501,7 +476,6 @@
 //         //     "CUF"
 //         // ];
 
-
 //         const headers = [
 //     "Created At (dd-MM-yyyy.HH:mm:ss)",
 //     "Inverter Voltage (V)",
@@ -517,14 +491,12 @@
 //     "Cumulative Gen (kWh)"
 // ];
 
-
 //         res.write(
 //             headers
 //                 .map(csvValue)
 //                 .join(",") +
 //             "\n"
 //         );
-
 
 //         // =============================================
 //         // PROCESS DAILY ROWS
@@ -558,9 +530,6 @@
 //                 continue;
 //             }
 
-
-       
-
 //             let inverterVoltage = "";
 //             let inverterCurrent = "";
 //             // let inverterFrequency = "";
@@ -578,7 +547,6 @@
 //             let cumulativeGeneration = "";
 
 //             let rating = null;
-
 
 //                 // Adjust these mappings if your
 //                 // protocol definition differs.
@@ -624,10 +592,6 @@
 //                         payload?.RAT
 //                     );
 
-
-          
-
-
 //             // =========================================
 //             // CUF
 //             //
@@ -640,7 +604,6 @@
 
 //             // const cuf =
 //             //     "";
-
 
 //             // =========================================
 //             // CSV ROW
@@ -679,7 +642,6 @@
 //             //     cuf
 //             // ];
 
-
 //             const csvRow = [
 
 //                 formatReportDate(
@@ -689,7 +651,6 @@
 //                 inverterVoltage,
 
 //                 inverterCurrent,
-
 
 //                 gridVoltage,
 
@@ -711,8 +672,6 @@
 
 //             ];
 
-
-
 //             res.write(
 //                 csvRow
 //                     .map(csvValue)
@@ -721,9 +680,7 @@
 //             );
 //         }
 
-
 //         return res.end();
-
 
 //     } catch (err) {
 
@@ -732,13 +689,11 @@
 //             err
 //         );
 
-
 //         if (
 //             res.headersSent
 //         ) {
 //             return res.end();
 //         }
-
 
 //         return res.status(500).json({
 //             error:
@@ -747,20 +702,10 @@
 //     }
 // };
 
-
-
-
-
-
-
-
-
 //  WORKING CODE FOR DOWNLING THE FILE FOR VD5 ALONE
-
 
 // const pool = require("../config/database");
 // const { decrypt } = require("../utils/encryption");
-
 
 // // =====================================================
 // // CSV HELPERS
@@ -791,7 +736,6 @@
 
 //     return escaped;
 // }
-
 
 // function formatReportDate(dateValue) {
 
@@ -839,7 +783,6 @@
 //     );
 // }
 
-
 // // Used for filename:
 // //
 // // 2026-08-31
@@ -861,7 +804,6 @@
 
 //     return `${year}-${month}-${day}`;
 // }
-
 
 // function toMysqlDateTime(date) {
 
@@ -894,7 +836,6 @@
 //     );
 // }
 
-
 // // =====================================================
 // // PAYLOAD
 // // =====================================================
@@ -923,8 +864,6 @@
 //     );
 // }
 
-
-
 // function getGenerationDateRange(
 //     reportType
 // ) {
@@ -940,10 +879,8 @@
 //         999
 //     );
 
-
 //     const start =
 //         new Date(end);
-
 
 //     if (
 //         reportType ===
@@ -975,14 +912,12 @@
 //         );
 //     }
 
-
 //     start.setHours(
 //         0,
 //         0,
 //         0,
 //         0
 //     );
-
 
 //     return {
 //         start,
@@ -1011,14 +946,12 @@
 //     );
 // }
 
-
 // function csvBoolean(value) {
 
 //     return value
 //         ? "TRUE"
 //         : "FALSE";
 // }
-
 
 // // =====================================================
 // // INVERTER DATA CSV
@@ -1052,14 +985,12 @@
 //         "Cumulative Gen (kWh)"
 //     ];
 
-
 //     res.write(
 //         headers
 //             .map(csvValue)
 //             .join(",") +
 //         "\n"
 //     );
-
 
 //     for (
 //         const row
@@ -1083,7 +1014,6 @@
 
 //             continue;
 //         }
-
 
 //         // -------------------------------------------------
 //         // Current mapping only.
@@ -1116,7 +1046,6 @@
 //             payload?.LKWH ?? ""
 //         ];
 
-
 //         res.write(
 //             csvRow
 //                 .map(csvValue)
@@ -1125,7 +1054,6 @@
 //         );
 //     }
 // }
-
 
 // // =====================================================
 // // FAULT CSV
@@ -1179,14 +1107,12 @@
 //         "Export Power (W)"
 //     ];
 
-
 //     res.write(
 //         headers
 //             .map(csvValue)
 //             .join(",") +
 //         "\n"
 //     );
-
 
 //     for (
 //         const row
@@ -1211,7 +1137,6 @@
 //             continue;
 //         }
 
-
 //         const st1 =
 //             payload?.ST1 ?? 0;
 
@@ -1220,7 +1145,6 @@
 
 //         const st3 =
 //             payload?.ST3 ?? 0;
-
 
 //         const csvRow = [
 
@@ -1231,7 +1155,6 @@
 //             formatReportDate(
 //                 row.created_at
 //             ),
-
 
 //             // =========================================
 //             // ST1 FAULTS
@@ -1265,7 +1188,6 @@
 //                 bitIsSet(st1, 6)
 //             ),
 
-
 //             // =========================================
 //             // ST2 FAULTS
 //             // =========================================
@@ -1294,7 +1216,6 @@
 //                 bitIsSet(st2, 5)
 //             ),
 
-
 //             // =========================================
 //             // ST3 STATUS
 //             //
@@ -1315,7 +1236,6 @@
 //             csvBoolean(
 //                 bitIsSet(st3, 3)
 //             ),
-
 
 //             // =========================================
 //             // TELEMETRY
@@ -1341,7 +1261,6 @@
 
 //             payload?.POW ?? ""
 //         ];
-
 
 //         res.write(
 //             csvRow
@@ -1403,7 +1322,6 @@
 //     );
 // }
 
-
 // async function generateGenerationHistoryReport({
 //     res,
 //     imei,
@@ -1437,7 +1355,6 @@
 //             ]
 //         );
 
-
 //     if (
 //         firstRows.length === 0
 //     ) {
@@ -1449,7 +1366,6 @@
 //                     "No generation history available for this device"
 //             });
 //     }
-
 
 //     // const firstAvailableDate =
 //     //     new Date(
@@ -1470,7 +1386,6 @@
 //         firstAvailableDate
 //             ? firstAvailableDate
 //             : start;
-
 
 //     // =====================================================
 //     // GET CUF HISTORY
@@ -1509,7 +1424,6 @@
 //             ]
 //         );
 
-
 //     if (
 //         rows.length === 0
 //     ) {
@@ -1521,7 +1435,6 @@
 //                     "No generation history available for selected period"
 //             });
 //     }
-
 
 //     // =====================================================
 //     // FILE NAME
@@ -1537,10 +1450,8 @@
 //             end
 //         );
 
-
 //     const filename =
 //         `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
-
 
 //     res.setHeader(
 //         "Content-Type",
@@ -1552,11 +1463,9 @@
 //         `attachment; filename="${filename}"`
 //     );
 
-
 //     res.write(
 //         "\uFEFF"
 //     );
-
 
 //     // =====================================================
 //     // METADATA
@@ -1586,7 +1495,6 @@
 //     //     )}\n`
 //     // );
 
-
 // //     res.write(
 // //     `From:,${csvValue(
 // //         formatFilenameDate(
@@ -1608,7 +1516,6 @@
 // res.write(
 //     `Report Type:,${csvValue(reportType)}\n`
 // );
-
 
 // res.write(
 //     `IMEI:,${csvValue(imei)}\n`
@@ -1632,7 +1539,6 @@
 
 // res.write("\n");
 
-
 //     // =====================================================
 //     // HEADERS
 //     // =====================================================
@@ -1652,14 +1558,12 @@
 //         "yearly_cuf"
 //     ];
 
-
 //     res.write(
 //         headers
 //             .map(csvValue)
 //             .join(",") +
 //         "\n"
 //     );
-
 
 //     // =====================================================
 //     // ROWS
@@ -1687,7 +1591,6 @@
 //             row.yearly_cuf
 //         ];
 
-
 //         res.write(
 //             csvRow
 //                 .map(csvValue)
@@ -1696,10 +1599,8 @@
 //         );
 //     }
 
-
 //     return res.end();
 // }
-
 
 // // =====================================================
 // // DOWNLOAD REPORT
@@ -1719,7 +1620,6 @@
 //                 req.query.imei || ""
 //             ).trim();
 
-
 //         // =================================================
 //         // REQUEST VALUES
 //         // =================================================
@@ -1732,7 +1632,6 @@
 
 //         const endRaw =
 //             req.query.end;
-
 
 //         // =================================================
 //         // REPORT TYPE
@@ -1772,7 +1671,6 @@
 //                 });
 //         }
 
-
 //         // =================================================
 //         // DEVICE
 //         // =================================================
@@ -1788,7 +1686,6 @@
 //                         "Invalid imei"
 //                 });
 //         }
-
 
 //         // =================================================
 //         // DATES
@@ -1807,13 +1704,11 @@
 //         //         });
 //         // }
 
-
 //         // const requestedStart =
 //         //     new Date(startRaw);
 
 //         // const requestedEnd =
 //         //     new Date(endRaw);
-
 
 //         // if (
 //         //     Number.isNaN(
@@ -1832,7 +1727,6 @@
 //         //         });
 //         // }
 
-
 //         // if (
 //         //     requestedStart >=
 //         //     requestedEnd
@@ -1845,7 +1739,6 @@
 //         //                 "End date must be after start date"
 //         //         });
 //         // }
-
 
 //         let requestedStart = null;
 // let requestedEnd = null;
@@ -1923,7 +1816,6 @@
 //                 ]
 //             );
 
-
 //         if (
 //             deviceRows.length === 0
 //         ) {
@@ -1936,14 +1828,11 @@
 //                 });
 //         }
 
-
 //         const device =
 //             deviceRows[0];
 
 //         const imei =
 //             device.imei;
-
-
 
 //             if (isGenerationReport) {
 
@@ -1955,7 +1844,6 @@
 //             reportType
 //         );
 
-
 //     return await generateGenerationHistoryReport({
 //         res,
 //         imei,
@@ -1964,7 +1852,6 @@
 //         end
 //     });
 // }
-
 
 //         // =================================================
 //         // FIRST AVAILABLE MESSAGE
@@ -1991,7 +1878,6 @@
 //                 ]
 //             );
 
-
 //         if (
 //             firstRows.length === 0
 //         ) {
@@ -2004,12 +1890,10 @@
 //                 });
 //         }
 
-
 //         const firstAvailable =
 //             new Date(
 //                 firstRows[0].created_at
 //             );
-
 
 //         // =================================================
 //         // EFFECTIVE START
@@ -2022,7 +1906,6 @@
 //                 ? firstAvailable
 
 //                 : requestedStart;
-
 
 //         // =================================================
 //         // LATEST MESSAGE OF EACH DAY
@@ -2082,7 +1965,6 @@
 //                 ]
 //             );
 
-
 //         if (
 //             rows.length === 0
 //         ) {
@@ -2095,7 +1977,6 @@
 //                 });
 //         }
 
-
 //         // =================================================
 //         // GET SERIAL NUMBER
 //         // =================================================
@@ -2103,14 +1984,12 @@
 //         let serialNumber =
 //             imei;
 
-
 //         try {
 
 //             const firstPayload =
 //                 parsePayload(
 //                     rows[0]
 //                 );
-
 
 //             // Use whatever protocol provides.
 //             // Fallback to IMEI.
@@ -2124,7 +2003,6 @@
 //             serialNumber =
 //                 imei;
 //         }
-
 
 //         // =================================================
 //         // FILE NAME
@@ -2145,26 +2023,21 @@
 //                 requestedEnd
 //             );
 
-
 //         const filename =
 //             `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
-
 
 //         res.setHeader(
 //             "Content-Type",
 //             "text/csv; charset=utf-8"
 //         );
 
-
 //         res.setHeader(
 //             "Content-Disposition",
 //             `attachment; filename="${filename}"`
 //         );
 
-
 //         // Excel UTF-8 BOM
 //         res.write("\uFEFF");
-
 
 //         // =================================================
 //         // FILE METADATA
@@ -2174,16 +2047,13 @@
 //         //     `Report Type:,${csvValue(reportType)}\n`
 //         // );
 
-
 //         // res.write(
 //         //     `Serial Number:,${csvValue(serialNumber)}\n`
 //         // );
 
-
 //         // res.write(
 //         //     `IMEI:,${csvValue(imei)}\n`
 //         // );
-
 
 //         // res.write(
 //         //     `From:,${csvValue(
@@ -2193,7 +2063,6 @@
 //         //     )}\n`
 //         // );
 
-
 //         // res.write(
 //         //     `To:,${csvValue(
 //         //         formatReportDate(
@@ -2202,9 +2071,7 @@
 //         //     )}\n`
 //         // );
 
-
 //         // res.write("\n");
-
 
 //         res.write(
 //     `Report Type:,${csvValue(reportType)}\n`
@@ -2239,7 +2106,6 @@
 
 // res.write("\n");
 
-
 //         // =================================================
 //         // GENERATE SELECTED REPORT
 //         // =================================================
@@ -2262,9 +2128,7 @@
 //             );
 //         }
 
-
 //         return res.end();
-
 
 //     } catch (err) {
 
@@ -2273,14 +2137,12 @@
 //             err
 //         );
 
-
 //         if (
 //             res.headersSent
 //         ) {
 
 //             return res.end();
 //         }
-
 
 //         return res
 //             .status(500)
@@ -2291,97 +2153,57 @@
 //     }
 // };
 
-
-
-
-
-
 // CODE FOR BOTH VD5 AND VD7
 
 const pool = require("../config/database");
 const { decrypt } = require("../utils/encryption");
-const {
-    calculatePeriodCUF
-} = require("../utils/cufUtils");
-
+const { calculatePeriodCUF } = require("../utils/cufUtils");
 
 // =====================================================
 // CSV HELPERS
 // =====================================================
 
 function csvValue(value) {
-
-    if (
-        value === null ||
-        value === undefined
-    ) {
+    if (value === null || value === undefined) {
         return "";
     }
 
-    const text =
-        String(value);
+    const text = String(value);
 
-    const escaped =
-        text.replace(/"/g, '""');
+    const escaped = text.replace(/"/g, '""');
 
-    if (
-        escaped.includes(",") ||
-        escaped.includes('"') ||
-        escaped.includes("\n")
-    ) {
+    if (escaped.includes(",") || escaped.includes('"') || escaped.includes("\n")) {
         return `"${escaped}"`;
     }
 
     return escaped;
 }
 
-
 function formatReportDate(dateValue) {
-
     if (!dateValue) {
         return "";
     }
 
-    const date =
-        new Date(dateValue);
+    const date = new Date(dateValue);
 
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
+    if (Number.isNaN(date.getTime())) {
         return "";
     }
 
-    const day =
-        String(date.getDate())
-            .padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
 
-    const month =
-        String(date.getMonth() + 1)
-            .padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
 
-    const year =
-        date.getFullYear();
+    const year = date.getFullYear();
 
-    const hour =
-        String(date.getHours())
-            .padStart(2, "0");
+    const hour = String(date.getHours()).padStart(2, "0");
 
-    const minute =
-        String(date.getMinutes())
-            .padStart(2, "0");
+    const minute = String(date.getMinutes()).padStart(2, "0");
 
-    const second =
-        String(date.getSeconds())
-            .padStart(2, "0");
+    const second = String(date.getSeconds()).padStart(2, "0");
 
-    return (
-        `${day}-${month}-${year}.` +
-        `${hour}:${minute}:${second}`
-    );
+    return `${day}-${month}-${year}.` + `${hour}:${minute}:${second}`;
 }
-
 
 // =====================================================
 // FILENAME DATE
@@ -2392,51 +2214,34 @@ function formatReportDate(dateValue) {
 // =====================================================
 
 function formatFilenameDate(dateValue) {
+    const date = new Date(dateValue);
 
-    const date =
-        new Date(dateValue);
-
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
+    if (Number.isNaN(date.getTime())) {
         return "";
     }
 
-    const year =
-        date.getFullYear();
+    const year = date.getFullYear();
 
-    const month =
-        String(date.getMonth() + 1)
-            .padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
 
-    const day =
-        String(date.getDate())
-            .padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
 }
 
-function buildReportFilename(
-    serialNumber,
-    reportType,
-    fromDate,
-    toDate
-) {
+function buildReportFilename(serialNumber, reportType, fromDate, toDate) {
     const reportNames = {
         "generation-7-days": "daily-7",
         "generation-1-month": "daily-30",
-        "generation-3-months": "daily-90"
+        "generation-3-months": "daily-90",
     };
 
-    const filenameReportType =
-        reportNames[reportType] || reportType;
+    const filenameReportType = reportNames[reportType] || reportType;
 
     const safeSerialNumber =
-        String(serialNumber ?? "").trim()
-            .replace(/[^a-zA-Z0-9_-]/g, "_")
-        || "unknown-serial";
+        String(serialNumber ?? "")
+            .trim()
+            .replace(/[^a-zA-Z0-9_-]/g, "_") || "unknown-serial";
 
     return `${safeSerialNumber}_${filenameReportType}_${fromDate}T${toDate}.csv`;
 }
@@ -2446,102 +2251,57 @@ function buildReportFilename(
 // =====================================================
 
 function toMysqlDateTime(date) {
+    const year = date.getFullYear();
 
-    const year =
-        date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
 
-    const month =
-        String(date.getMonth() + 1)
-            .padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
 
-    const day =
-        String(date.getDate())
-            .padStart(2, "0");
+    const hour = String(date.getHours()).padStart(2, "0");
 
-    const hour =
-        String(date.getHours())
-            .padStart(2, "0");
+    const minute = String(date.getMinutes()).padStart(2, "0");
 
-    const minute =
-        String(date.getMinutes())
-            .padStart(2, "0");
+    const second = String(date.getSeconds()).padStart(2, "0");
 
-    const second =
-        String(date.getSeconds())
-            .padStart(2, "0");
-
-    return (
-        `${year}-${month}-${day} ` +
-        `${hour}:${minute}:${second}`
-    );
+    return `${year}-${month}-${day} ` + `${hour}:${minute}:${second}`;
 }
-
 
 // =====================================================
 // PAYLOAD
 // =====================================================
 
 function parsePayload(row) {
+    if (row.iv && row.auth_tag) {
+        const decrypted = decrypt(row.payload, row.iv, row.auth_tag);
 
-    if (
-        row.iv &&
-        row.auth_tag
-    ) {
-
-        const decrypted =
-            decrypt(
-                row.payload,
-                row.iv,
-                row.auth_tag
-            );
-
-        return JSON.parse(
-            decrypted
-        );
+        return JSON.parse(decrypted);
     }
 
-    return JSON.parse(
-        row.payload
-    );
+    return JSON.parse(row.payload);
 }
-
 
 // =====================================================
 // DEVICE TYPE
 // =====================================================
 
 function getPayloadDeviceType(payload) {
+    const deviceType = Number(payload?.VD);
 
-    const deviceType =
-        Number(
-            payload?.VD
-        );
-
-    if (
-        deviceType === 5 ||
-        deviceType === 7
-    ) {
+    if (deviceType === 5 || deviceType === 7) {
         return deviceType;
     }
 
     return null;
 }
 
-
 // =====================================================
 // COMBINE TWO 16-BIT REGISTERS
 // =====================================================
 
-function combineUint16(
-    high,
-    low
-) {
+function combineUint16(high, low) {
+    const highValue = Number(high);
 
-    const highValue =
-        Number(high);
-
-    const lowValue =
-        Number(low);
+    const lowValue = Number(low);
 
     if (
         !Number.isFinite(highValue) ||
@@ -2552,126 +2312,61 @@ function combineUint16(
         return "";
     }
 
-    return (
-        (
-            ((highValue & 0xffff) << 16) |
-            (lowValue & 0xffff)
-        ) >>> 0
-    );
+    return (((highValue & 0xffff) << 16) | (lowValue & 0xffff)) >>> 0;
 }
-
 
 // =====================================================
 // BIT HELPERS
 // =====================================================
 
-function bitIsSet(
-    value,
-    bit
-) {
+function bitIsSet(value, bit) {
+    const number = Number(value);
 
-    const number =
-        Number(value);
-
-    if (
-        !Number.isFinite(number)
-    ) {
+    if (!Number.isFinite(number)) {
         return false;
     }
 
-    return Boolean(
-        number &
-        (1 << bit)
-    );
+    return Boolean(number & (1 << bit));
 }
-
 
 function csvBoolean(value) {
-
-    return value
-        ? "TRUE"
-        : "FALSE";
+    return value ? "TRUE" : "FALSE";
 }
-
 
 // =====================================================
 // GENERATION DATE RANGE
 // =====================================================
 
-function getGenerationDateRange(
-    reportType
-) {
-
-    const end =
-        new Date();
+function getGenerationDateRange(reportType) {
+    const end = new Date();
 
     // End of today
-    end.setHours(
-        23,
-        59,
-        59,
-        999
-    );
+    end.setHours(23, 59, 59, 999);
 
-    const start =
-        new Date(end);
+    const start = new Date(end);
 
-
-    if (
-        reportType ===
-        "generation-7-days"
-    ) {
-
-        start.setDate(
-            start.getDate() - 6
-        );
-
-    } else if (
-        reportType ===
-        "generation-1-month"
-    ) {
-
-        start.setMonth(
-            start.getMonth() - 1
-        );
-
-    } else if (
-        reportType ===
-        "generation-3-months"
-    ) {
-
-        start.setMonth(
-            start.getMonth() - 3
-        );
+    if (reportType === "generation-7-days") {
+        start.setDate(start.getDate() - 6);
+    } else if (reportType === "generation-1-month") {
+        start.setMonth(start.getMonth() - 1);
+    } else if (reportType === "generation-3-months") {
+        start.setMonth(start.getMonth() - 3);
     }
 
-
-    start.setHours(
-        0,
-        0,
-        0,
-        0
-    );
-
+    start.setHours(0, 0, 0, 0);
 
     return {
         start,
-        end
+        end,
     };
 }
-
 
 // =====================================================
 // VD5 INVERTER REPORT
 // =====================================================
 
-function writeVD5InverterReport(
-    res,
-    rows
-) {
-
+function writeVD5InverterReport(res, rows) {
     const headers = [
-
         "Created At (dd-MM-yyyy.HH:mm:ss)",
 
         "Inverter Voltage (V)",
@@ -2690,41 +2385,21 @@ function writeVD5InverterReport(
 
         "Export Power (W)",
 
-        "Cumulative Gen (kWh)"
+        "Cumulative Gen (kWh)",
     ];
 
+    res.write(headers.map(csvValue).join(",") + "\n");
 
-    res.write(
-        headers
-            .map(csvValue)
-            .join(",") +
-        "\n"
-    );
-
-
-    for (
-        const row
-        of rows
-    ) {
-
+    for (const row of rows) {
         let payload;
 
         try {
-
-            payload =
-                parsePayload(row);
-
+            payload = parsePayload(row);
         } catch (err) {
-
-            console.error(
-                "VD5 REPORT PAYLOAD ERROR:",
-                row.id,
-                err.message
-            );
+            console.error("VD5 REPORT PAYLOAD ERROR:", row.id, err.message);
 
             continue;
         }
-
 
         // const cumulativeEnergy =
         //     combineUint16(
@@ -2732,22 +2407,12 @@ function writeVD5InverterReport(
         //         payload?.LKWL
         //     );
 
-        const combinedEnergy =
-    combineUint16(
-        payload?.LKWH,
-        payload?.LKWL
-    );
+        const combinedEnergy = combineUint16(payload?.LKWH, payload?.LKWL);
 
-const cumulativeEnergy =
-    combinedEnergy !== ""
-        ? combinedEnergy / 10
-        : "";
+        const cumulativeEnergy = combinedEnergy !== "" ? combinedEnergy / 10 : "";
 
         const csvRow = [
-
-            formatReportDate(
-                row.created_at
-            ),
+            formatReportDate(row.created_at),
 
             payload?.VN ?? "",
             payload?.DCI1 ?? "",
@@ -2765,31 +2430,19 @@ const cumulativeEnergy =
 
             payload?.POW ?? "",
 
-            cumulativeEnergy
+            cumulativeEnergy,
         ];
 
-
-        res.write(
-            csvRow
-                .map(csvValue)
-                .join(",") +
-            "\n"
-        );
+        res.write(csvRow.map(csvValue).join(",") + "\n");
     }
 }
-
 
 // =====================================================
 // VD7 INVERTER REPORT
 // =====================================================
 
-function writeVD7InverterReport(
-    res,
-    rows
-) {
-
+function writeVD7InverterReport(res, rows) {
     const headers = [
-
         "Created At (dd-MM-yyyy.HH:mm:ss)",
 
         // PV / DC INPUTS
@@ -2834,69 +2487,30 @@ function writeVD7InverterReport(
 
         "Inverter Status",
 
-        "Cumulative Gen (kWh)"
+        "Cumulative Gen (kWh)",
     ];
 
+    res.write(headers.map(csvValue).join(",") + "\n");
 
-    res.write(
-        headers
-            .map(csvValue)
-            .join(",") +
-        "\n"
-    );
-
-
-    for (
-        const row
-        of rows
-    ) {
-
+    for (const row of rows) {
         let payload;
 
         try {
-
-            payload =
-                parsePayload(row);
-
+            payload = parsePayload(row);
         } catch (err) {
-
-            console.error(
-                "VD7 REPORT PAYLOAD ERROR:",
-                row.id,
-                err.message
-            );
+            console.error("VD7 REPORT PAYLOAD ERROR:", row.id, err.message);
 
             continue;
         }
 
+        const cumulativeEnergy = combineUint16(payload?.LKWH_H, payload?.LKWH_L);
 
-        const cumulativeEnergy =
-            combineUint16(
-                payload?.LKWH_H,
-                payload?.LKWH_L
-            );
+        const ist = Number(payload?.IST);
 
-
-        const ist =
-            Number(
-                payload?.IST
-            );
-
-
-        const inverterStatus =
-            ist === 1
-                ? "ON"
-                : ist === 0
-                    ? "OFF"
-                    : "";
-
+        const inverterStatus = ist === 1 ? "ON" : ist === 0 ? "OFF" : "";
 
         const csvRow = [
-
-            formatReportDate(
-                row.created_at
-            ),
-
+            formatReportDate(row.created_at),
 
             // =========================================
             // PV / DC INPUTS
@@ -2918,7 +2532,6 @@ function writeVD7InverterReport(
             payload?.DCI4 ?? "",
             payload?.DCP4 ?? "",
 
-
             // =========================================
             // AC
             // =========================================
@@ -2931,13 +2544,11 @@ function writeVD7InverterReport(
             payload?.IIYN ?? "",
             payload?.IIBN ?? "",
 
-
             // =========================================
             // GRID
             // =========================================
 
             payload?.GFREQ ?? "",
-
 
             // =========================================
             // POWER
@@ -2947,7 +2558,6 @@ function writeVD7InverterReport(
             payload?.RPOW ?? "",
             payload?.PF ?? "",
             payload?.EXPW ?? "",
-
 
             // =========================================
             // OTHER
@@ -2960,59 +2570,31 @@ function writeVD7InverterReport(
 
             inverterStatus,
 
-            cumulativeEnergy
+            cumulativeEnergy,
         ];
 
-
-        res.write(
-            csvRow
-                .map(csvValue)
-                .join(",") +
-            "\n"
-        );
+        res.write(csvRow.map(csvValue).join(",") + "\n");
     }
 }
-
 
 // =====================================================
 // INVERTER REPORT DISPATCHER
 // =====================================================
 
-function writeInverterReport(
-    res,
-    rows,
-    deviceType
-) {
-
-    if (
-        deviceType === 7
-    ) {
-
-        return writeVD7InverterReport(
-            res,
-            rows
-        );
+function writeInverterReport(res, rows, deviceType) {
+    if (deviceType === 7) {
+        return writeVD7InverterReport(res, rows);
     }
 
-
-    return writeVD5InverterReport(
-        res,
-        rows
-    );
+    return writeVD5InverterReport(res, rows);
 }
-
 
 // =====================================================
 // VD5 FAULT REPORT
 // =====================================================
 
-function writeVD5FaultReport(
-    res,
-    rows
-) {
-
+function writeVD5FaultReport(res, rows) {
     const headers = [
-
         "Created At (dd-MM-yyyy.HH:mm:ss)",
 
         // ST1
@@ -3051,137 +2633,74 @@ function writeVD5FaultReport(
         "PV Power (W)",
 
         "Inv Temperature (°C)",
-        "Export Power (W)"
+        "Export Power (W)",
     ];
 
+    res.write(headers.map(csvValue).join(",") + "\n");
 
-    res.write(
-        headers
-            .map(csvValue)
-            .join(",") +
-        "\n"
-    );
-
-
-    for (
-        const row
-        of rows
-    ) {
-
+    for (const row of rows) {
         let payload;
 
         try {
-
-            payload =
-                parsePayload(row);
-
+            payload = parsePayload(row);
         } catch (err) {
-
-            console.error(
-                "VD5 FAULT REPORT PAYLOAD ERROR:",
-                row.id,
-                err.message
-            );
+            console.error("VD5 FAULT REPORT PAYLOAD ERROR:", row.id, err.message);
 
             continue;
         }
 
+        const st1 = payload?.ST1 ?? 0;
 
-        const st1 =
-            payload?.ST1 ?? 0;
+        const st2 = payload?.ST2 ?? 0;
 
-        const st2 =
-            payload?.ST2 ?? 0;
-
-        const st3 =
-            payload?.ST3 ?? 0;
-
+        const st3 = payload?.ST3 ?? 0;
 
         const csvRow = [
-
-            formatReportDate(
-                row.created_at
-            ),
-
+            formatReportDate(row.created_at),
 
             // =========================================
             // ST1
             // =========================================
 
-            csvBoolean(
-                bitIsSet(st1, 0)
-            ),
+            csvBoolean(bitIsSet(st1, 0)),
 
-            csvBoolean(
-                bitIsSet(st1, 1)
-            ),
+            csvBoolean(bitIsSet(st1, 1)),
 
-            csvBoolean(
-                bitIsSet(st1, 2)
-            ),
+            csvBoolean(bitIsSet(st1, 2)),
 
-            csvBoolean(
-                bitIsSet(st1, 3)
-            ),
+            csvBoolean(bitIsSet(st1, 3)),
 
-            csvBoolean(
-                bitIsSet(st1, 4)
-            ),
+            csvBoolean(bitIsSet(st1, 4)),
 
-            csvBoolean(
-                bitIsSet(st1, 5)
-            ),
+            csvBoolean(bitIsSet(st1, 5)),
 
-            csvBoolean(
-                bitIsSet(st1, 6)
-            ),
-
+            csvBoolean(bitIsSet(st1, 6)),
 
             // =========================================
             // ST2
             // =========================================
 
-            csvBoolean(
-                bitIsSet(st2, 0)
-            ),
+            csvBoolean(bitIsSet(st2, 0)),
 
-            csvBoolean(
-                bitIsSet(st2, 1)
-            ),
+            csvBoolean(bitIsSet(st2, 1)),
 
-            csvBoolean(
-                bitIsSet(st2, 2)
-            ),
+            csvBoolean(bitIsSet(st2, 2)),
 
-            csvBoolean(
-                bitIsSet(st2, 3)
-            ),
+            csvBoolean(bitIsSet(st2, 3)),
 
-            csvBoolean(
-                bitIsSet(st2, 4)
-            ),
+            csvBoolean(bitIsSet(st2, 4)),
 
-            csvBoolean(
-                bitIsSet(st2, 5)
-            ),
-
+            csvBoolean(bitIsSet(st2, 5)),
 
             // =========================================
             // ST3
             // =========================================
 
-            csvBoolean(
-                bitIsSet(st3, 0)
-            ),
+            csvBoolean(bitIsSet(st3, 0)),
 
-            csvBoolean(
-                bitIsSet(st3, 1)
-            ),
+            csvBoolean(bitIsSet(st3, 1)),
 
-            csvBoolean(
-                bitIsSet(st3, 3)
-            ),
-
+            csvBoolean(bitIsSet(st3, 3)),
 
             // =========================================
             // TELEMETRY
@@ -3200,19 +2719,12 @@ function writeVD5FaultReport(
             payload?.PPOW ?? "",
 
             payload?.TEMP ?? "",
-            payload?.POW ?? ""
+            payload?.POW ?? "",
         ];
 
-
-        res.write(
-            csvRow
-                .map(csvValue)
-                .join(",") +
-            "\n"
-        );
+        res.write(csvRow.map(csvValue).join(",") + "\n");
     }
 }
-
 
 // =====================================================
 // VD7 FAULT REPORT
@@ -3224,15 +2736,9 @@ function writeVD5FaultReport(
 // bit definitions have not yet been provided.
 // =====================================================
 
-function writeVD7FaultReport(
-    res,
-    rows
-) {
-
+function writeVD7FaultReport(res, rows) {
     const headers = [
-
         "Created At (dd-MM-yyyy.HH:mm:ss)",
-
 
         // =============================================
         // STATUS 1
@@ -3246,7 +2752,6 @@ function writeVD7FaultReport(
         "High Residual Current",
         "Over Temperature",
 
-
         // =============================================
         // STATUS 2
         // =============================================
@@ -3258,7 +2763,6 @@ function writeVD7FaultReport(
         "PV2 Over-Voltage",
         "PV2 Under-Voltage",
         "PV2 Over-Current",
-
 
         // =============================================
         // STATUS 3
@@ -3275,7 +2779,6 @@ function writeVD7FaultReport(
 
         "DC Voltage Unbalanced",
 
-
         // =============================================
         // STATUS 4 - ANALYSIS
         // =============================================
@@ -3290,7 +2793,6 @@ function writeVD7FaultReport(
         "PV2 Over-Current Analysis",
 
         "DC Bus Over-Voltage Analysis",
-
 
         // =============================================
         // TELEMETRY
@@ -3329,75 +2831,36 @@ function writeVD7FaultReport(
         "Power Factor",
         "Export Power (W)",
 
-        "Inverter Status"
+        "Inverter Status",
     ];
 
+    res.write(headers.map(csvValue).join(",") + "\n");
 
-    res.write(
-        headers
-            .map(csvValue)
-            .join(",") +
-        "\n"
-    );
-
-
-    for (
-        const row
-        of rows
-    ) {
-
+    for (const row of rows) {
         let payload;
 
         try {
-
-            payload =
-                parsePayload(row);
-
+            payload = parsePayload(row);
         } catch (err) {
-
-            console.error(
-                "VD7 FAULT REPORT PAYLOAD ERROR:",
-                row.id,
-                err.message
-            );
+            console.error("VD7 FAULT REPORT PAYLOAD ERROR:", row.id, err.message);
 
             continue;
         }
 
+        const st1 = payload?.ST1 ?? 0;
 
-        const st1 =
-            payload?.ST1 ?? 0;
+        const st2 = payload?.ST2 ?? 0;
 
-        const st2 =
-            payload?.ST2 ?? 0;
+        const st3 = payload?.ST3 ?? 0;
 
-        const st3 =
-            payload?.ST3 ?? 0;
+        const st4 = payload?.ST4 ?? 0;
 
-        const st4 =
-            payload?.ST4 ?? 0;
+        const ist = Number(payload?.IST);
 
-
-        const ist =
-            Number(
-                payload?.IST
-            );
-
-
-        const inverterStatus =
-            ist === 1
-                ? "ON"
-                : ist === 0
-                    ? "OFF"
-                    : "";
-
+        const inverterStatus = ist === 1 ? "ON" : ist === 0 ? "OFF" : "";
 
         const csvRow = [
-
-            formatReportDate(
-                row.created_at
-            ),
-
+            formatReportDate(row.created_at),
 
             // =========================================
             // ST1
@@ -3412,34 +2875,19 @@ function writeVD7FaultReport(
             // bit 7 always 0
             // =========================================
 
-            csvBoolean(
-                bitIsSet(st1, 0)
-            ),
+            csvBoolean(bitIsSet(st1, 0)),
 
-            csvBoolean(
-                bitIsSet(st1, 1)
-            ),
+            csvBoolean(bitIsSet(st1, 1)),
 
-            csvBoolean(
-                bitIsSet(st1, 2)
-            ),
+            csvBoolean(bitIsSet(st1, 2)),
 
-            csvBoolean(
-                bitIsSet(st1, 3)
-            ),
+            csvBoolean(bitIsSet(st1, 3)),
 
-            csvBoolean(
-                bitIsSet(st1, 4)
-            ),
+            csvBoolean(bitIsSet(st1, 4)),
 
-            csvBoolean(
-                bitIsSet(st1, 5)
-            ),
+            csvBoolean(bitIsSet(st1, 5)),
 
-            csvBoolean(
-                bitIsSet(st1, 6)
-            ),
-
+            csvBoolean(bitIsSet(st1, 6)),
 
             // =========================================
             // ST2
@@ -3454,30 +2902,17 @@ function writeVD7FaultReport(
             // bit 7 PV2 OC
             // =========================================
 
-            csvBoolean(
-                bitIsSet(st2, 1)
-            ),
+            csvBoolean(bitIsSet(st2, 1)),
 
-            csvBoolean(
-                bitIsSet(st2, 2)
-            ),
+            csvBoolean(bitIsSet(st2, 2)),
 
-            csvBoolean(
-                bitIsSet(st2, 3)
-            ),
+            csvBoolean(bitIsSet(st2, 3)),
 
-            csvBoolean(
-                bitIsSet(st2, 5)
-            ),
+            csvBoolean(bitIsSet(st2, 5)),
 
-            csvBoolean(
-                bitIsSet(st2, 6)
-            ),
+            csvBoolean(bitIsSet(st2, 6)),
 
-            csvBoolean(
-                bitIsSet(st2, 7)
-            ),
-
+            csvBoolean(bitIsSet(st2, 7)),
 
             // =========================================
             // ST3
@@ -3491,34 +2926,19 @@ function writeVD7FaultReport(
             // bit 6 DC voltage balancing
             // =========================================
 
-            csvBoolean(
-                bitIsSet(st3, 0)
-            ),
+            csvBoolean(bitIsSet(st3, 0)),
 
-            csvBoolean(
-                bitIsSet(st3, 1)
-            ),
+            csvBoolean(bitIsSet(st3, 1)),
 
-            csvBoolean(
-                bitIsSet(st3, 2)
-            ),
+            csvBoolean(bitIsSet(st3, 2)),
 
-            csvBoolean(
-                bitIsSet(st3, 3)
-            ),
+            csvBoolean(bitIsSet(st3, 3)),
 
-            csvBoolean(
-                bitIsSet(st3, 4)
-            ),
+            csvBoolean(bitIsSet(st3, 4)),
 
-            csvBoolean(
-                bitIsSet(st3, 5)
-            ),
+            csvBoolean(bitIsSet(st3, 5)),
 
-            csvBoolean(
-                bitIsSet(st3, 6)
-            ),
-
+            csvBoolean(bitIsSet(st3, 6)),
 
             // =========================================
             // ST4
@@ -3526,34 +2946,19 @@ function writeVD7FaultReport(
             // Analysis bits
             // =========================================
 
-            csvBoolean(
-                bitIsSet(st4, 0)
-            ),
+            csvBoolean(bitIsSet(st4, 0)),
 
-            csvBoolean(
-                bitIsSet(st4, 1)
-            ),
+            csvBoolean(bitIsSet(st4, 1)),
 
-            csvBoolean(
-                bitIsSet(st4, 2)
-            ),
+            csvBoolean(bitIsSet(st4, 2)),
 
-            csvBoolean(
-                bitIsSet(st4, 3)
-            ),
+            csvBoolean(bitIsSet(st4, 3)),
 
-            csvBoolean(
-                bitIsSet(st4, 4)
-            ),
+            csvBoolean(bitIsSet(st4, 4)),
 
-            csvBoolean(
-                bitIsSet(st4, 5)
-            ),
+            csvBoolean(bitIsSet(st4, 5)),
 
-            csvBoolean(
-                bitIsSet(st4, 6)
-            ),
-
+            csvBoolean(bitIsSet(st4, 6)),
 
             // =========================================
             // TELEMETRY
@@ -3592,108 +2997,48 @@ function writeVD7FaultReport(
             payload?.PF ?? "",
             payload?.EXPW ?? "",
 
-            inverterStatus
+            inverterStatus,
         ];
 
-
-        res.write(
-            csvRow
-                .map(csvValue)
-                .join(",") +
-            "\n"
-        );
+        res.write(csvRow.map(csvValue).join(",") + "\n");
     }
 }
-
 
 // =====================================================
 // FAULT REPORT DISPATCHER
 // =====================================================
 
-function writeFaultReport(
-    res,
-    rows,
-    deviceType
-) {
-
-    if (
-        deviceType === 7
-    ) {
-
-        return writeVD7FaultReport(
-            res,
-            rows
-        );
+function writeFaultReport(res, rows, deviceType) {
+    if (deviceType === 7) {
+        return writeVD7FaultReport(res, rows);
     }
 
-
-    return writeVD5FaultReport(
-        res,
-        rows
-    );
+    return writeVD5FaultReport(res, rows);
 }
-
 
 // =====================================================
 // MYSQL DATE -> LOCAL DATE
 // =====================================================
 
 function mysqlDateToLocalDate(value) {
+    const [year, month, day] = String(value).slice(0, 10).split("-").map(Number);
 
-    const [
-        year,
-        month,
-        day
-    ] =
-        String(value)
-            .slice(0, 10)
-            .split("-")
-            .map(Number);
-
-    return new Date(
-        year,
-        month - 1,
-        day,
-        0,
-        0,
-        0,
-        0
-    );
+    return new Date(year, month - 1, day, 0, 0, 0, 0);
 }
-
 
 // =====================================================
 // FORMAT MYSQL DATE
 // =====================================================
 
-function formatMysqlDate(
-    date
-) {
+function formatMysqlDate(date) {
+    const year = date.getFullYear();
 
-    const year =
-        date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
 
-    const month =
-        String(
-            date.getMonth() + 1
-        ).padStart(
-            2,
-            "0"
-        );
+    const day = String(date.getDate()).padStart(2, "0");
 
-    const day =
-        String(
-            date.getDate()
-        ).padStart(
-            2,
-            "0"
-        );
-
-    return (
-        `${year}-${month}-${day}`
-    );
+    return `${year}-${month}-${day}`;
 }
-
 
 // =====================================================
 // GENERATION HISTORY REPORT
@@ -3737,7 +3082,6 @@ function formatMysqlDate(
 //             ]
 //         );
 
-
 //     if (
 //         firstRows.length === 0
 //     ) {
@@ -3750,12 +3094,10 @@ function formatMysqlDate(
 //             });
 //     }
 
-
 //     const firstAvailableDate =
 //         mysqlDateToLocalDate(
 //             firstRows[0].record_date
 //         );
-
 
 //     const effectiveStart =
 //         start <
@@ -3764,7 +3106,6 @@ function formatMysqlDate(
 //             ? firstAvailableDate
 
 //             : start;
-
 
 //     // =====================================================
 //     // GET CUF HISTORY
@@ -3805,7 +3146,6 @@ function formatMysqlDate(
 //             ]
 //         );
 
-
 //     if (
 //         rows.length === 0
 //     ) {
@@ -3817,7 +3157,6 @@ function formatMysqlDate(
 //                     "No generation history available for selected period"
 //             });
 //     }
-
 
 //     // =====================================================
 //     // FILE NAME
@@ -3833,10 +3172,8 @@ function formatMysqlDate(
 //             end
 //         );
 
-
 //     const filename =
 //         `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
-
 
 //     res.setHeader(
 //         "Content-Type",
@@ -3848,12 +3185,10 @@ function formatMysqlDate(
 //         `attachment; filename="${filename}"`
 //     );
 
-
 //     // Excel UTF-8 BOM
 //     res.write(
 //         "\uFEFF"
 //     );
-
 
 //     // =====================================================
 //     // METADATA
@@ -3885,7 +3220,6 @@ function formatMysqlDate(
 
 //     res.write("\n");
 
-
 //     // =====================================================
 //     // HEADERS
 //     // =====================================================
@@ -3905,14 +3239,12 @@ function formatMysqlDate(
 //         "yearly_cuf"
 //     ];
 
-
 //     res.write(
 //         headers
 //             .map(csvValue)
 //             .join(",") +
 //         "\n"
 //     );
-
 
 //     // =====================================================
 //     // ROWS
@@ -3940,7 +3272,6 @@ function formatMysqlDate(
 //             row.yearly_cuf
 //         ];
 
-
 //         res.write(
 //             csvRow
 //                 .map(csvValue)
@@ -3949,23 +3280,20 @@ function formatMysqlDate(
 //         );
 //     }
 
-
 //     return res.end();
 // }
 
-
 async function generateGenerationHistoryReport({
     res,
-    imei,
+    // imei,
+    invSerial,
     serialNumber,
     reportType,
     start,
     end,
     capacityKw,
-    firstEnergyAt
-
+    firstEnergyAt,
 }) {
-
     // =====================================================
     // CUF HELPER
     // =====================================================
@@ -3997,7 +3325,6 @@ async function generateGenerationHistoryReport({
     //     );
     // }
 
-
     // =====================================================
     // FIRST AVAILABLE DAILY ENERGY RECORD
     // =====================================================
@@ -4012,47 +3339,32 @@ async function generateGenerationHistoryReport({
 
         FROM daily_energy
 
-        WHERE imei = ?
+        WHERE inv_serial = ?
 
         ORDER BY record_date ASC
 
         LIMIT 1
         `,
-        [imei]
+        [invSerial],
     );
 
-
     if (firstRows.length === 0) {
-
         return res.status(404).json({
-            error:
-                "No generation history available for this device"
+            error: "No generation history available for this device",
         });
     }
 
+    const firstAvailableDate = mysqlDateToLocalDate(firstRows[0].record_date);
 
-    const firstAvailableDate =
-        mysqlDateToLocalDate(
-            firstRows[0].record_date
-        );
-
-
-    const effectiveStart =
-        start < firstAvailableDate
-            ? firstAvailableDate
-            : start;
-
+    const effectiveStart = start < firstAvailableDate ? firstAvailableDate : start;
 
     // =====================================================
     // REPORT DATE RANGE
     // =====================================================
 
-    const startDate =
-        formatMysqlDate(effectiveStart);
+    const startDate = formatMysqlDate(effectiveStart);
 
-    const endDate =
-        formatMysqlDate(end);
-
+    const endDate = formatMysqlDate(end);
 
     // =====================================================
     // FETCH GENERATION HISTORY
@@ -4063,9 +3375,7 @@ async function generateGenerationHistoryReport({
     // year-to-date generation calculations.
     // =====================================================
 
-    const calculationStart =
-        `${effectiveStart.getFullYear()}-01-01`;
-
+    const calculationStart = `${effectiveStart.getFullYear()}-01-01`;
 
     const [historyRows] = await pool.execute(
         `
@@ -4084,19 +3394,14 @@ async function generateGenerationHistoryReport({
 
         FROM daily_energy
 
-        WHERE imei = ?
+        WHERE inv_serial = ?
           AND record_date >= ?
           AND record_date <= ?
 
         ORDER BY record_date ASC
         `,
-        [
-            imei,
-            calculationStart,
-            endDate
-        ]
+        [invSerial, calculationStart, endDate],
     );
-
 
     // =====================================================
     // CALCULATE DAILY, MONTHLY AND YEARLY CUF
@@ -4112,55 +3417,38 @@ async function generateGenerationHistoryReport({
 
     const rows = [];
 
-
     for (const row of historyRows) {
+        const dateKey = row.record_date;
 
-        const dateKey =
-            row.record_date;
+        const monthKey = dateKey.slice(0, 7);
 
-        const monthKey =
-            dateKey.slice(0, 7);
+        const yearKey = dateKey.slice(0, 4);
 
-        const yearKey =
-            dateKey.slice(0, 4);
+        const dailyGeneration = Number(row.generated_kwh);
 
-
-        const dailyGeneration =
-            Number(row.generated_kwh);
-
-
-        if (
-            !Number.isFinite(dailyGeneration) ||
-            dailyGeneration < 0
-        ) {
+        if (!Number.isFinite(dailyGeneration) || dailyGeneration < 0) {
             continue;
         }
-
 
         // Reset yearly accumulator.
 
         if (currentYear !== yearKey) {
-
             currentYear = yearKey;
 
             yearlyGeneration = 0;
         }
 
-
         // Reset monthly accumulator.
 
         if (currentMonth !== monthKey) {
-
             currentMonth = monthKey;
 
             monthlyGeneration = 0;
         }
 
-
         monthlyGeneration += dailyGeneration;
 
         yearlyGeneration += dailyGeneration;
-
 
         // Historical records before the selected report
         // range contribute to CUF, but not CSV rows.
@@ -4169,118 +3457,67 @@ async function generateGenerationHistoryReport({
             continue;
         }
 
-
         // =================================================
         // DATE BOUNDARIES
         // =================================================
 
-        const dayStart =
-            mysqlDateToLocalDate(dateKey);
+        const dayStart = mysqlDateToLocalDate(dateKey);
 
+        const nextDay = new Date(dayStart);
 
-        const nextDay =
-            new Date(dayStart);
-
-        nextDay.setDate(
-            nextDay.getDate() + 1
-        );
-
+        nextDay.setDate(nextDay.getDate() + 1);
 
         // Completed days use the end of the day.
         // Today uses the current time.
 
-        const calculationEnd =
-            new Date(
-                Math.min(
-                    nextDay.getTime(),
-                    now.getTime()
-                )
-            );
+        const calculationEnd = new Date(Math.min(nextDay.getTime(), now.getTime()));
 
+        const monthStart = new Date(dayStart.getFullYear(), dayStart.getMonth(), 1);
 
-        const monthStart = new Date(
-            dayStart.getFullYear(),
-            dayStart.getMonth(),
-            1
-        );
+        const yearStart = new Date(dayStart.getFullYear(), 0, 1);
 
+        const dailyHours = (calculationEnd.getTime() - dayStart.getTime()) / 3600000;
 
-        const yearStart = new Date(
-            dayStart.getFullYear(),
-            0,
-            1
-        );
+        const monthlyHours = (calculationEnd.getTime() - monthStart.getTime()) / 3600000;
 
-
-        const dailyHours =
-            (
-                calculationEnd.getTime() -
-                dayStart.getTime()
-            ) / 3600000;
-
-
-        const monthlyHours =
-            (
-                calculationEnd.getTime() -
-                monthStart.getTime()
-            ) / 3600000;
-
-
-        const yearlyHours =
-            (
-                calculationEnd.getTime() -
-                yearStart.getTime()
-            ) / 3600000;
-
+        const yearlyHours = (calculationEnd.getTime() - yearStart.getTime()) / 3600000;
 
         // =================================================
         // BUILD REPORT ROW
         // =================================================
-rows.push({
+        rows.push({
+            record_date: dateKey,
 
-    record_date: dateKey,
+            updated_at: row.updated_at,
 
-    updated_at: row.updated_at,
+            daily_generated_kwh: Number(dailyGeneration.toFixed(3)),
 
-    daily_generated_kwh:
-        Number(
-            dailyGeneration.toFixed(3)
-        ),
+            cumulative_generation_kwh: row.end_lkwh,
 
-    cumulative_generation_kwh:
-        row.end_lkwh,
+            daily_cuf: calculatePeriodCUF(
+                dailyGeneration,
+                capacityKw,
+                dayStart,
+                calculationEnd,
+                firstEnergyAt,
+            ),
 
+            monthly_cuf: calculatePeriodCUF(
+                monthlyGeneration,
+                capacityKw,
+                monthStart,
+                calculationEnd,
+                firstEnergyAt,
+            ),
 
-    daily_cuf:
-        calculatePeriodCUF(
-            dailyGeneration,
-            capacityKw,
-            dayStart,
-            calculationEnd,
-            firstEnergyAt
-        ),
-
-
-    monthly_cuf:
-        calculatePeriodCUF(
-            monthlyGeneration,
-            capacityKw,
-            monthStart,
-            calculationEnd,
-            firstEnergyAt
-        ),
-
-
-    yearly_cuf:
-        calculatePeriodCUF(
-            yearlyGeneration,
-            capacityKw,
-            yearStart,
-            calculationEnd,
-            firstEnergyAt
-        )
-
-});
+            yearly_cuf: calculatePeriodCUF(
+                yearlyGeneration,
+                capacityKw,
+                yearStart,
+                calculationEnd,
+                firstEnergyAt,
+            ),
+        });
 
         // rows.push({
 
@@ -4317,99 +3554,63 @@ rows.push({
         // });
     }
 
-
     // =====================================================
     // CHECK REPORT DATA
     // =====================================================
 
     if (rows.length === 0) {
-
         return res.status(404).json({
-            error:
-                "No generation history available for selected period"
+            error: "No generation history available for selected period",
         });
     }
-
 
     // =====================================================
     // FILE NAME
     // =====================================================
 
-    const fromDate =
-        formatFilenameDate(effectiveStart);
+    const fromDate = formatFilenameDate(effectiveStart);
 
-    const toDate =
-        formatFilenameDate(end);
-
+    const toDate = formatFilenameDate(end);
 
     // const filename =
     //     `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
-    const filename =
-    buildReportFilename(
-        serialNumber,
-        reportType,
-        fromDate,
-        toDate
-    );
-
+    const filename = buildReportFilename(serialNumber, reportType, fromDate, toDate);
 
     // =====================================================
     // RESPONSE HEADERS
     // =====================================================
 
-    res.setHeader(
-        "Content-Type",
-        "text/csv; charset=utf-8"
-    );
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
 
-    res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="${filename}"`
-    );
-
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
 
     // Excel UTF-8 BOM
 
     res.write("\uFEFF");
 
-
     // =====================================================
     // METADATA
     // =====================================================
 
-    res.write(
-        `Report Type:,${csvValue(reportType)}\n`
-    );
+    res.write(`Report Type:,${csvValue(reportType)}\n`);
 
     // res.write(
     //     `IMEI:,${csvValue(imei)}\n`
     // );
 
-    res.write(
-    `Serial Number:,${csvValue(serialNumber || "N/A")}\n`
-);
+    res.write(`Serial Number:,${csvValue(serialNumber || "N/A")}\n`);
 
-    res.write(
-        `From:,${csvValue(
-            formatReportDate(effectiveStart)
-        )}\n`
-    );
+    res.write(`From:,${csvValue(formatReportDate(effectiveStart))}\n`);
 
-    res.write(
-        `To:,${csvValue(
-            formatReportDate(end)
-        )}\n`
-    );
+    res.write(`To:,${csvValue(formatReportDate(end))}\n`);
 
     res.write("\n");
-
 
     // =====================================================
     // CSV HEADERS
     // =====================================================
 
     const headers = [
-
         "Created At (dd-MM-yyyy.HH:mm:ss)",
 
         "tkWh",
@@ -4420,23 +3621,17 @@ rows.push({
 
         "monthly_cuf",
 
-        "yearly_cuf"
+        "yearly_cuf",
     ];
 
-
-    res.write(
-        headers.map(csvValue).join(",") + "\n"
-    );
-
+    res.write(headers.map(csvValue).join(",") + "\n");
 
     // =====================================================
     // WRITE CSV ROWS
     // =====================================================
 
     for (const row of rows) {
-
         const csvRow = [
-
             formatReportDate(row.updated_at),
 
             row.daily_generated_kwh,
@@ -4447,15 +3642,11 @@ rows.push({
 
             row.monthly_cuf,
 
-            row.yearly_cuf
+            row.yearly_cuf,
         ];
 
-
-        res.write(
-            csvRow.map(csvValue).join(",") + "\n"
-        );
+        res.write(csvRow.map(csvValue).join(",") + "\n");
     }
-
 
     return res.end();
 }
@@ -4464,41 +3655,29 @@ rows.push({
 // DOWNLOAD REPORT
 // =====================================================
 
-exports.downloadReport =
-async (req, res) => {
-
+exports.downloadReport = async (req, res) => {
     try {
-
         // =================================================
         // IMEI
         // =================================================
 
-        const imeiParam =
-            String(
-                req.query.imei || ""
-            ).trim();
-
+        const imeiParam = String(req.query.imei || "").trim();
 
         // =================================================
         // REQUEST VALUES
         // =================================================
 
-        const reportType =
-            req.query.report_type;
+        const reportType = req.query.report_type;
 
-        const startRaw =
-            req.query.start;
+        const startRaw = req.query.start;
 
-        const endRaw =
-            req.query.end;
-
+        const endRaw = req.query.end;
 
         // =================================================
         // ALLOWED REPORT TYPES
         // =================================================
 
         const allowedTypes = [
-
             "inverter-data",
 
             "event-fault-log",
@@ -4507,55 +3686,29 @@ async (req, res) => {
 
             "generation-1-month",
 
-            "generation-3-months"
+            "generation-3-months",
         ];
 
-
         const isGenerationReport =
+            reportType === "generation-7-days" ||
+            reportType === "generation-1-month" ||
+            reportType === "generation-3-months";
 
-            reportType ===
-                "generation-7-days" ||
-
-            reportType ===
-                "generation-1-month" ||
-
-            reportType ===
-                "generation-3-months";
-
-
-        if (
-            !allowedTypes.includes(
-                reportType
-            )
-        ) {
-
-            return res
-                .status(400)
-                .json({
-                    error:
-                        "Invalid report type"
-                });
+        if (!allowedTypes.includes(reportType)) {
+            return res.status(400).json({
+                error: "Invalid report type",
+            });
         }
-
 
         // =================================================
         // IMEI VALIDATION
         // =================================================
 
-        if (
-            !/^\d{15}$/.test(
-                imeiParam
-            )
-        ) {
-
-            return res
-                .status(400)
-                .json({
-                    error:
-                        "Invalid imei"
-                });
+        if (!/^\d{15}$/.test(imeiParam)) {
+            return res.status(400).json({
+                error: "Invalid imei",
+            });
         }
-
 
         // =================================================
         // DATES
@@ -4564,74 +3717,33 @@ async (req, res) => {
         // manually selected start/end values.
         // =================================================
 
-        let requestedStart =
-            null;
+        let requestedStart = null;
 
-        let requestedEnd =
-            null;
+        let requestedEnd = null;
 
-
-        if (
-            !isGenerationReport
-        ) {
-
-            if (
-                !startRaw ||
-                !endRaw
-            ) {
-
-                return res
-                    .status(400)
-                    .json({
-                        error:
-                            "Start and end date are required"
-                    });
+        if (!isGenerationReport) {
+            if (!startRaw || !endRaw) {
+                return res.status(400).json({
+                    error: "Start and end date are required",
+                });
             }
 
+            requestedStart = new Date(startRaw);
 
-            requestedStart =
-                new Date(
-                    startRaw
-                );
+            requestedEnd = new Date(endRaw);
 
-            requestedEnd =
-                new Date(
-                    endRaw
-                );
-
-
-            if (
-                Number.isNaN(
-                    requestedStart.getTime()
-                ) ||
-                Number.isNaN(
-                    requestedEnd.getTime()
-                )
-            ) {
-
-                return res
-                    .status(400)
-                    .json({
-                        error:
-                            "Invalid date range"
-                    });
+            if (Number.isNaN(requestedStart.getTime()) || Number.isNaN(requestedEnd.getTime())) {
+                return res.status(400).json({
+                    error: "Invalid date range",
+                });
             }
 
-
-            if (
-                requestedStart >=
-                requestedEnd
-            ) {
-
-                return res
-                    .status(400)
-                    .json({
-                        error:
-                            "End date must be after start date"
-                    });
+            if (requestedStart >= requestedEnd) {
+                return res.status(400).json({
+                    error: "End date must be after start date",
+                });
             }
         }
-
 
         // =================================================
         // FETCH DEVICE
@@ -4657,112 +3769,196 @@ async (req, res) => {
         //         ]
         //     );
 
+        //         const [deviceRows] =
+        //             await pool.execute(
+        //                 `
+        //                 SELECT
+        //     id,
+        //     imei,
+        //     solution,
+        //     device_version,
+        //     rated_capacity_kw,
+        //         first_energy_at
 
-//         const [deviceRows] =
-//             await pool.execute(
-//                 `
-//                 SELECT
-//     id,
-//     imei,
-//     solution,
-//     device_version,
-//     rated_capacity_kw,
-//         first_energy_at
+        // FROM devices
 
+        // WHERE imei = ?
 
-// FROM devices
+        // LIMIT 1
+        //                 `,
+        //                 [
+        //                     imeiParam
+        //                 ]
+        //             );
+        // #OLD CODE
+        // const [deviceRows] =
+        //     await pool.execute(
+        //         `
+        //         SELECT
+        //             d.id,
+        //             d.imei,
+        //             d.solution,
+        //             d.device_version,
+        //             d.rated_capacity_kw,
+        //             d.first_energy_at,
+        //             il.serial_number
+        //         FROM devices AS d
+        //         LEFT JOIN imei_list AS il
+        //             ON d.imei = il.imei
+        //         WHERE d.imei = ?
+        //         LIMIT 1
+        //         `,
+        //         [
+        //             imeiParam
+        //         ]
+        //     );
+        // OLD CODE END
 
-// WHERE imei = ?
+        // ACCORDING TO NEW TABLE STRUCTURE
 
-// LIMIT 1
-//                 `,
-//                 [
-//                     imeiParam
-//                 ]
-//             );
-
-const [deviceRows] =
-    await pool.execute(
-        `
+        const [deviceRows] = await pool.execute(
+            `
         SELECT
+
             d.id,
+
             d.imei,
+
             d.solution,
+
             d.device_version,
-            d.rated_capacity_kw,
-            d.first_energy_at,
-            il.serial_number
+
+            il.serial_number,
+
+            i.inv_serial,
+
+            i.rated_capacity_kw,
+
+            i.first_energy_at
+
         FROM devices AS d
+
         LEFT JOIN imei_list AS il
+
             ON d.imei = il.imei
+
+        LEFT JOIN device_inverters AS di
+
+            ON d.imei = di.imei
+
+            AND di.removed_at IS NULL
+
+        LEFT JOIN inverters AS i
+
+            ON di.inv_serial = i.inv_serial
+
         WHERE d.imei = ?
+
         LIMIT 1
         `,
-        [
-            imeiParam
-        ]
-    );
-        if (
-            deviceRows.length === 0
-        ) {
-
-            return res
-                .status(404)
-                .json({
-                    error:
-                        "Device not found"
-                });
+            [imeiParam],
+        );
+        if (deviceRows.length === 0) {
+            return res.status(404).json({
+                error: "Device not found",
+            });
         }
 
+        const device = deviceRows[0];
 
-        const device =
-            deviceRows[0];
-
-        const imei =
-            device.imei;
-
+        const imei = device.imei;
 
         // =================================================
         // GENERATION REPORT
         //
         // Common VD5 + VD7 normalized cuf_history.
         // =================================================
+        // OLD CODE
+        // if (
+        //     isGenerationReport
+        // ) {
 
-        if (
-            isGenerationReport
-        ) {
+        //     const {
+        //         start,
+        //         end
+        //     } =
+        //         getGenerationDateRange(
+        //             reportType
+        //         );
+
+        //     return await generateGenerationHistoryReport({
+        //         res,
+        //         imei,
+        //         serialNumber: device.serial_number,
+        //         reportType,
+        //         start,
+        //         end,
+        //         capacityKw: device.rated_capacity_kw,
+        //         firstEnergyAt: device.first_energy_at
+
+        //     });
+        // }
+        // OLD CODE END
+
+        // =====================================================
+        // GENERATION REPORT
+        //
+        // Generation history is stored using inverter serial.
+        //
+        // Common normalized generation and CUF calculations
+        // for VD5 and VD7.
+        // =====================================================
+
+        if (isGenerationReport) {
+            // =================================================
+            // VERIFY INVERTER ASSIGNMENT
+            // =================================================
+
+            if (!device.inv_serial) {
+                return res.status(404).json({
+                    error: "No inverter assigned to this device",
+                });
+            }
+
+            // =================================================
+            // GET AUTOMATIC REPORT DATES
+            // =================================================
 
             const {
                 start,
-                end
-            } =
-                getGenerationDateRange(
-                    reportType
-                );
 
+                end,
+            } = getGenerationDateRange(reportType);
+
+            // =================================================
+            // GENERATE CSV REPORT
+            // =================================================
 
             return await generateGenerationHistoryReport({
                 res,
-                imei,
+
+                invSerial: device.inv_serial,
+
                 serialNumber: device.serial_number,
+
                 reportType,
+
                 start,
+
                 end,
+
                 capacityKw: device.rated_capacity_kw,
-                firstEnergyAt: device.first_energy_at
 
-
+                firstEnergyAt: device.first_energy_at,
             });
         }
-
 
         // =================================================
         // FIRST AVAILABLE MESSAGE
         // =================================================
 
-        const [firstRows] =
-            await pool.execute(
-                `
+        const [firstRows] = await pool.execute(
+            `
                 SELECT
                     created_at
 
@@ -4776,43 +3972,22 @@ const [deviceRows] =
 
                 LIMIT 1
                 `,
-                [
-                    imei
-                ]
-            );
+            [imei],
+        );
 
-
-        if (
-            firstRows.length === 0
-        ) {
-
-            return res
-                .status(404)
-                .json({
-                    error:
-                        "No data available for this device"
-                });
+        if (firstRows.length === 0) {
+            return res.status(404).json({
+                error: "No data available for this device",
+            });
         }
 
-
-        const firstAvailable =
-            new Date(
-                firstRows[0].created_at
-            );
-
+        const firstAvailable = new Date(firstRows[0].created_at);
 
         // =================================================
         // EFFECTIVE START
         // =================================================
 
-        const effectiveStart =
-            requestedStart <
-            firstAvailable
-
-                ? firstAvailable
-
-                : requestedStart;
-
+        const effectiveStart = requestedStart < firstAvailable ? firstAvailable : requestedStart;
 
         // =================================================
         // LATEST MESSAGE OF EACH DAY
@@ -4823,9 +3998,8 @@ const [deviceRows] =
         // use the latest data entry for each day.
         // =================================================
 
-        const [rows] =
-            await pool.execute(
-                `
+        const [rows] = await pool.execute(
+            `
                 SELECT
                     id,
                     payload,
@@ -4864,32 +4038,14 @@ const [deviceRows] =
                 ORDER BY
                     created_at ASC
                 `,
-                [
-                    imei,
+            [imei, toMysqlDateTime(effectiveStart), toMysqlDateTime(requestedEnd)],
+        );
 
-                    toMysqlDateTime(
-                        effectiveStart
-                    ),
-
-                    toMysqlDateTime(
-                        requestedEnd
-                    )
-                ]
-            );
-
-
-        if (
-            rows.length === 0
-        ) {
-
-            return res
-                .status(404)
-                .json({
-                    error:
-                        "No data available in selected date range"
-                });
+        if (rows.length === 0) {
+            return res.status(404).json({
+                error: "No data available in selected date range",
+            });
         }
-
 
         // =================================================
         // DETECT DEVICE TYPE
@@ -4900,191 +4056,89 @@ const [deviceRows] =
         let firstPayload;
 
         try {
-
-            firstPayload =
-                parsePayload(
-                    rows[0]
-                );
-
+            firstPayload = parsePayload(rows[0]);
         } catch (err) {
+            console.error("REPORT DEVICE TYPE PAYLOAD ERROR:", err.message);
 
-            console.error(
-                "REPORT DEVICE TYPE PAYLOAD ERROR:",
-                err.message
-            );
-
-
-            return res
-                .status(500)
-                .json({
-                    error:
-                        "Unable to determine device type"
-                });
+            return res.status(500).json({
+                error: "Unable to determine device type",
+            });
         }
 
+        const deviceType = getPayloadDeviceType(firstPayload);
 
-        const deviceType =
-            getPayloadDeviceType(
-                firstPayload
-            );
-
-
-        if (
-            deviceType !== 5 &&
-            deviceType !== 7
-        ) {
-
-            return res
-                .status(400)
-                .json({
-                    error:
-                        "Unsupported device type"
-                });
+        if (deviceType !== 5 && deviceType !== 7) {
+            return res.status(400).json({
+                error: "Unsupported device type",
+            });
         }
-
 
         // =================================================
         // FILE NAME
         // =================================================
 
-        const fromDate =
-            formatFilenameDate(
-                effectiveStart
-            );
+        const fromDate = formatFilenameDate(effectiveStart);
 
-        const toDate =
-            formatFilenameDate(
-                requestedEnd
-            );
-
+        const toDate = formatFilenameDate(requestedEnd);
 
         // const filename =
         //     `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
-        const filename =
-    buildReportFilename(
-        device.serial_number,
-        reportType,
-        fromDate,
-        toDate
-    );
-
+        const filename = buildReportFilename(device.serial_number, reportType, fromDate, toDate);
 
         // =================================================
         // RESPONSE HEADERS
         // =================================================
 
-        res.setHeader(
-            "Content-Type",
-            "text/csv; charset=utf-8"
-        );
+        res.setHeader("Content-Type", "text/csv; charset=utf-8");
 
-
-        res.setHeader(
-            "Content-Disposition",
-            `attachment; filename="${filename}"`
-        );
-
+        res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
 
         // Excel UTF-8 BOM
-        res.write(
-            "\uFEFF"
-        );
-
+        res.write("\uFEFF");
 
         // =================================================
         // FILE METADATA
         // =================================================
 
-        res.write(
-            `Report Type:,${csvValue(reportType)}\n`
-        );
+        res.write(`Report Type:,${csvValue(reportType)}\n`);
 
         // res.write(
         //                 `IMEI:,${csvValue(imei)}\n`
 
         // );
 
-
         // res.write(
         //     `Device Type:,VD${csvValue(deviceType)}\n`
         // );
 
+        res.write(`Serial Number:,${csvValue(device.serial_number || "N/A")}\n`);
 
-        res.write(
-    `Serial Number:,${csvValue(device.serial_number || "N/A")}\n`
-);
+        res.write(`From:,${csvValue(formatFilenameDate(effectiveStart))}\n`);
 
-        res.write(
-            `From:,${csvValue(
-                formatFilenameDate(
-                    effectiveStart
-                )
-            )}\n`
-        );
-
-        res.write(
-            `To:,${csvValue(
-                formatFilenameDate(
-                    requestedEnd
-                )
-            )}\n`
-        );
+        res.write(`To:,${csvValue(formatFilenameDate(requestedEnd))}\n`);
 
         res.write("\n");
-
 
         // =================================================
         // GENERATE SELECTED REPORT
         // =================================================
 
-        if (
-            reportType ===
-            "inverter-data"
-        ) {
-
-            writeInverterReport(
-                res,
-                rows,
-                deviceType
-            );
-
-        } else if (
-            reportType ===
-            "event-fault-log"
-        ) {
-
-            writeFaultReport(
-                res,
-                rows,
-                deviceType
-            );
+        if (reportType === "inverter-data") {
+            writeInverterReport(res, rows, deviceType);
+        } else if (reportType === "event-fault-log") {
+            writeFaultReport(res, rows, deviceType);
         }
 
-
         return res.end();
-
-
     } catch (err) {
+        console.error("REPORT DOWNLOAD ERROR:", err);
 
-        console.error(
-            "REPORT DOWNLOAD ERROR:",
-            err
-        );
-
-
-        if (
-            res.headersSent
-        ) {
-
+        if (res.headersSent) {
             return res.end();
         }
 
-
-        return res
-            .status(500)
-            .json({
-                error:
-                    "Failed to generate report"
-            });
+        return res.status(500).json({
+            error: "Failed to generate report",
+        });
     }
 };
