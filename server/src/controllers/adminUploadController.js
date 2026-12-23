@@ -1,6 +1,7 @@
 const ExcelJS = require("exceljs");
 const fs = require("fs");
 
+const pool = require("../config/database");
 const {
     processIMEIs
 } = require("../services/imeiUploadService");
@@ -55,6 +56,21 @@ function applyCorrections(rows, json) {
             serial: removeSpaces(corrected.serial).toUpperCase()
         };
     });
+}
+
+// An Excel with only IMEIs is fine on the Register Device page. Such
+// rows get registered: true if the logger is registered already, so
+// that the page does not call them a mistake.
+async function markRegistered(invalidList) {
+    const onlyImei = invalidList.filter((item) => item.imei && !item.serial);
+    if (onlyImei.length === 0) return;
+
+    const [rows] = await pool.query("SELECT imei FROM devices WHERE imei IN (?)", [
+        onlyImei.map((item) => item.imei)
+    ]);
+    const registered = new Set(rows.map((row) => row.imei));
+
+    for (const item of onlyImei) item.registered = registered.has(item.imei);
 }
 
 // Excel with only the rows that were not saved, as base64.
@@ -147,6 +163,8 @@ exports.uploadIMEIs = async (req, res) => {
 
         const correctedRows = applyCorrections(rows, req.body?.corrections);
         const result = await processIMEIs(correctedRows, save);
+        if (!save) await markRegistered(result.invalidList);
+
         const undoId = save ? uploadUndoService.rememberUpload(result) : null;
 
         // The good rows are saved by now, so a problem here must not

@@ -13,10 +13,12 @@
 // GET /api/admin/register/loggers?search=&page=1
 //   -> { loggers: [{ imei, serial }], total, pages }  newest first
 // GET /api/admin/register/imeis?search=
-//   -> { imeis }     all that match, for "Select all"
+//   -> { imeis, serials }   all that match, in the same order,
+//                           for "Select all"
 // POST /api/admin/register
 //      { imeis, solution, deviceVersion, deviceType }
-//   -> { registered }   how many of them were registered now
+//   -> { registered, loggers: [{ imei, serial }] }
+//     only those registered now, and how many they are
 //     deviceType  5 or 7, only needed for a new solution
 // =====================================================
 
@@ -154,11 +156,19 @@ exports.getWaitingImeis = async (req, res) => {
 
     try {
         const [rows] = await pool.execute(
-            `SELECT l.imei FROM imei_list AS l WHERE ${where} ORDER BY l.id DESC`,
+            `
+            SELECT l.imei, l.serial_number AS serial
+            FROM imei_list AS l
+            WHERE ${where}
+            ORDER BY l.id DESC
+            `,
             params,
         );
 
-        return res.json({ imeis: rows.map((row) => row.imei) });
+        return res.json({
+            imeis: rows.map((row) => row.imei),
+            serials: rows.map((row) => row.serial),
+        });
     } catch (err) {
         console.error("Waiting IMEIs failed:", err);
 
@@ -209,11 +219,15 @@ exports.registerLoggers = async (req, res) => {
 
         // Some may have been registered meanwhile, they are left out
         [waiting] = await pool.query(
-            `SELECT l.imei FROM imei_list AS l WHERE l.imei IN (?) AND ${WAITING}`,
+            `
+            SELECT l.imei, l.serial_number AS serial
+            FROM imei_list AS l
+            WHERE l.imei IN (?) AND ${WAITING}
+            `,
             [imeis],
         );
 
-        if (waiting.length === 0) return res.json({ registered: 0 });
+        if (waiting.length === 0) return res.json({ registered: 0, loggers: [] });
 
         // One INSERT: either all of them are saved or none
         await pool.query(
@@ -245,5 +259,5 @@ exports.registerLoggers = async (req, res) => {
         console.error("MQTT subscription failed:", err);
     }
 
-    return res.json({ registered: waiting.length });
+    return res.json({ registered: waiting.length, loggers: waiting });
 };
