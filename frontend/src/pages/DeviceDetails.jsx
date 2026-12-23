@@ -788,6 +788,7 @@
 
 
 
+import DetailsCard from "../components/DetailsCard";
 import DeviceInfo from "../components/DeviceInfo";
 import DownloadReportCard from "../components/DownloadReportCard";
 import Footer from "../components/Footer";
@@ -986,39 +987,6 @@ const device =
   }
 
 
-  const statusText =
-    inverterOn
-      ? "ON"
-      : "OFF";
-
-
-  const statusColor =
-    inverterOn
-      ? P.green
-      : P.red;
-
-  // =====================================================
-  // FORMATTED LAST UPDATED
-  // =====================================================
-
-  const formattedDate = lastUpdated
-    ? lastUpdated.toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    })
-    : "--";
-
-  const formattedTime = lastUpdated
-    ? lastUpdated.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    })
-    : "--";
-
-
-
     // =====================================================
 // DEVICE RATING
 // =====================================================
@@ -1129,171 +1097,15 @@ else if (deviceType === 7) {
           {/* =================================================
                     INFORMATION CARD
                 ================================================= */}
-          <div
-            style={{
-              background: "rgba(22, 38, 45, 0.88)",
-              border: "1px solid rgba(255,255,255,0.08)",
-              borderRadius: 14,
-              padding: "14px 16px 8px",
-              boxShadow: P.shadowCardRaised,
-            }}
-          >
-            {/* CARD TITLE */}
-            <div
-              style={{
-                fontSize: 20,
-                fontWeight: 500,
-                color: "#ffffff",
-                marginBottom: 10,
-                fontFamily: "'DM Sans', sans-serif",
-              }}
-            >
-              Details
-            </div>
-
-            <DetailRow label="DEVICE NO." value={device.serial_number || "--"} />
-
-            <DetailRow label="DEVICE TYPE" value={device.deviceType || "--"} />
-
-            {/* <DetailRow
-  label="DEVICE TYPE"
-  value={
-    deviceTypeText
-  }
-/> */}
-
-
-{/* 
-            <DetailRow
-              label="RATING"
-              value={payload.RAT != null ? `${payload.RAT} VA` : "--"}
-            /> */}
-
-            <DetailRow
-  label="RATING"
-  value={
-    ratingText
-  }
-/>
-
-            <DetailRow label="LOCATION" value={location || "--"} />
-
-            {/* DEVICE STATUS */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 20,
-                padding: "14px 0",
-                borderBottom: "2px solid rgba(255,255,255,0.95)",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 10,
-                  color: "rgba(255,255,255,0.75)",
-                  fontWeight: 600,
-                  letterSpacing: 0.8,
-                  fontFamily: "'Inter', sans-serif",
-                  flexShrink: 0,
-                }}
-              >
-                DEVICE STATUS
-              </span>
-
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 7,
-                  padding: "5px 10px",
-                  borderRadius: 20,
-                  border: `1px solid ${statusColor}`,
-                }}
-              >
-                <div
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    background: statusColor,
-                    boxShadow: `0 0 7px ${statusColor}`,
-                  }}
-                />
-
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: statusColor,
-                    fontFamily: "'DM Sans', sans-serif",
-                  }}
-                >
-                  {statusText}
-                </span>
-              </div>
-            </div>
-
-            {/* LAST UPDATED */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 20,
-                padding: "14px 0 8px",
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 10,
-                  color: "rgba(255,255,255,0.75)",
-                  fontWeight: 600,
-                  letterSpacing: 0.8,
-                  fontFamily: "'Inter', sans-serif",
-                  flexShrink: 0,
-                }}
-              >
-                LAST UPDATED
-              </div>
-
-              <div
-                style={{
-                  textAlign: "right",
-                  minWidth: 0,
-                  marginLeft: "auto",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: "#ffffff",
-                    fontFamily: "'DM Sans', sans-serif",
-                    lineHeight: 1.2,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {formattedDate}
-                </div>
-
-                <div
-                  style={{
-                    marginTop: 3,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: "rgba(255,255,255,0.65)",
-                    fontFamily: "'Inter', sans-serif",
-                    lineHeight: 1.2,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {formattedTime}
-                </div>
-              </div>
-            </div>
-          </div>
+          <DetailsCard
+            serial={device.serial_number}
+            deviceType={device.deviceType}
+            rating={ratingText}
+            site={device.nickname}
+            address={location}
+            on={inverterOn}
+            updatedAt={lastUpdated}
+          />
 
           {/* <h2
     style={{
@@ -1337,51 +1149,6 @@ else if (deviceType === 7) {
         <Footer data={payload} />
       </div>
     </PageBackground>
-  );
-}
-
-// =====================================================
-// DETAIL ROW
-// =====================================================
-
-function DetailRow({ label, value }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 20,
-        padding: "14px 0",
-        borderBottom: "2px solid rgba(255,255,255,0.95)",
-      }}
-    >
-      <span
-        style={{
-          fontSize: 10,
-          color: "rgba(255,255,255,0.6)",
-          fontWeight: 600,
-          letterSpacing: 0.8,
-          fontFamily: "'Inter', sans-serif",
-          flexShrink: 0,
-        }}
-      >
-        {label}
-      </span>
-
-      <span
-        style={{
-          fontSize: 14,
-          fontWeight: 700,
-          color: "#ffffff",
-          fontFamily: "'DM Sans', sans-serif",
-          textAlign: "right",
-          overflowWrap: "anywhere",
-        }}
-      >
-        {value}
-      </span>
-    </div>
   );
 }
 
