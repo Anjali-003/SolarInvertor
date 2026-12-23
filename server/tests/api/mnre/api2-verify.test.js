@@ -58,7 +58,7 @@ describe("gateway (logger) verification", () => {
             gatewaySerialNumber: "SSGS01K2600010",
             gatewayMacId: null,               // Q4: null when there is no MAC
             imei: "863438080073685",          // mandatory for M2M_SIM
-            model: "SAMPLE LOGGER DL01",      // imei_list.model
+            model: "DL01",                    // devices.solution
             connectivityType: "M2M_SIM",
             ratedCapacityKw: null             // null for gateways
         });
