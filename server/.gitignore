@@ -6,3 +6,4 @@ sql.sql
 index copy.js
 src copy
 .env copy
+simulator-state*.json
