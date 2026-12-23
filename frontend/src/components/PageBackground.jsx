@@ -25,6 +25,8 @@ export default function PageBackground({ children }) {
                     // into a scroll container, which would stop the
                     // sticky header in DeviceInfo from ever sticking.
                     overflow: "clip",
+
+                     display: "flow-root",
                 }}
             >
                 {/* FIXED BACKGROUND IMAGE */}
