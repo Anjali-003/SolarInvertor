@@ -41,9 +41,12 @@ export function findMissing(pair, solutions) {
 }
 
 // left = not registered because a request failed
-// Returns { registered, left, error }
-export async function registerLoggers(imeis, pair) {
+// loggers = [{ imei, serial }] that were registered now
+// onProgress(sent), if given, is called after every request
+// Returns { registered, loggers, left, error }
+export async function registerLoggers(imeis, pair, onProgress) {
     let registered = 0;
+    const loggers = [];
 
     for (let i = 0; i < imeis.length; i += MAX_IN_ONE_REQUEST) {
         try {
@@ -55,11 +58,13 @@ export async function registerLoggers(imeis, pair) {
             });
 
             registered += data.registered;
+            loggers.push(...data.loggers);
+            onProgress?.(Math.min(i + MAX_IN_ONE_REQUEST, imeis.length));
         } catch (err) {
-            return { registered, left: imeis.slice(i), error: findError(err) };
+            return { registered, loggers, left: imeis.slice(i), error: findError(err) };
         }
     }
 
     const error = registered === 0 ? "These Data Loggers are already registered." : "";
-    return { registered, left: [], error };
+    return { registered, loggers, left: [], error };
 }
