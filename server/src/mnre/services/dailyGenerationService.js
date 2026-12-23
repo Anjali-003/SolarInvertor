@@ -460,7 +460,6 @@ async function findDailyEnergy(
     const [rows] = await pool.query(
         `
 SELECT /*+ MAX_EXECUTION_TIME(20000) */
-    i.inv_serial,
             inv_serial,
 
             DATE_FORMAT(
