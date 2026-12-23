@@ -3,7 +3,7 @@
 --
 -- Kept in seeds/load/, so a plain "npm run seed" does not add them.
 --
--- Every device has sent data (generation_state.last_reading_at is set),
+-- Every device has sent data (device_inverters.last_communication_at is set),
 -- so API 2 answers VERIFIED with full details: the heaviest case.
 --
 --   device n (1 to 2500)
@@ -22,9 +22,10 @@ START TRANSACTION; -- all or nothing
 
 -- 0. Remove rows from an earlier run
 DELETE FROM device_inverters WHERE imei LIKE '9900000000%';
-DELETE FROM generation_state WHERE imei LIKE '9900000000%';
+DELETE FROM generation_state WHERE inv_serial LIKE 'LOADINV%';
 DELETE FROM imei_list        WHERE imei LIKE '9900000000%';
 DELETE FROM devices          WHERE imei LIKE '9900000000%';
+DELETE FROM inverters        WHERE inv_serial LIKE 'LOADINV%';
 
 -- 1. devices
 INSERT INTO devices
@@ -40,21 +41,29 @@ WITH RECURSIVE seq (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 25
 SELECT CONCAT('9900000000', LPAD(n, 5, '0')), CONCAT('LOADGW', LPAD(n, 5, '0')), 'LOAD LOGGER DL01'
 FROM seq;
 
--- 3. generation_state: every device has sent data
-INSERT INTO generation_state
-    (imei, current_lkwh, last_lkwh, state_date, last_reading_at, created_at)
+-- 3. inverters (must exist before generation_state and device_inverters)
+INSERT INTO inverters (inv_serial, rated_capacity_kw)
 WITH RECURSIVE seq (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 2500)
-SELECT CONCAT('9900000000', LPAD(n, 5, '0')), 1000.000, 1000.000, '2026-12-10',
+SELECT CONCAT('LOADINV', LPAD(n, 5, '0')), 3.000
+FROM seq;
+
+-- 4. generation_state: every inverter has sent data
+INSERT INTO generation_state
+    (inv_serial, current_lkwh, last_lkwh, state_date, last_reading_at, created_at)
+WITH RECURSIVE seq (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 2500)
+SELECT CONCAT('LOADINV', LPAD(n, 5, '0')), 1000.000, 1000.000, '2026-12-10',
        '2026-12-10 17:30:00', '2026-09-01 10:05:00'
 FROM seq;
 
--- 4. device_inverters (one inverter per logger)
+-- 5. device_inverters (one inverter per logger)
 INSERT INTO device_inverters
-    (imei, inv_serial, inv_model, plant_name, address, latitude, longitude, installed_at, removed_at)
+    (imei, inv_serial, inv_model, plant_name, address, latitude, longitude, installed_at, removed_at,
+     first_communication_at, last_communication_at)
 WITH RECURSIVE seq (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 2500)
 SELECT CONCAT('9900000000', LPAD(n, 5, '0')), CONCAT('LOADINV', LPAD(n, 5, '0')), 'LOAD INV VD5',
        CONCAT('LOAD PLANT ', n), CONCAT('LOAD ADDRESS ', n, ', Sector 5, Noida 201301'),
-       28.536500, 77.392000, '2026-09-01 10:00:00', NULL
+       28.536500, 77.392000, '2026-09-01 10:00:00', NULL,
+       '2026-09-01 10:05:00', '2026-12-10 17:30:00'
 FROM seq;
 
 COMMIT;
