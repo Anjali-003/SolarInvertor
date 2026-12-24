@@ -246,6 +246,16 @@ const serverErrorCode = require("../utils/serverError");
 
 const MAX_INVERTERS = 1000;
 
+// 400 answer that names the wrong field (Spec 4.3).
+// problems: [[field, message], ...]
+function sendFieldErrors(res, code, problems) {
+    const errors = problems.map(
+        ([field, message]) => ({ field, code, message })
+    );
+
+    return sendError(res, code, null, errors);
+}
+
 
 // =====================================================
 // MNRE API 3 - DAILY GENERATION
@@ -276,9 +286,16 @@ exports.getDailyGeneration = async (req, res) => {
             toDate === undefined
         ) {
 
-            return sendError(
+            const fields = { inverterSerialNumbers, fromDate, toDate };
+
+            const missing = Object.keys(fields).filter(
+                (field) => fields[field] === undefined
+            );
+
+            return sendFieldErrors(
                 res,
-                "PMSG-1202"
+                "PMSG-1202",
+                missing.map((field) => [field, `${field} is required`])
             );
 
         }
@@ -305,10 +322,23 @@ exports.getDailyGeneration = async (req, res) => {
             )
         ) {
 
-            return sendError(
-                res,
-                "PMSG-1208"
-            );
+            const problems = [];
+
+            if (!Array.isArray(inverterSerialNumbers)) {
+                problems.push(["inverterSerialNumbers", "inverterSerialNumbers must be an array"]);
+            } else if (inverterSerialNumbers.some((serial) => typeof serial !== "string")) {
+                problems.push(["inverterSerialNumbers", "inverterSerialNumbers must contain only strings"]);
+            }
+
+            if (typeof fromDate !== "string") {
+                problems.push(["fromDate", "fromDate must be a string"]);
+            }
+
+            if (typeof toDate !== "string") {
+                problems.push(["toDate", "toDate must be a string"]);
+            }
+
+            return sendFieldErrors(res, "PMSG-1208", problems);
 
         }
 
@@ -321,10 +351,9 @@ exports.getDailyGeneration = async (req, res) => {
             inverterSerialNumbers.length === 0
         ) {
 
-            return sendError(
-                res,
-                "PMSG-1202"
-            );
+            return sendFieldErrors(res, "PMSG-1202", [
+                ["inverterSerialNumbers", "inverterSerialNumbers must not be empty"]
+            ]);
 
         }
 
@@ -339,10 +368,9 @@ exports.getDailyGeneration = async (req, res) => {
             MAX_INVERTERS
         ) {
 
-            return sendError(
-                res,
-                "PMSG-1206"
-            );
+            return sendFieldErrors(res, "PMSG-1206", [
+                ["inverterSerialNumbers", `Maximum ${MAX_INVERTERS} serial numbers; received ${inverterSerialNumbers.length}`]
+            ]);
 
         }
 
@@ -358,10 +386,17 @@ exports.getDailyGeneration = async (req, res) => {
             !isValidDate(toDate)
         ) {
 
-            return sendError(
-                res,
-                "PMSG-1203"
-            );
+            const problems = [];
+
+            if (!isValidDate(fromDate)) {
+                problems.push(["fromDate", "fromDate must be a real date in YYYY-MM-DD format"]);
+            }
+
+            if (!isValidDate(toDate)) {
+                problems.push(["toDate", "toDate must be a real date in YYYY-MM-DD format"]);
+            }
+
+            return sendFieldErrors(res, "PMSG-1203", problems);
 
         }
 
@@ -379,10 +414,11 @@ exports.getDailyGeneration = async (req, res) => {
             toDate > today
         ) {
 
-            return sendError(
-                res,
-                "PMSG-1204"
-            );
+            const message = fromDate > toDate
+                ? "toDate must not be before fromDate"
+                : "toDate must not be in the future";
+
+            return sendFieldErrors(res, "PMSG-1204", [["toDate", message]]);
 
         }
 
