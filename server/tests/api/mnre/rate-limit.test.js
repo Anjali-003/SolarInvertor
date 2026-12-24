@@ -1,16 +1,18 @@
 // Rate limits on the real MNRE routes (spec 9.1).
-// The spec gives MINIMUMS per minute: token 10, verify 300 (daily 1000 when API 3 exists).
-// We allow twice that (20, 600) as room for network delay, so the portal must never
-// get a 429 at or below 20 / 600, and must get one above.
+// The spec gives MINIMUMS per minute: token 10, verify 300, daily 1000.
+// We allow twice that (20, 600, 2000) as room for network delay, so the portal must
+// never get a 429 at or below 20 / 600 / 2000, and must get one above.
 // Set before helpers.js loads, because the limits are read when routes load.
 process.env.MNRE_TOKEN_RATE_LIMIT_TEST = "20";
 process.env.MNRE_VERIFY_RATE_LIMIT_TEST = "600";
+process.env.MNRE_DAILY_RATE_LIMIT = "2000";
 
 const request = require("supertest");
 const { pool, buildApp, newRequestId, makeToken, expectEnvelope } = require("./helpers");
 
 const TOKEN_LIMIT = 20;
 const VERIFY_LIMIT = 600;
+const DAILY_LIMIT = 2000;
 
 // The MNRE router (and its limiters) is loaded once for the whole file.
 // So before each test the clock moves 61 s ahead: earlier requests leave
@@ -47,6 +49,14 @@ function callVerify() {
         .set("X-Request-ID", newRequestId())
         .set("Authorization", `Bearer ${makeToken()}`)
         .send({ gatewaySerialNumbers: ["X"] });
+}
+
+// API 3 call. An empty body is rejected later (400), but the rate limit counts it first.
+function callDaily() {
+    return request(app).post("/pmsgmby/v1/generation/daily")
+        .set("X-Request-ID", newRequestId())
+        .set("Authorization", `Bearer ${makeToken()}`)
+        .send({});
 }
 
 // Sends count requests one by one and returns how many got a 429
@@ -95,6 +105,19 @@ describe("API 2 (verify): 600 per minute (spec minimum 300, twice for headroom)"
         await count429(VERIFY_LIMIT, callVerify);
 
         const res = await callVerify();
+
+        expect(res.status).toBe(429);
+        expectEnvelope(res.body);
+        expect(res.body.code).toBe("PMSG-1501");
+        expect(Number(res.headers["retry-after"])).toBeGreaterThan(0);
+    }, 120_000);
+});
+
+describe("API 3 (daily): 2000 per minute (spec minimum 1000, twice for headroom)", () => {
+    test("2000 requests: none gets 429, the 2001st -> 429 PMSG-1501 with Retry-After", async () => {
+        expect(await count429(DAILY_LIMIT, callDaily)).toBe(0);
+
+        const res = await callDaily();
 
         expect(res.status).toBe(429);
         expectEnvelope(res.body);
