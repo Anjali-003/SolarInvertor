@@ -5,7 +5,7 @@
 //
 // Order for every request:
 //   echo X-Request-ID -> log -> timeout guard -> IP whitelist
-//   -> require X-Request-ID -> (per route)
+//   -> require X-Request-ID -> maintenance switch -> (per route)
 // =====================================================
 
 const express = require("express");
@@ -14,6 +14,7 @@ const ipWhitelist = require("./middleware/ipWhitelist");
 const rateLimit = require("./middleware/rateLimit");
 const { limitFor } = rateLimit;
 const requestTimeout = require("./middleware/requestTimeout");
+const maintenance = require("./middleware/maintenance");
 const jsonBody = require("./middleware/jsonBody");
 const {
     echoRequestId,
@@ -83,6 +84,9 @@ router.use(requireRequestId);
 // IS IT CORRECT TO DO SO?
 // router.use(requireRequestId);
 // router.use(ipWhitelist);
+
+// MNRE_MAINTENANCE=true: 503 PMSG-1903 for every API (Spec 9.2)
+router.use(maintenance);
 
 // =====================================================
 // API 1 - GENERATE TOKEN
