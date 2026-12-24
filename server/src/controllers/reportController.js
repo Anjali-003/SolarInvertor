@@ -3293,6 +3293,7 @@ async function generateGenerationHistoryReport({
     end,
     capacityKw,
     firstEnergyAt,
+    checkOnly = false,
 }) {
     // =====================================================
     // CUF HELPER
@@ -3580,6 +3581,13 @@ async function generateGenerationHistoryReport({
     // RESPONSE HEADERS
     // =====================================================
 
+    // Availability check only.
+    if (checkOnly) {
+        return res.json({
+            available: true,
+        });
+    }
+
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
 
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
@@ -3672,6 +3680,8 @@ exports.downloadReport = async (req, res) => {
         const startRaw = req.query.start;
 
         const endRaw = req.query.end;
+
+        const checkOnly = req.query.check_only === "1";
 
         // =================================================
         // ALLOWED REPORT TYPES
@@ -3950,6 +3960,8 @@ exports.downloadReport = async (req, res) => {
                 capacityKw: device.rated_capacity_kw,
 
                 firstEnergyAt: device.first_energy_at,
+
+                checkOnly,
             });
         }
 
@@ -4088,6 +4100,13 @@ exports.downloadReport = async (req, res) => {
         // =================================================
         // RESPONSE HEADERS
         // =================================================
+
+        // Availability check only.
+        if (checkOnly) {
+            return res.json({
+                available: true,
+            });
+        }
 
         res.setHeader("Content-Type", "text/csv; charset=utf-8");
 

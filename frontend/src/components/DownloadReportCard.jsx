@@ -4,10 +4,8 @@
 
 // import P from "../theme/colors";
 
-
 // const API_BASE =
 //     "http://localhost:3000";
-
 
 // export default function DownloadReportCard({
 //     selectedDeviceId,
@@ -26,7 +24,6 @@
 //     const [error, setError] =
 //         useState("");
 
-
 //     // =====================================================
 //     // DOWNLOAD
 //     // =====================================================
@@ -36,7 +33,6 @@
 
 //         setError("");
 
-
 //         if (!selectedDeviceId) {
 
 //             setError(
@@ -45,7 +41,6 @@
 
 //             return;
 //         }
-
 
 //         if (
 //             !startDate ||
@@ -59,13 +54,11 @@
 //             return;
 //         }
 
-
 //         const start =
 //             new Date(startDate);
 
 //         const end =
 //             new Date(endDate);
-
 
 //         if (
 //             Number.isNaN(
@@ -83,7 +76,6 @@
 //             return;
 //         }
 
-
 //         if (
 //             start >= end
 //         ) {
@@ -95,12 +87,10 @@
 //             return;
 //         }
 
-
 //         const token =
 //             localStorage.getItem(
 //                 "token"
 //             );
-
 
 //         if (!token) {
 
@@ -111,11 +101,9 @@
 //             return;
 //         }
 
-
 //         try {
 
 //             setLoading(true);
-
 
 //             const query =
 //                 new URLSearchParams({
@@ -132,7 +120,6 @@
 //                         end.toISOString()
 //                 });
 
-
 //             const response =
 //                 await fetch(
 //                     `${API_BASE}/api/reports/inverter-data?${query.toString()}`,
@@ -147,12 +134,10 @@
 //                     }
 //                 );
 
-
 //             if (!response.ok) {
 
 //                 let message =
 //                     "Failed to generate report";
-
 
 //                 try {
 
@@ -167,7 +152,6 @@
 //                 } catch {
 //                     // fallback
 //                 }
-
 
 //                 throw new Error(
 //                     message
@@ -196,7 +180,6 @@
 //     );
 // }
 
-
 //             // =================================================
 //             // DOWNLOAD CSV
 //             // =================================================
@@ -204,45 +187,36 @@
 //             const blob =
 //                 await response.blob();
 
-
 //             const url =
 //                 window.URL
 //                     .createObjectURL(
 //                         blob
 //                     );
 
-
 //             const link =
 //                 document.createElement(
 //                     "a"
 //                 );
 
-
 //             link.href =
 //                 url;
 
-
 //             link.download =
 //                 `inverter-data-${imei || selectedDeviceId}.csv`;
-
 
 //             document.body
 //                 .appendChild(
 //                     link
 //                 );
 
-
 //             link.click();
 
-
 //             link.remove();
-
 
 //             window.URL
 //                 .revokeObjectURL(
 //                     url
 //                 );
-
 
 //         } catch (err) {
 
@@ -250,7 +224,6 @@
 //                 "REPORT DOWNLOAD ERROR:",
 //                 err
 //             );
-
 
 //             setError(
 //                 err.message ||
@@ -262,7 +235,6 @@
 //             setLoading(false);
 //         }
 //     };
-
 
 //     const fieldStyle = {
 
@@ -294,7 +266,6 @@
 //             "none"
 //     };
 
-
 //     const labelStyle = {
 
 //         display:
@@ -318,7 +289,6 @@
 //         fontFamily:
 //             "'Inter', sans-serif"
 //     };
-
 
 //     return (
 
@@ -362,7 +332,6 @@
 //                 Download Reports
 //             </div>
 
-
 //             <div
 //                 style={{
 //                     fontSize:
@@ -379,7 +348,6 @@
 //                 from the latest reading available
 //                 for each day.
 //             </div>
-
 
 //             {/* REPORT TYPE */}
 
@@ -398,7 +366,6 @@
 //                     REPORT TYPE
 //                 </label>
 
-
 //                 <select
 //                     style={
 //                         fieldStyle
@@ -414,7 +381,6 @@
 //                 </select>
 
 //             </div>
-
 
 //             {/* START */}
 
@@ -432,7 +398,6 @@
 //                 >
 //                     START DATE & TIME
 //                 </label>
-
 
 //                 <input
 //                     type=
@@ -456,7 +421,6 @@
 
 //             </div>
 
-
 //             {/* END */}
 
 //             <div
@@ -473,7 +437,6 @@
 //                 >
 //                     END DATE & TIME
 //                 </label>
-
 
 //                 <input
 //                     type=
@@ -496,7 +459,6 @@
 //                 />
 
 //             </div>
-
 
 //             {/* SAMPLING INFO */}
 
@@ -536,7 +498,6 @@
 //                 </strong>
 //             </div>
 
-
 //             {/* ERROR */}
 
 //             {error && (
@@ -569,7 +530,6 @@
 //                 </div>
 
 //             )}
-
 
 //             {/* DOWNLOAD */}
 
@@ -661,7 +621,6 @@
 //                     />
 //                 </svg>
 
-
 //                 {loading
 //                     ? "Preparing Report..."
 //                     : "Download Report"}
@@ -672,31 +631,7 @@
 //     );
 // }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // final uploaded on vps
-
-
 
 // import { useState } from "react";
 // import P from "../theme/colors";
@@ -730,7 +665,6 @@
 //     const [error, setError] =
 //         useState("");
 
-
 //     // =====================================================
 //     // VALIDATION
 //     // =====================================================
@@ -743,7 +677,6 @@
 //         reportType === "generation-1-month" ||
 //         reportType === "generation-3-months";
 
-
 //     // const canDownload =
 //     //     Boolean(
 //     //         selectedDeviceId &&
@@ -752,7 +685,6 @@
 //     //         endDate &&
 //     //         !loading
 //     //     );
-
 
 //  const canDownload =
 //     Boolean(
@@ -768,9 +700,6 @@
 //             )
 //         )
 //     );
-
-
-
 
 //     const formatFilenameDate = (dateValue) => {
 
@@ -793,7 +722,6 @@
 //         return `${year}-${month}-${day}`;
 //     };
 
-
 //     const getAutomaticReportDates = (
 //     type
 // ) => {
@@ -803,7 +731,6 @@
 
 //     const start =
 //         new Date(end);
-
 
 //     if (
 //         type ===
@@ -833,7 +760,6 @@
 //         );
 //     }
 
-
 //     return {
 
 //         fromDate:
@@ -859,7 +785,6 @@
 
 //     setError("");
 
-
 //     // =====================================================
 //     // DEVICE
 //     // =====================================================
@@ -872,7 +797,6 @@
 
 //         return;
 //     }
-
 
 //     // =====================================================
 //     // REPORT TYPE
@@ -887,7 +811,6 @@
 //         return;
 //     }
 
-
 //     // =====================================================
 //     // DATE RANGE
 //     //
@@ -897,7 +820,6 @@
 
 //     let start = null;
 //     let end = null;
-
 
 //     if (needsCustomDateRange) {
 
@@ -910,13 +832,11 @@
 //             return;
 //         }
 
-
 //         start =
 //             new Date(startDate);
 
 //         end =
 //             new Date(endDate);
-
 
 //         if (
 //             Number.isNaN(start.getTime()) ||
@@ -930,7 +850,6 @@
 //             return;
 //         }
 
-
 //         if (start >= end) {
 
 //             setError(
@@ -941,16 +860,13 @@
 //         }
 //     }
 
-
 //     // =====================================================
 //     // No login anymore — the report is fetched by IMEI.
 //     // =====================================================
 
-
 //     try {
 
 //         setLoading(true);
-
 
 //         // =================================================
 //         // BUILD QUERY
@@ -966,7 +882,6 @@
 //                 report_type:
 //                     reportType
 //             });
-
 
 //         // Only add start/end for reports
 //         // that actually use custom dates.
@@ -984,7 +899,6 @@
 //             );
 //         }
 
-
 //         // =================================================
 //         // REQUEST
 //         // =================================================
@@ -998,7 +912,6 @@
 //                 }
 //             );
 
-
 //         // =================================================
 //         // ERROR RESPONSE
 //         // =================================================
@@ -1008,12 +921,10 @@
 //             let message =
 //                 "Failed to generate report.";
 
-
 //             const contentType =
 //                 response.headers.get(
 //                     "content-type"
 //                 ) || "";
-
 
 //             try {
 
@@ -1053,12 +964,10 @@
 //                 // Keep fallback
 //             }
 
-
 //             throw new Error(
 //                 message
 //             );
 //         }
-
 
 //         // =================================================
 //         // VERIFY CSV
@@ -1068,7 +977,6 @@
 //             response.headers.get(
 //                 "content-type"
 //             ) || "";
-
 
 //         if (
 //             !contentType.includes(
@@ -1092,7 +1000,6 @@
 //             );
 //         }
 
-
 //         // =================================================
 //         // FILE NAME
 //         // =================================================
@@ -1100,7 +1007,6 @@
 //         let filename;
 //         const safeImei =
 //     imei || String(selectedDeviceId);
-
 
 //         if (needsCustomDateRange) {
 
@@ -1113,8 +1019,6 @@
 //                 formatFilenameDate(
 //                     end
 //                 );
-
-
 
 //             filename =
 //                 `${safeImei}_${reportType}_${fromDate}_to_${toDate}.csv`;
@@ -1132,11 +1036,9 @@
 //                     reportType
 //                 );
 
-
 //             filename =
 //                 `${safeImei}_${reportType}_${fromDate}_to_${toDate}.csv`;
 //         }
-
 
 //         // =================================================
 //         // DOWNLOAD
@@ -1145,25 +1047,21 @@
 //         // const blob =
 //         //     await response.blob();
 
-
 //         // const fileUrl =
 //         //     window.URL.createObjectURL(
 //         //         blob
 //         //     );
-
 
 //         // const link =
 //         //     document.createElement(
 //         //         "a"
 //         //     );
 
-
 //         // link.href =
 //         //     fileUrl;
 
 //         // link.download =
 //         //     filename;
-
 
 //         // document.body.appendChild(
 //         //     link
@@ -1172,7 +1070,6 @@
 //         // link.click();
 
 //         // link.remove();
-
 
 //         // window.URL.revokeObjectURL(
 //         //     fileUrl
@@ -1231,7 +1128,6 @@
 //             err
 //         );
 
-
 //         setError(
 //             err?.message ||
 //             "Unable to download report."
@@ -1243,7 +1139,6 @@
 //     }
 // };
 
-
 //     // const handleDownload =
 //     //     async () => {
 
@@ -1252,7 +1147,6 @@
 //     //         }
 
 //     //         setError("");
-
 
 //     //         // -------------------------------------------------
 //     //         // VALIDATE DEVICE
@@ -1267,7 +1161,6 @@
 //     //             return;
 //     //         }
 
-
 //     //         // -------------------------------------------------
 //     //         // VALIDATE REPORT TYPE
 //     //         // -------------------------------------------------
@@ -1280,7 +1173,6 @@
 
 //     //             return;
 //     //         }
-
 
 //     //         // -------------------------------------------------
 //     //         // VALIDATE DATE/TIME
@@ -1295,13 +1187,11 @@
 //     //             return;
 //     //         }
 
-
 //     //         const start =
 //     //             new Date(startDate);
 
 //     //         const end =
 //     //             new Date(endDate);
-
 
 //     //         if (
 //     //             Number.isNaN(start.getTime()) ||
@@ -1315,7 +1205,6 @@
 //     //             return;
 //     //         }
 
-
 //     //         if (start >= end) {
 
 //     //             setError(
@@ -1324,8 +1213,6 @@
 
 //     //             return;
 //     //         }
-
-
 
 //     //         // -------------------------------------------------
 //     //         // AUTH
@@ -1336,7 +1223,6 @@
 //     //                 "token"
 //     //             );
 
-
 //     //         if (!token) {
 
 //     //             setError(
@@ -1346,11 +1232,9 @@
 //     //             return;
 //     //         }
 
-
 //     //         try {
 
 //     //             setLoading(true);
-
 
 //     //             // =================================================
 //     //             // QUERY
@@ -1374,7 +1258,6 @@
 //     //                         end.toISOString()
 //     //                 });
 
-
 //     //             // =================================================
 //     //             // REQUEST
 //     //             // =================================================
@@ -1392,7 +1275,6 @@
 //     //                     }
 //     //                 );
 
-
 //     //             // =================================================
 //     //             // ERROR RESPONSE
 //     //             // =================================================
@@ -1402,12 +1284,10 @@
 //     //                 let message =
 //     //                     "Failed to generate report.";
 
-
 //     //                 const contentType =
 //     //                     response.headers.get(
 //     //                         "content-type"
 //     //                     ) || "";
-
 
 //     //                 try {
 
@@ -1453,12 +1333,10 @@
 //     //                     // Keep fallback message
 //     //                 }
 
-
 //     //                 throw new Error(
 //     //                     message
 //     //                 );
 //     //             }
-
 
 //     //             // =================================================
 //     //             // VERIFY CSV
@@ -1469,7 +1347,6 @@
 //     //                     "content-type"
 //     //                 ) || "";
 
-
 //     //             if (
 //     //                 !contentType.includes(
 //     //                     "text/csv"
@@ -1479,7 +1356,6 @@
 //     //                 const responseText =
 //     //                     await response.text();
 
-
 //     //                 console.error(
 //     //                     "Expected CSV but received:",
 //     //                     {
@@ -1488,12 +1364,10 @@
 //     //                     }
 //     //                 );
 
-
 //     //                 throw new Error(
 //     //                     "The server did not return a valid CSV report."
 //     //                 );
 //     //             }
-
 
 //     //             // =================================================
 //     //             // GET FILE NAME FROM BACKEND
@@ -1504,10 +1378,8 @@
 //     //             //         "content-disposition"
 //     //             //     );
 
-
 //     //             // let filename =
 //     //             //     `${reportType}_${imei || selectedDeviceId}.csv`;
-
 
 //     //             // if (disposition) {
 
@@ -1515,7 +1387,6 @@
 //     //             //         disposition.match(
 //     //             //             /filename="?([^"]+)"?/i
 //     //             //         );
-
 
 //     //             //     if (
 //     //             //         match &&
@@ -1527,7 +1398,6 @@
 //     //             //     }
 //     //             // }
 
-
 //     //             const fromDate =
 //     //                 formatFilenameDate(start);
 
@@ -1537,8 +1407,6 @@
 //     //             const filename =
 //     //                 `${imei}_${reportType}_${fromDate}T${toDate}.csv`;
 
-
-
 //     //             // =================================================
 //     //             // DOWNLOAD
 //     //             // =================================================
@@ -1546,18 +1414,15 @@
 //     //             const blob =
 //     //                 await response.blob();
 
-
 //     //             const fileUrl =
 //     //                 window.URL.createObjectURL(
 //     //                     blob
 //     //                 );
 
-
 //     //             const link =
 //     //                 document.createElement(
 //     //                     "a"
 //     //                 );
-
 
 //     //             link.href =
 //     //                 fileUrl;
@@ -1565,22 +1430,17 @@
 //     //             link.download =
 //     //                 filename;
 
-
 //     //             document.body.appendChild(
 //     //                 link
 //     //             );
 
-
 //     //             link.click();
 
-
 //     //             link.remove();
-
 
 //     //             window.URL.revokeObjectURL(
 //     //                 fileUrl
 //     //             );
-
 
 //     //         } catch (err) {
 
@@ -1588,7 +1448,6 @@
 //     //                 "REPORT DOWNLOAD ERROR:",
 //     //                 err
 //     //             );
-
 
 //     //             setError(
 //     //                 err?.message ||
@@ -1600,7 +1459,6 @@
 //     //             setLoading(false);
 //     //         }
 //     //     };
-
 
 //     // =====================================================
 //     // STYLES
@@ -1686,7 +1544,6 @@
 //     //         "none"
 //     // };
 
-
 //     const dateFieldStyle = {
 
 //         ...fieldStyle,
@@ -1745,7 +1602,6 @@
 //     //     fontFamily:
 //     //         "'Inter', sans-serif"
 //     // };
-
 
 //     // =====================================================
 //     // UI
@@ -1807,9 +1663,6 @@
 //     Download Reports
 // </div>
 
-            
-
-
 //             {/* =================================================
 //                 REPORT TYPE
 //             ================================================= */}
@@ -1826,9 +1679,6 @@
 //                         14
 //                 }}
 //             >
-
-                
-
 
 //                 <div
 //                     style={{
@@ -1873,13 +1723,11 @@
 //                             Select Report Type
 //                         </option>
 
-
 //                         <option
 //                             value="inverter-data"
 //                         >
 //                             Inverter Data
 //                         </option>
-
 
 //                         <option
 //                             value="event-fault-log"
@@ -1888,7 +1736,6 @@
 //                         </option>
 
 //                     </select> */}
-
 
 //                     <select
 //                         value={reportType}
@@ -1902,13 +1749,12 @@
 //                         //         e.target.value === "generation-7-days" ||
 //                         //         e.target.value === "generation-1-month" ||
 //                         //         e.target.value === "generation-3-months"
-//                         //     ) 
+//                         //     )
 //                         //     {
 //                         //         setStartDate("");
 //                         //         setEndDate("");
 //                         //     }
 //                         // }}
-
 
 //                         onChange={(e) => {
 
@@ -1921,12 +1767,10 @@
 
 //     setError("");
 
-
 //     const automatic =
 //         newType.startsWith(
 //             "generation-"
 //         );
-
 
 //     if (automatic) {
 
@@ -1995,12 +1839,9 @@
 
 //             </div>
 
-
 //             {/* =================================================
 //                 START DATE/TIME
 //             ================================================= */}
-
-
 
 //             {needsCustomDateRange && (
 //                 <>
@@ -2053,7 +1894,7 @@
 //                     </div>
 //                 </>
 //             )}
-//             {/* 
+//             {/*
 //             <div
 //                 style={{
 //                     width:
@@ -2074,7 +1915,6 @@
 //                 >
 //                     START DATE & TIME
 //                 </label>
-
 
 //                 <input
 //                     type="datetime-local"
@@ -2100,11 +1940,10 @@
 
 //             </div> */}
 
-
 //             {/* =================================================
 //                 END DATE/TIME
 //             ================================================= */}
-//             {/* 
+//             {/*
 //             <div
 //                 style={{
 //                     width:
@@ -2125,7 +1964,6 @@
 //                 >
 //                     END DATE & TIME
 //                 </label>
-
 
 //                 <input
 //                     type="datetime-local"
@@ -2151,7 +1989,6 @@
 
 //             </div> */}
 
-
 //             {/* {!needsCustomDateRange && reportType && (
 //                 <div
 //                     style={{
@@ -2171,7 +2008,6 @@
 //                     available generation history for the selected period.
 //                 </div>
 //             )} */}
-
 
 //             {/* =================================================
 //                 INFO
@@ -2217,7 +2053,6 @@
 //                 from the first available reading.
 
 //             </div> */}
-
 
 //             {/* {needsCustomDateRange && (
 
@@ -2266,11 +2101,9 @@
 //             "generation-7-days" &&
 //             "This report contains generation history from the last 7 days through today."}
 
-
 //         {reportType ===
 //             "generation-1-month" &&
 //             "This report contains generation history from one month ago through today."}
-
 
 //         {reportType ===
 //             "generation-3-months" &&
@@ -2323,7 +2156,6 @@
 //                 </div>
 
 //             )}
-
 
 //             {/* =================================================
 //                 DOWNLOAD BUTTON
@@ -2481,7 +2313,6 @@
 //                     />
 //                 </svg>
 
-
 //                 {loading
 //                     ? "Preparing Report..."
 //                     : "Download Report"}
@@ -2492,115 +2323,94 @@
 //     );
 // }
 
-
-
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Toast from "./Toast";
 import P from "../theme/colors";
 
 // const API_BASE = "http://localhost:3000";
 // VPSCHANGE
 const API_BASE = "";
 
-export default function DownloadReportCard({
-    selectedDeviceId,
-    imei
-}) {
-
+export default function DownloadReportCard({ selectedDeviceId, imei }) {
     // =====================================================
     // STATE
     // =====================================================
 
-    const [reportType, setReportType] =
-        useState("");
+    const [reportType, setReportType] = useState("");
 
-    const [startDate, setStartDate] =
-        useState("");
+    const [startDate, setStartDate] = useState("");
 
-    const [endDate, setEndDate] =
-        useState("");
+    const [endDate, setEndDate] = useState("");
 
-    const [loading, setLoading] =
-        useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const [error, setError] =
-        useState("");
+    const [error, setError] = useState("");
 
+    // Automatically dismiss the toast.
+    useEffect(() => {
+        if (!error) {
+            return;
+        }
+
+        const timer = setTimeout(() => {
+            setError("");
+        }, 4000);
+
+        return () => clearTimeout(timer);
+    }, [error]);
 
     // =====================================================
     // REPORT TYPE HELPERS
     // =====================================================
 
-    const needsCustomDateRange =
-        reportType === "inverter-data" ||
-        reportType === "event-fault-log";
+    const needsCustomDateRange = reportType === "inverter-data" || reportType === "event-fault-log";
 
     const isGenerationReport =
         reportType === "generation-7-days" ||
         reportType === "generation-1-month" ||
         reportType === "generation-3-months";
 
-
     // =====================================================
     // CAN DOWNLOAD
     // =====================================================
 
-    const canDownload =
-        Boolean(
-            selectedDeviceId &&
-            reportType &&
-            !loading &&
-            (
-                isGenerationReport ||
-                (
-                    needsCustomDateRange &&
-                    startDate &&
-                    endDate
-                )
-            )
-        );
-
+    const canDownload = Boolean(
+        selectedDeviceId &&
+        reportType &&
+        !loading &&
+        (isGenerationReport || (needsCustomDateRange && startDate && endDate)),
+    );
 
     // =====================================================
     // DOWNLOAD REPORT
     // =====================================================
 
-    const handleDownload = () => {
-
+    const handleDownload = async () => {
         if (!canDownload) {
             return;
         }
 
         setError("");
 
-
         // =================================================
         // DEVICE VALIDATION
         // =================================================
 
         if (!selectedDeviceId) {
-
-            setError(
-                "No device selected."
-            );
+            setError("No device selected.");
 
             return;
         }
-
 
         // =================================================
         // REPORT TYPE VALIDATION
         // =================================================
 
         if (!reportType) {
-
-            setError(
-                "Please select a report type."
-            );
+            setError("Please select a report type.");
 
             return;
         }
-
 
         // =================================================
         // DATE VALIDATION
@@ -2609,87 +2419,51 @@ export default function DownloadReportCard({
         let start = null;
         let end = null;
 
-
         if (needsCustomDateRange) {
-
             if (!startDate || !endDate) {
-
-                setError(
-                    "Please select both start and end date/time."
-                );
+                setError("Please select both start and end date/time.");
 
                 return;
             }
 
+            start = new Date(startDate);
 
-            start =
-                new Date(startDate);
+            end = new Date(endDate);
 
-            end =
-                new Date(endDate);
-
-
-            if (
-                Number.isNaN(start.getTime()) ||
-                Number.isNaN(end.getTime())
-            ) {
-
-                setError(
-                    "Please enter a valid date and time."
-                );
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+                setError("Please enter a valid date and time.");
 
                 return;
             }
-
 
             if (start >= end) {
-
-                setError(
-                    "End date/time must be after start date/time."
-                );
+                setError("End date/time must be after start date/time.");
 
                 return;
             }
         }
-
 
         // =================================================
         // BUILD DOWNLOAD QUERY
         // =================================================
 
         try {
-
             setLoading(true);
 
+            const query = new URLSearchParams({
+                imei: String(selectedDeviceId),
 
-            const query =
-                new URLSearchParams({
-                    imei:
-                        String(
-                            selectedDeviceId
-                        ),
-
-                    report_type:
-                        reportType
-                });
-
+                report_type: reportType,
+            });
 
             // Only inverter-data and event-fault-log
             // require manually selected dates.
 
             if (needsCustomDateRange) {
+                query.set("start", start.toISOString());
 
-                query.set(
-                    "start",
-                    start.toISOString()
-                );
-
-                query.set(
-                    "end",
-                    end.toISOString()
-                );
+                query.set("end", end.toISOString());
             }
-
 
             // =================================================
             // DIRECT DOWNLOAD
@@ -2703,221 +2477,198 @@ export default function DownloadReportCard({
             // and pass it to Android DownloadManager.
             // =================================================
 
-            const downloadUrl =
-                // `/api/reports/download?${query.toString()}`;
-                // VPSCHANGE
-                                    `${API_BASE}/api/reports/download?${query.toString()}`;
+            // OLD CODE
+            // const downloadUrl =
+            //     // `/api/reports/download?${query.toString()}`;
+            //     // VPSCHANGE
+            //     `${API_BASE}/api/reports/download?${query.toString()}`;
 
+            // window.location.href = downloadUrl;
 
+            // // Loading only represents preparing the request.
+            // // Android DownloadManager handles the actual download.
 
-            window.location.href =
-                downloadUrl;
+            // setTimeout(() => {
+            //     setLoading(false);
+            // }, 1000);
 
+            // OLD CODE END
 
-            // Loading only represents preparing the request.
-            // Android DownloadManager handles the actual download.
+            const downloadUrl = `${API_BASE}/api/reports/download?${query.toString()}`;
 
-            setTimeout(() => {
+            // Create a separate availability-check query.
+            const checkQuery = new URLSearchParams(query);
 
-                setLoading(false);
+            checkQuery.set("check_only", "1");
 
-            }, 1000);
+            const checkUrl = `${API_BASE}/api/reports/download?${checkQuery.toString()}`;
 
+            // Check whether report data exists.
+            const response = await fetch(checkUrl, {
+                method: "GET",
+                cache: "no-store",
+            });
 
-        } catch (err) {
+            const result = await response.json().catch(() => null);
 
-            console.error(
-                "REPORT DOWNLOAD ERROR:",
-                err
-            );
+            if (!response.ok || result?.available !== true) {
+                throw new Error(
+                    typeof result?.error === "string" ? result.error : "Unable to download report.",
+                );
+            }
 
+            // Data exists. Preserve existing Android download behaviour.
+            window.location.href = downloadUrl;
 
-            setError(
-                err?.message ||
-                "Unable to download report."
-            );
+            } catch (err) {
 
+    console.error(
+        "REPORT DOWNLOAD ERROR:",
+        err
+    );
 
-            setLoading(false);
-        }
-    };
+    setError(
+        err?.message ||
+        "Unable to download report."
+    );
 
+} finally {
+
+    setLoading(false);
+}
+}
+    //     } catch (err) {
+    //         console.error("REPORT DOWNLOAD ERROR:", err);
+
+    //         setError(err?.message || "Unable to download report.");
+
+    //         setLoading(false);
+    //     }
+    // };
 
     // =====================================================
     // FIELD STYLE
     // =====================================================
 
     const fieldStyle = {
+        display: "block",
 
-        display:
-            "block",
+        width: "100%",
 
-        width:
-            "100%",
+        maxWidth: "100%",
 
-        maxWidth:
-            "100%",
+        minWidth: 0,
 
-        minWidth:
-            0,
+        height: 52,
 
-        height:
-            52,
+        padding: "0 14px",
 
-        padding:
-            "0 14px",
+        boxSizing: "border-box",
 
-        boxSizing:
-            "border-box",
+        border: "1px solid rgba(255,255,255,0.75)",
 
-        border:
-            "1px solid rgba(255,255,255,0.75)",
+        borderRadius: 6,
 
-        borderRadius:
-            6,
+        background: "rgba(0,0,0,0.16)",
 
-        background:
-            "rgba(0,0,0,0.16)",
+        color: "#ffffff",
 
-        color:
-            "#ffffff",
+        fontSize: 14,
 
-        fontSize:
-            14,
+        fontWeight: 500,
 
-        fontWeight:
-            500,
+        fontFamily: "'Inter', sans-serif",
 
-        fontFamily:
-            "'Inter', sans-serif",
+        outline: "none",
 
-        outline:
-            "none",
+        WebkitAppearance: "none",
 
-        WebkitAppearance:
-            "none",
-
-        appearance:
-            "none"
+        appearance: "none",
     };
-
 
     // =====================================================
     // DATE FIELD STYLE
     // =====================================================
 
     const dateFieldStyle = {
-
         ...fieldStyle,
 
-        padding:
-            "0 10px",
+        padding: "0 10px",
 
-        WebkitAppearance:
-            "auto",
+        WebkitAppearance: "auto",
 
-        appearance:
-            "auto",
+        appearance: "auto",
 
-        colorScheme:
-            "dark"
+        colorScheme: "dark",
     };
-
 
     // =====================================================
     // LABEL STYLE
     // =====================================================
 
     const labelStyle = {
+        display: "block",
 
-        display:
-            "block",
+        marginBottom: 7,
 
-        marginBottom:
-            7,
+        fontSize: 11,
 
-        fontSize:
-            11,
+        fontWeight: 600,
 
-        fontWeight:
-            600,
+        letterSpacing: 0.3,
 
-        letterSpacing:
-            0.3,
+        color: "rgba(255,255,255,0.82)",
 
-        color:
-            "rgba(255,255,255,0.82)",
-
-        fontFamily:
-            "'Inter', sans-serif"
+        fontFamily: "'Inter', sans-serif",
     };
-
 
     // =====================================================
     // UI
     // =====================================================
 
     return (
-
         <div
             style={{
-                width:
-                    "100%",
+                width: "100%",
 
-                maxWidth:
-                    "100%",
+                maxWidth: "100%",
 
-                minWidth:
-                    0,
+                minWidth: 0,
 
-                boxSizing:
-                    "border-box",
+                boxSizing: "border-box",
 
-                background:
-                    "rgba(22, 38, 45, 0.88)",
+                background: "rgba(22, 38, 45, 0.88)",
 
-                border:
-                    "1px solid rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.08)",
 
-                borderRadius:
-                    14,
+                borderRadius: 14,
 
-                padding:
-                    "18px 16px 20px",
+                padding: "18px 16px 20px",
 
-                boxShadow:
-                    P.shadowCardRaised,
+                boxShadow: P.shadowCardRaised,
 
-                overflow:
-                    "hidden"
+                overflow: "hidden",
             }}
         >
-
             {/* =================================================
                 TITLE
             ================================================= */}
 
             <div
                 style={{
-                    fontSize:
-                        20,
+                    fontSize: 20,
 
-                    fontWeight:
-                        500,
+                    fontWeight: 500,
 
-                    color:
-                        "#ffffff",
+                    color: "#ffffff",
 
-                    fontFamily:
-                        "'DM Sans', sans-serif",
+                    fontFamily: "'DM Sans', sans-serif",
 
-                    marginBottom:
-                        18
+                    marginBottom: 18,
                 }}
             >
                 Download Reports
             </div>
-
 
             {/* =================================================
                 REPORT TYPE
@@ -2925,304 +2676,181 @@ export default function DownloadReportCard({
 
             <div
                 style={{
-                    width:
-                        "100%",
+                    width: "100%",
 
-                    minWidth:
-                        0,
+                    minWidth: 0,
 
-                    marginBottom:
-                        14
+                    marginBottom: 14,
                 }}
             >
-
                 <div
                     style={{
-                        position:
-                            "relative",
+                        position: "relative",
 
-                        width:
-                            "100%",
+                        width: "100%",
 
-                        minWidth:
-                            0
+                        minWidth: 0,
                     }}
                 >
-
                     <select
-                        value={
-                            reportType
-                        }
-
+                        value={reportType}
                         onChange={(e) => {
+                            const newType = e.target.value;
 
-                            const newType =
-                                e.target.value;
-
-
-                            setReportType(
-                                newType
-                            );
-
+                            setReportType(newType);
 
                             setError("");
-
 
                             // Generation reports use
                             // automatic backend dates.
 
-                            if (
-                                newType.startsWith(
-                                    "generation-"
-                                )
-                            ) {
-
+                            if (newType.startsWith("generation-")) {
                                 setStartDate("");
 
                                 setEndDate("");
                             }
                         }}
-
                         style={{
                             ...fieldStyle,
 
-                            paddingRight:
-                                42,
+                            paddingRight: 42,
 
-                            color:
-                                "#ffffff"
+                            color: "#ffffff",
                         }}
                     >
-
-                        <option
-                            value=""
-                            disabled
-                        >
+                        <option value="" disabled>
                             Select Report Type
                         </option>
 
-<option
-                            value="generation-7-days"
-                        >
-                            Daily Generation (Last 7 Days)
-                        </option>
+                        <option value="generation-7-days">Daily Generation (Last 7 Days)</option>
 
+                        <option value="generation-1-month">Daily Generation (Last 1 Month)</option>
 
-                        <option
-                            value="generation-1-month"
-                        >
-                            Daily Generation (Last 1 Month)
-                        </option>
-
-
-                        <option
-                            value="generation-3-months"
-                        >
+                        <option value="generation-3-months">
                             Daily Generation (Last 3 Months)
                         </option>
 
-                        <option
-                            value="inverter-data"
-                        >
-                            Inverter Data
-                        </option>
+                        <option value="inverter-data">Inverter Data</option>
 
-
-                        <option
-                            value="event-fault-log"
-                        >
-                            Event Fault Log
-                        </option>
-
-
+                        <option value="event-fault-log">Event Fault Log</option>
                     </select>
-
 
                     {/* Custom dropdown arrow */}
 
                     <div
                         style={{
-                            position:
-                                "absolute",
+                            position: "absolute",
 
-                            right:
-                                14,
+                            right: 14,
 
-                            top:
-                                "50%",
+                            top: "50%",
 
-                            transform:
-                                "translateY(-50%)",
+                            transform: "translateY(-50%)",
 
-                            pointerEvents:
-                                "none",
+                            pointerEvents: "none",
 
-                            color:
-                                "rgba(255,255,255,0.9)",
+                            color: "rgba(255,255,255,0.9)",
 
-                            fontSize:
-                                12
+                            fontSize: 12,
                         }}
                     >
                         ▼
                     </div>
-
                 </div>
-
             </div>
-
 
             {/* =================================================
                 CUSTOM DATE RANGE
             ================================================= */}
 
             {needsCustomDateRange && (
-
                 <>
-
                     {/* START DATE */}
 
                     <div
                         style={{
-                            width:
-                                "100%",
+                            width: "100%",
 
-                            minWidth:
-                                0,
+                            minWidth: 0,
 
-                            marginBottom:
-                                14
+                            marginBottom: 14,
                         }}
                     >
-
-                        <label
-                            style={
-                                labelStyle
-                            }
-                        >
-                            START DATE & TIME
-                        </label>
-
+                        <label style={labelStyle}>START DATE & TIME</label>
 
                         <input
                             type="datetime-local"
-
-                            value={
-                                startDate
-                            }
-
+                            value={startDate}
                             onChange={(e) => {
-
-                                setStartDate(
-                                    e.target.value
-                                );
+                                setStartDate(e.target.value);
 
                                 setError("");
                             }}
-
-                            style={
-                                dateFieldStyle
-                            }
+                            style={dateFieldStyle}
                         />
-
                     </div>
-
 
                     {/* END DATE */}
 
                     <div
                         style={{
-                            width:
-                                "100%",
+                            width: "100%",
 
-                            minWidth:
-                                0,
+                            minWidth: 0,
 
-                            marginBottom:
-                                16
+                            marginBottom: 16,
                         }}
                     >
-
-                        <label
-                            style={
-                                labelStyle
-                            }
-                        >
-                            END DATE & TIME
-                        </label>
-
+                        <label style={labelStyle}>END DATE & TIME</label>
 
                         <input
                             type="datetime-local"
-
-                            value={
-                                endDate
-                            }
-
+                            value={endDate}
                             onChange={(e) => {
-
-                                setEndDate(
-                                    e.target.value
-                                );
+                                setEndDate(e.target.value);
 
                                 setError("");
                             }}
-
-                            style={
-                                dateFieldStyle
-                            }
+                            style={dateFieldStyle}
                         />
-
                     </div>
-
                 </>
             )}
-
 
             {/* =================================================
                 ERROR
             ================================================= */}
-
+{/* 
             {error && (
-
                 <div
                     style={{
-                        width:
-                            "100%",
+                        width: "100%",
 
-                        boxSizing:
-                            "border-box",
+                        boxSizing: "border-box",
 
-                        marginBottom:
-                            14,
+                        marginBottom: 14,
 
-                        padding:
-                            "10px 12px",
+                        padding: "10px 12px",
 
-                        borderRadius:
-                            10,
+                        borderRadius: 10,
 
-                        background:
-                            P.surfaceRed,
+                        background: P.surfaceRed,
 
-                        border:
-                            `1px solid ${P.red}`,
+                        border: `1px solid ${P.red}`,
 
-                        color:
-                            P.red,
+                        color: P.red,
 
-                        fontSize:
-                            12,
+                        fontSize: 12,
 
-                        fontFamily:
-                            "'Inter', sans-serif"
+                        fontFamily: "'Inter', sans-serif",
                     }}
                 >
                     {error}
                 </div>
+            )} */}
 
-            )}
 
+            <Toast message={error} />
 
             {/* =================================================
                 DOWNLOAD BUTTON
@@ -3230,83 +2858,48 @@ export default function DownloadReportCard({
 
             <button
                 type="button"
-
-                onClick={
-                    handleDownload
-                }
-
-                disabled={
-                    !canDownload
-                }
-
+                onClick={handleDownload}
+                disabled={!canDownload}
                 style={{
-                    width:
-                        "auto",
+                    width: "auto",
 
-                    minWidth:
-                        180,
+                    minWidth: 180,
 
-                    height:
-                        46,
+                    height: 46,
 
-                    padding:
-                        "0 18px",
+                    padding: "0 18px",
 
-                    border:
-                        "none",
+                    border: "none",
 
-                    borderRadius:
-                        4,
+                    borderRadius: 4,
 
-                    boxSizing:
-                        "border-box",
+                    boxSizing: "border-box",
 
-                    background:
-                        canDownload
-                            ? "#1976d2"
-                            : "rgba(25,118,210,0.42)",
+                    background: canDownload ? "#1976d2" : "rgba(25,118,210,0.42)",
 
-                    color:
-                        canDownload
-                            ? "#ffffff"
-                            : "rgba(255,255,255,0.55)",
+                    color: canDownload ? "#ffffff" : "rgba(255,255,255,0.55)",
 
-                    fontSize:
-                        14,
+                    fontSize: 14,
 
-                    fontWeight:
-                        600,
+                    fontWeight: 600,
 
-                    fontFamily:
-                        "'DM Sans', sans-serif",
+                    fontFamily: "'DM Sans', sans-serif",
 
-                    cursor:
-                        canDownload
-                            ? "pointer"
-                            : "not-allowed",
+                    cursor: canDownload ? "pointer" : "not-allowed",
 
-                    opacity:
-                        loading
-                            ? 0.7
-                            : 1,
+                    opacity: loading ? 0.7 : 1,
 
-                    display:
-                        "flex",
+                    display: "flex",
 
-                    alignItems:
-                        "center",
+                    alignItems: "center",
 
-                    justifyContent:
-                        "center",
+                    justifyContent: "center",
 
-                    gap:
-                        8,
+                    gap: 8,
 
-                    WebkitTapHighlightColor:
-                        "transparent"
+                    WebkitTapHighlightColor: "transparent",
                 }}
             >
-
                 {/* DOWNLOAD ICON */}
 
                 <svg
@@ -3319,30 +2912,15 @@ export default function DownloadReportCard({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 >
+                    <path d="M12 3v12" />
 
-                    <path
-                        d="M12 3v12"
-                    />
+                    <polyline points="7 10 12 15 17 10" />
 
-                    <polyline
-                        points="7 10 12 15 17 10"
-                    />
-
-                    <path
-                        d="M5 21h14"
-                    />
-
+                    <path d="M5 21h14" />
                 </svg>
 
-
-                {
-                    loading
-                        ? "Starting Download..."
-                        : "Download Report"
-                }
-
+                {loading ? "Starting Download..." : "Download Report"}
             </button>
-
         </div>
     );
 }
