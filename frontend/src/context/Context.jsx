@@ -1226,7 +1226,6 @@
 // selectedDeviceId is the device IMEI.
 // =====================================================
 
-
 // IN THE BELOW CODE, I HAVE ADDED CONTINOUS GENERATION WHICH WILL BE USED BY ECOCARD AND THE GENERARTION SUMMARY CARD
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -1276,7 +1275,16 @@ const EMPTY_CUF = {
     yearly: null,
 };
 
+// const EMPTY_CHART_META = {
+//     total: null,
+//     unit: null,
+//     label: null,
+//     range: null,
+// };
+
 const EMPTY_CHART_META = {
+    key: null,
+    status: "idle",
     total: null,
     unit: null,
     label: null,
@@ -1346,9 +1354,14 @@ export function InverterProvider({ children }) {
     // CHART DATA
     // =====================================================
 
-    const [chartData, setChartData] = useState([]);
+    // const [chartData, setChartData] = useState([]);
 
-    const [chartMeta, setChartMeta] = useState(EMPTY_CHART_META);
+    // const [chartMeta, setChartMeta] = useState(EMPTY_CHART_META);
+
+    const [{ data: chartData, meta: chartMeta }, setChartState] = useState({
+        data: [],
+        meta: EMPTY_CHART_META,
+    });
 
     // =====================================================
     // REQUEST TRACKING
@@ -1405,8 +1418,13 @@ export function InverterProvider({ children }) {
         setCuf({ ...EMPTY_CUF });
 
         // Clear previous device chart.
-        setChartData([]);
-        setChartMeta({ ...EMPTY_CHART_META });
+        // setChartData([]);
+        // setChartMeta({ ...EMPTY_CHART_META });
+
+        setChartState({
+            data: [],
+            meta: { ...EMPTY_CHART_META },
+        });
 
         // Update selected device.
         setSelectedDeviceId(imei);
@@ -1735,14 +1753,14 @@ export function InverterProvider({ children }) {
             if (!res.ok) {
                 console.error("Latest API error:", result);
 
-        // Preserve existing readings.
-        return null;
-      }
+                // Preserve existing readings.
+                return null;
+            }
 
-      // null = this device has never sent any data
-if (!result) {
-    return null;
-}
+            // null = this device has never sent any data
+            if (!result) {
+                return null;
+            }
 
             const payload = result.payload || {};
 
@@ -1905,7 +1923,6 @@ if (!result) {
             setCuf(result.cuf || { ...EMPTY_CUF });
 
             return result;
-
         } catch (err) {
             // Ignore errors belonging to outdated requests.
             if (requestId !== energyRequestIdRef.current || selectedDeviceRef.current !== imei) {
@@ -1959,46 +1976,167 @@ if (!result) {
     // FETCH CHART DATA
     // =====================================================
 
+    // const fetchEnergyChart = useCallback(
+    //     async (period, offset = 0) => {
+    //         const imei = selectedDeviceId;
+
+    //         // Prevent callbacks belonging to an old device.
+    //         if (selectedDeviceRef.current !== imei) {
+    //             return null;
+    //         }
+
+    //         const requestId = ++chartRequestIdRef.current;
+
+    //         if (!isValidImei(imei)) {
+    //             setChartData([]);
+    //             setChartMeta({ ...EMPTY_CHART_META });
+
+    //             activeChartKeyRef.current = null;
+
+    //             return null;
+    //         }
+
+    //         // Unique identity for the requested chart.
+    //         const chartKey = `${imei}:${period}:${offset}`;
+
+    //         // =====================================================
+    //         // CLEAR CHART ONLY WHEN SELECTION CHANGES
+    //         //
+    //         // Automatic refresh: keep existing chart.
+    //         // Manual refresh: keep existing chart.
+    //         // Different period/offset/device: clear old chart.
+    //         // =====================================================
+
+    //         if (activeChartKeyRef.current !== chartKey) {
+    //             activeChartKeyRef.current = chartKey;
+
+    //             setChartData([]);
+
+    //             setChartMeta({
+    //                 ...EMPTY_CHART_META,
+    //             });
+    //         }
+
+    //         try {
+    //             const params = new URLSearchParams({
+    //                 imei: String(imei),
+    //                 period: String(period),
+    //                 offset: String(offset),
+    //             });
+
+    //             const res = await fetch(
+    //                 `${API_BASE}/api/energy/chart?${params.toString()}`,
+
+    //                 // VPSCHANGE
+    //                 // `/api/energy/chart?${params.toString()}`,
+
+    //                 {
+    //                     method: "GET",
+    //                 },
+    //             );
+
+    //             const result = await res.json();
+
+    //             // =====================================================
+    //             // REJECT OUTDATED RESPONSES
+    //             // =====================================================
+
+    //             if (
+    //                 requestId !== chartRequestIdRef.current ||
+    //                 selectedDeviceRef.current !== imei ||
+    //                 activeChartKeyRef.current !== chartKey
+    //             ) {
+    //                 return null;
+    //             }
+
+    //             if (!res.ok) {
+    //                 console.error("Chart API error:", result);
+
+    //                 // Keep existing chart during API failures.
+    //                 return null;
+    //             }
+
+    //             // Validate the chart before replacing existing data.
+    //             if (!Array.isArray(result.chart)) {
+    //                 console.error("Invalid chart response:", result);
+
+    //                 return null;
+    //             }
+
+    //             // =====================================================
+    //             // UPDATE CHART WITHOUT BLANKING
+    //             // =====================================================
+
+    //             setChartData(result.chart);
+
+    //             setChartMeta({
+    //                 total: result.total ?? null,
+    //                 unit: result.unit ?? null,
+    //                 label: result.label ?? null,
+    //                 range: result.range ?? null,
+    //             });
+
+    //             return result;
+    //         } catch (err) {
+    //             // Ignore errors belonging to outdated requests.
+    //             if (
+    //                 requestId !== chartRequestIdRef.current ||
+    //                 selectedDeviceRef.current !== imei ||
+    //                 activeChartKeyRef.current !== chartKey
+    //             ) {
+    //                 return null;
+    //             }
+
+    //             console.error("Chart fetch error:", err);
+
+    //             // Preserve existing chart during network failures.
+    //             return null;
+    //         }
+    //     },
+
+    //     [selectedDeviceId],
+    // );
+
     const fetchEnergyChart = useCallback(
         async (period, offset = 0) => {
             const imei = selectedDeviceId;
 
-            // Prevent callbacks belonging to an old device.
-            if (selectedDeviceRef.current !== imei) {
+            if (selectedDeviceRef.current !== imei || !isValidImei(imei)) {
                 return null;
             }
+
+            const key = `${imei}:${period}:${offset}`;
 
             const requestId = ++chartRequestIdRef.current;
 
-            if (!isValidImei(imei)) {
-                setChartData([]);
-                setChartMeta({ ...EMPTY_CHART_META });
+            activeChartKeyRef.current = key;
 
-                activeChartKeyRef.current = null;
+            const isCurrent = () =>
+                requestId === chartRequestIdRef.current &&
+                selectedDeviceRef.current === imei &&
+                activeChartKeyRef.current === key;
 
-                return null;
-            }
+            // Preserve the existing chart if refreshing
+            // the same device, period and offset.
 
-            // Unique identity for the requested chart.
-            const chartKey = `${imei}:${period}:${offset}`;
-
-            // =====================================================
-            // CLEAR CHART ONLY WHEN SELECTION CHANGES
-            //
-            // Automatic refresh: keep existing chart.
-            // Manual refresh: keep existing chart.
-            // Different period/offset/device: clear old chart.
-            // =====================================================
-
-            if (activeChartKeyRef.current !== chartKey) {
-                activeChartKeyRef.current = chartKey;
-
-                setChartData([]);
-
-                setChartMeta({
-                    ...EMPTY_CHART_META,
-                });
-            }
+            setChartState((previous) =>
+                previous.meta.key === key
+                    ? {
+                          ...previous,
+                          meta: {
+                              ...previous.meta,
+                              status: "loading",
+                          },
+                      }
+                    : {
+                          data: [],
+                          meta: {
+                              ...EMPTY_CHART_META,
+                              key,
+                              status: "loading",
+                          },
+                      },
+            );
 
             try {
                 const params = new URLSearchParams({
@@ -2007,76 +2145,59 @@ if (!result) {
                     offset: String(offset),
                 });
 
-                const res = await fetch(
-                    `${API_BASE}/api/energy/chart?${params.toString()}`,
-
-                    // VPSCHANGE
-                    // `/api/energy/chart?${params.toString()}`,
-
-                    {
-                        method: "GET",
-                    },
-                );
+                const res = await fetch(`${API_BASE}/api/energy/chart?${params.toString()}`, {
+                    method: "GET",
+                });
 
                 const result = await res.json();
 
-                // =====================================================
-                // REJECT OUTDATED RESPONSES
-                // =====================================================
+                // Ignore outdated responses.
 
-                if (
-                    requestId !== chartRequestIdRef.current ||
-                    selectedDeviceRef.current !== imei ||
-                    activeChartKeyRef.current !== chartKey
-                ) {
+                if (!isCurrent()) {
                     return null;
                 }
 
-                if (!res.ok) {
-                    console.error("Chart API error:", result);
-
-                    // Keep existing chart during API failures.
-                    return null;
+                if (!res.ok || !Array.isArray(result?.chart)) {
+                    throw new Error(result?.error || result?.message || "Unable to load chart");
                 }
 
-                // Validate the chart before replacing existing data.
-                if (!Array.isArray(result.chart)) {
-                    console.error("Invalid chart response:", result);
-
-                    return null;
-                }
-
-                // =====================================================
-                // UPDATE CHART WITHOUT BLANKING
-                // =====================================================
-
-                setChartData(result.chart);
-
-                setChartMeta({
-                    total: result.total ?? null,
-                    unit: result.unit ?? null,
-                    label: result.label ?? null,
-                    range: result.range ?? null,
+                setChartState({
+                    data: result.chart,
+                    meta: {
+                        key,
+                        status: "success",
+                        total: result.total ?? null,
+                        unit: result.unit ?? null,
+                        label: result.label ?? null,
+                        range: result.range ?? null,
+                    },
                 });
 
                 return result;
             } catch (err) {
-                // Ignore errors belonging to outdated requests.
-                if (
-                    requestId !== chartRequestIdRef.current ||
-                    selectedDeviceRef.current !== imei ||
-                    activeChartKeyRef.current !== chartKey
-                ) {
+                if (!isCurrent()) {
                     return null;
                 }
 
                 console.error("Chart fetch error:", err);
 
-                // Preserve existing chart during network failures.
+                // Preserve good data on refresh failure.
+
+                setChartState((previous) =>
+                    previous.meta.key === key
+                        ? {
+                              ...previous,
+                              meta: {
+                                  ...previous.meta,
+                                  status: "error",
+                              },
+                          }
+                        : previous,
+                );
+
                 return null;
             }
         },
-
         [selectedDeviceId],
     );
 

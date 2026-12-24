@@ -7,16 +7,26 @@
 //   - persists the selected device under "selectedAdminDevice"
 // =====================================================
 
-import {
-    createContext,
-    useContext,
-    useEffect,
-    useState,
-    useCallback,
-} from "react";
+// import {
+//     createContext,
+//     useContext,
+//     useEffect,
+//     useState,
+//     useCallback,
+// } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 const AdminDeviceContext = createContext(null);
+
+const EMPTY_CHART_META = {
+    key: null,
+    status: "idle",
+    total: null,
+    unit: null,
+    label: null,
+    range: null,
+};
 
 // =====================================================
 // METER READING
@@ -47,14 +57,9 @@ function getMeterReading(payload, deviceType) {
 export function AdminDeviceProvider({ children }) {
     const [selectedDevice, setSelectedDevice] = useState(() => {
         try {
-            return JSON.parse(
-                localStorage.getItem("selectedAdminDevice") || "null"
-            );
+            return JSON.parse(localStorage.getItem("selectedAdminDevice") || "null");
         } catch (error) {
-            console.error(
-                "Failed to read selected admin device:",
-                error
-            );
+            console.error("Failed to read selected admin device:", error);
 
             return null;
         }
@@ -94,19 +99,31 @@ export function AdminDeviceProvider({ children }) {
 
     const [energy, setEnergy] = useState(EMPTY_ENERGY);
 
-    const [energyCharts, setEnergyCharts] =
-        useState(EMPTY_CHARTS);
+    const [energyCharts, setEnergyCharts] = useState(EMPTY_CHARTS);
 
     const [cuf, setCuf] = useState(EMPTY_CUF);
 
-    const [chartData, setChartData] = useState([]);
+    // const [chartData, setChartData] = useState([]);
 
-    const [chartMeta, setChartMeta] = useState({
-        total: null,
-        unit: null,
-        label: null,
-        range: null,
+    // const [chartMeta, setChartMeta] = useState({
+    //     total: null,
+    //     unit: null,
+    //     label: null,
+    //     range: null,
+    // });
+
+    const [{ data: chartData, meta: chartMeta }, setChartState] = useState({
+        data: [],
+        meta: EMPTY_CHART_META,
     });
+
+    const chartRequestIdRef = useRef(0);
+
+    const activeChartKeyRef = useRef(null);
+
+    const selectedChartImeiRef = useRef(String(selectedDevice?.imei ?? ""));
+
+    const chartImei = String(selectedDevice?.imei ?? "");
 
     /*
      * ============================================================
@@ -140,16 +157,13 @@ export function AdminDeviceProvider({ children }) {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
-                }
+                },
             );
 
             const json = await res.json();
 
             if (!res.ok) {
-                throw new Error(
-                    json?.message ||
-                    "Failed to fetch latest device data"
-                );
+                throw new Error(json?.message || "Failed to fetch latest device data");
             }
 
             // null = this device has never sent any data
@@ -174,74 +188,58 @@ export function AdminDeviceProvider({ children }) {
             const createdAt = json.created_at;
 
             if (createdAt) {
-                const normalizedCreatedAt =
-                    createdAt.includes("T")
-                        ? createdAt
-                        : createdAt.replace(" ", "T");
+                const normalizedCreatedAt = createdAt.includes("T")
+                    ? createdAt
+                    : createdAt.replace(" ", "T");
 
                 const parsedDate = new Date(normalizedCreatedAt);
 
                 if (!Number.isNaN(parsedDate.getTime())) {
                     setLastUpdated(parsedDate.toISOString());
                 } else {
-                    console.error(
-                        "Invalid created_at received from API:",
-                        createdAt
-                    );
+                    console.error("Invalid created_at received from API:", createdAt);
                     setLastUpdated(null);
                 }
             } else {
                 setLastUpdated(null);
             }
-
         } catch (err) {
-            console.error(
-                "Admin latest device fetch failed:",
-                err
-            );
+            console.error("Admin latest device fetch failed:", err);
 
-            setError(
-                err?.message ||
-                "Failed to fetch device data"
-            );
-
+            setError(err?.message || "Failed to fetch device data");
         } finally {
             setLoading(false);
         }
     }, [selectedDevice]);
 
-
     const fetchEnergy = useCallback(async () => {
-
         if (!selectedDevice?.id) {
             setEnergy({
-                ...EMPTY_ENERGY
+                ...EMPTY_ENERGY,
             });
 
             setEnergyCharts({
-                ...EMPTY_CHARTS
+                ...EMPTY_CHARTS,
             });
 
             return;
         }
 
-        const token =
-            localStorage.getItem("adminToken");
+        const token = localStorage.getItem("adminToken");
 
         if (!token) {
             setEnergy({
-                ...EMPTY_ENERGY
+                ...EMPTY_ENERGY,
             });
 
             setEnergyCharts({
-                ...EMPTY_CHARTS
+                ...EMPTY_CHARTS,
             });
 
             return;
         }
 
         try {
-
             const res = await fetch(
                 // `http://localhost:3000/api/admin/energy/summary?imei=${selectedDevice.imei}`,
                 // VPSCHANGE
@@ -251,63 +249,50 @@ export function AdminDeviceProvider({ children }) {
                     method: "GET",
 
                     headers: {
-                        Authorization:
-                            `Bearer ${token}`,
+                        Authorization: `Bearer ${token}`,
                     },
-                }
+                },
             );
 
-            const json =
-                await res.json();
+            const json = await res.json();
 
             if (!res.ok) {
-                throw new Error(
-                    json?.error ||
-                    json?.message ||
-                    "Failed to fetch admin energy"
-                );
+                throw new Error(json?.error || json?.message || "Failed to fetch admin energy");
             }
 
             setEnergy(
                 json.energy || {
-                    ...EMPTY_ENERGY
-                }
+                    ...EMPTY_ENERGY,
+                },
             );
 
             setEnergyCharts(
                 json.charts || {
-                    ...EMPTY_CHARTS
-                }
+                    ...EMPTY_CHARTS,
+                },
             );
 
             setCuf(
                 json.cuf || {
-                    ...EMPTY_CUF
-                }
+                    ...EMPTY_CUF,
+                },
             );
-
         } catch (err) {
-
-            console.error(
-                "Admin energy fetch failed:",
-                err
-            );
+            console.error("Admin energy fetch failed:", err);
 
             setEnergy({
-                ...EMPTY_ENERGY
+                ...EMPTY_ENERGY,
             });
 
             setEnergyCharts({
-                ...EMPTY_CHARTS
+                ...EMPTY_CHARTS,
             });
 
             setCuf({
-                ...EMPTY_CUF
+                ...EMPTY_CUF,
             });
         }
-
     }, [selectedDevice]);
-
 
     /*
      * ============================================================
@@ -316,100 +301,204 @@ export function AdminDeviceProvider({ children }) {
      * user-facing Context.jsx.
      * ============================================================
      */
+    // const fetchEnergyChart = useCallback(
+    //     async (period, offset = 0) => {
+
+    //         if (!selectedDevice?.id) {
+    //             setChartData([]);
+
+    //             setChartMeta({
+    //                 total: null,
+    //                 unit: null,
+    //                 label: null,
+    //                 range: null,
+    //             });
+
+    //             return null;
+    //         }
+
+    //         const token = localStorage.getItem("adminToken");
+
+    //         if (!token) {
+    //             setChartData([]);
+    //             return null;
+    //         }
+
+    //         try {
+    //             const params = new URLSearchParams({
+    //                 imei: selectedDevice.imei,
+    //                 period: String(period),
+    //                 offset: String(offset),
+    //             });
+
+    //             const res = await fetch(
+    //                 // `http://localhost:3000/api/admin/energy/chart?${params.toString()}`,
+    //                 // VPSCHANGE
+    //                 `/api/admin/energy/chart?${params.toString()}`,
+
+    //                 {
+    //                     headers: {
+    //                         Authorization: `Bearer ${token}`,
+    //                     },
+    //                 }
+    //             );
+
+    //             const result = await res.json();
+
+    //             if (!res.ok) {
+    //                 console.error(
+    //                     "Admin chart API error:",
+    //                     result
+    //                 );
+
+    //                 setChartData([]);
+
+    //                 return null;
+    //             }
+
+    //             const nextChart = Array.isArray(result.chart)
+    //                 ? result.chart
+    //                 : [];
+
+    //             setChartData(nextChart);
+
+    //             setChartMeta({
+    //                 total: result.total ?? null,
+    //                 unit: result.unit ?? null,
+    //                 label: result.label ?? null,
+    //                 range: result.range ?? null,
+    //             });
+
+    //             return result;
+
+    //         } catch (err) {
+    //             console.error(
+    //                 "Admin chart fetch failed:",
+    //                 err
+    //             );
+
+    //             setChartData([]);
+
+    //             return null;
+    //         }
+    //     },
+    //     [selectedDevice]
+    // );
+
     const fetchEnergyChart = useCallback(
         async (period, offset = 0) => {
+            const imei = chartImei;
 
-            if (!selectedDevice?.id) {
-                setChartData([]);
-
-                setChartMeta({
-                    total: null,
-                    unit: null,
-                    label: null,
-                    range: null,
-                });
-
+            if (selectedChartImeiRef.current !== imei || !/^\d{15}$/.test(imei)) {
                 return null;
             }
 
-            const token = localStorage.getItem("adminToken");
+            const key = `${imei}:${period}:${offset}`;
 
-            if (!token) {
-                setChartData([]);
-                return null;
-            }
+            const requestId = ++chartRequestIdRef.current;
+
+            activeChartKeyRef.current = key;
+
+            const isCurrent = () =>
+                requestId === chartRequestIdRef.current &&
+                selectedChartImeiRef.current === imei &&
+                activeChartKeyRef.current === key;
+
+            setChartState((previous) =>
+                previous.meta.key === key
+                    ? {
+                          ...previous,
+                          meta: {
+                              ...previous.meta,
+                              status: "loading",
+                          },
+                      }
+                    : {
+                          data: [],
+                          meta: {
+                              ...EMPTY_CHART_META,
+                              key,
+                              status: "loading",
+                          },
+                      },
+            );
 
             try {
+                const token = localStorage.getItem("adminToken");
+
+                if (!token) {
+                    throw new Error("Admin authentication required");
+                }
+
                 const params = new URLSearchParams({
-                    imei: selectedDevice.imei,
+                    imei: String(imei),
                     period: String(period),
                     offset: String(offset),
                 });
 
-                const res = await fetch(
-                    // `http://localhost:3000/api/admin/energy/chart?${params.toString()}`,
-                    // VPSCHANGE
-                    `/api/admin/energy/chart?${params.toString()}`,
-
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }
-                );
+                const res = await fetch(`/api/admin/energy/chart?${params.toString()}`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
 
                 const result = await res.json();
 
-                if (!res.ok) {
-                    console.error(
-                        "Admin chart API error:",
-                        result
-                    );
-
-                    setChartData([]);
-
+                if (!isCurrent()) {
                     return null;
                 }
 
-                const nextChart = Array.isArray(result.chart)
-                    ? result.chart
-                    : [];
+                if (!res.ok || !Array.isArray(result?.chart)) {
+                    throw new Error(result?.error || result?.message || "Unable to load chart");
+                }
 
-                setChartData(nextChart);
-
-                setChartMeta({
-                    total: result.total ?? null,
-                    unit: result.unit ?? null,
-                    label: result.label ?? null,
-                    range: result.range ?? null,
+                setChartState({
+                    data: result.chart,
+                    meta: {
+                        key,
+                        status: "success",
+                        total: result.total ?? null,
+                        unit: result.unit ?? null,
+                        label: result.label ?? null,
+                        range: result.range ?? null,
+                    },
                 });
 
                 return result;
-
             } catch (err) {
-                console.error(
-                    "Admin chart fetch failed:",
-                    err
-                );
+                if (!isCurrent()) {
+                    return null;
+                }
 
-                setChartData([]);
+                console.error("Admin chart fetch error:", err);
+
+                setChartState((previous) =>
+                    previous.meta.key === key
+                        ? {
+                              ...previous,
+                              meta: {
+                                  ...previous.meta,
+                                  status: "error",
+                              },
+                          }
+                        : previous,
+                );
 
                 return null;
             }
         },
-        [selectedDevice]
+        [chartImei],
     );
 
+    useEffect(() => {
+        return () => {
+            chartRequestIdRef.current++;
+        };
+    }, []);
 
     const refreshAll = useCallback(async () => {
-        await Promise.all([
-            fetchLatest(),
-            fetchEnergy(),
-        ]);
-    }, [
-        fetchLatest,
-        fetchEnergy,
-    ]);
+        await Promise.all([fetchLatest(), fetchEnergy()]);
+    }, [fetchLatest, fetchEnergy]);
 
     /*
      * ============================================================
@@ -417,59 +506,54 @@ export function AdminDeviceProvider({ children }) {
      * ============================================================
      */
     useEffect(() => {
-
         if (!selectedDevice?.id) {
-
             setData(null);
             setLastUpdated(null);
             setEnergy({
-                ...EMPTY_ENERGY
+                ...EMPTY_ENERGY,
             });
             setEnergyCharts({
-                ...EMPTY_CHARTS
+                ...EMPTY_CHARTS,
             });
             setCuf({
-                ...EMPTY_CUF
+                ...EMPTY_CUF,
             });
-            setChartData([]);
-            setChartMeta({
-                total: null,
-                unit: null,
-                label: null,
-                range: null,
+
+            // setChartData([]);
+            // setChartMeta({
+            //     total: null,
+            //     unit: null,
+            //     label: null,
+            //     range: null,
+            // });
+
+            setChartState({
+                data: [],
+                meta: { ...EMPTY_CHART_META },
             });
+
             setError(null);
             setLoading(false);
 
             return;
         }
 
-
         // Initial fetch
 
         fetchLatest();
         fetchEnergy();
 
-
         // Refresh every 60 seconds
 
         const interval = setInterval(() => {
-
             fetchLatest();
             fetchEnergy();
-
         }, 60000);
-
 
         return () => {
             clearInterval(interval);
         };
-
-    }, [
-        selectedDevice,
-        fetchLatest,
-        fetchEnergy
-    ]);
+    }, [selectedDevice, fetchLatest, fetchEnergy]);
 
     /*
      * ============================================================
@@ -489,10 +573,9 @@ export function AdminDeviceProvider({ children }) {
         const fetchDevice = async () => {
             try {
                 const token = localStorage.getItem("adminToken");
-                const res = await fetch(
-                    `/api/admin/devices/${selectedId}/details`,
-                    { headers: { Authorization: `Bearer ${token}` } }
-                );
+                const res = await fetch(`/api/admin/devices/${selectedId}/details`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
                 if (!res.ok) return;
 
                 const { device } = await res.json();
@@ -513,27 +596,29 @@ export function AdminDeviceProvider({ children }) {
 
     // Ignore it if it belongs to a previously opened device
     const currentDevice =
-        freshDevice?.id === selectedId
-            ? { ...selectedDevice, ...freshDevice }
-            : selectedDevice;
+        freshDevice?.id === selectedId ? { ...selectedDevice, ...freshDevice } : selectedDevice;
 
     /*
      * ============================================================
      * HANDLE DEVICE CHANGE
      * ============================================================
      */
+    // const handleSetSelectedDevice = useCallback((device) => {
+    //     setSelectedDevice(device);
+    
     const handleSetSelectedDevice = useCallback((device) => {
+        selectedChartImeiRef.current = String(device?.imei ?? "");
+
+        chartRequestIdRef.current++;
+
+        activeChartKeyRef.current = null;
+
         setSelectedDevice(device);
 
         if (device) {
-            localStorage.setItem(
-                "selectedAdminDevice",
-                JSON.stringify(device)
-            );
+            localStorage.setItem("selectedAdminDevice", JSON.stringify(device));
         } else {
-            localStorage.removeItem(
-                "selectedAdminDevice"
-            );
+            localStorage.removeItem("selectedAdminDevice");
         }
 
         // Clear old device data immediately
@@ -541,24 +626,29 @@ export function AdminDeviceProvider({ children }) {
         setLastUpdated(null);
 
         setEnergy({
-            ...EMPTY_ENERGY
+            ...EMPTY_ENERGY,
         });
 
         setEnergyCharts({
-            ...EMPTY_CHARTS
+            ...EMPTY_CHARTS,
         });
 
         setCuf({
-            ...EMPTY_CUF
+            ...EMPTY_CUF,
         });
 
-        setChartData([]);
+        // setChartData([]);
 
-        setChartMeta({
-            total: null,
-            unit: null,
-            label: null,
-            range: null,
+        // setChartMeta({
+        //     total: null,
+        //     unit: null,
+        //     label: null,
+        //     range: null,
+        // });
+
+        setChartState({
+            data: [],
+            meta: { ...EMPTY_CHART_META },
         });
 
         setError(null);
@@ -572,8 +662,7 @@ export function AdminDeviceProvider({ children }) {
     const value = {
         selectedDevice: currentDevice,
 
-        setSelectedDevice:
-            handleSetSelectedDevice,
+        setSelectedDevice: handleSetSelectedDevice,
 
         data,
         setData,
@@ -599,20 +688,14 @@ export function AdminDeviceProvider({ children }) {
 
         refresh: fetchLatest,
 
-        refreshLatest:
-            fetchLatest,
+        refreshLatest: fetchLatest,
 
-        refreshEnergy:
-            fetchEnergy,
+        refreshEnergy: fetchEnergy,
 
         refreshAll,
     };
 
-    return (
-        <AdminDeviceContext.Provider value={value}>
-            {children}
-        </AdminDeviceContext.Provider>
-    );
+    return <AdminDeviceContext.Provider value={value}>{children}</AdminDeviceContext.Provider>;
 }
 
 /*
@@ -624,9 +707,7 @@ export function useAdminDevice() {
     const context = useContext(AdminDeviceContext);
 
     if (!context) {
-        throw new Error(
-            "useAdminDevice must be used inside AdminDeviceProvider"
-        );
+        throw new Error("useAdminDevice must be used inside AdminDeviceProvider");
     }
 
     return context;
