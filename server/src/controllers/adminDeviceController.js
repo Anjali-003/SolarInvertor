@@ -65,7 +65,7 @@ const CAPACITY_FILTERS = {
 
 // Every word must be found in one of the fields. For each word one
 // JOIN keeps only the devices whose IMEI is in the matching list.
-// IMEI and serial ignore dashes: "ssgs-01k2" finds "SSGS01K2...".
+// IMEI, logger serial and inverter serial ignore dashes: "ssgs-01k2" finds "SSGS01K2...".
 function buildDeviceSearch(search) {
     const words = String(search || "").slice(0, 100).split(/\s+/);
     let joins = "";
@@ -86,9 +86,9 @@ JOIN (
   SELECT imei FROM imei_list WHERE serial_number LIKE ?
   UNION
   SELECT imei FROM device_inverters
-  WHERE removed_at IS NULL AND (plant_name LIKE ? OR address LIKE ?)
+  WHERE removed_at IS NULL AND (inv_serial LIKE ? OR plant_name LIKE ? OR address LIKE ?)
 ) AS ${name} ON ${name}.imei = d.imei`;
-        params.push(code, text, code, text, text);
+        params.push(code, text, code, code, text, text);
     }
 
     return { joins, params };
@@ -141,7 +141,8 @@ exports.getAdminDevices = async (req, res) => {
         // "page" picks the ids first, then the details are read for
         // those rows only. One extra row tells if there is a next page.
         //
-        // plant_name, address  site of the inverter now on this logger
+        // inv_serial, plant_name, address
+        //                      the inverter now on this logger and its site
         //                      (latest open row only, so a device
         //                      never appears twice)
         // seconds_since_data   age of the last message, null = never
@@ -156,6 +157,7 @@ SELECT
   d.solution,
   d.rated_capacity_kw,
   il.serial_number,
+  di.inv_serial,
   di.plant_name,
   di.address,
   TIMESTAMPDIFF(SECOND, ${LAST_DATA_AT}, NOW()) AS seconds_since_data,

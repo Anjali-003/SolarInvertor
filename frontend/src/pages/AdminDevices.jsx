@@ -626,10 +626,11 @@ function DeviceCard({ device, pattern, onOpen }) {
       </span>
 
       <span className="grid w-full grid-cols-[3fr_2fr] gap-3">
-        <Field label="Serial Number" value={device.serial_number} pattern={pattern} />
+        <Field label="Inverter Serial" value={device.inv_serial} pattern={pattern} />
+        <Field label="Capacity" value={capacityKw > 0 && `${capacityKw} kW`} />
+        <Field label="Logger Serial" value={device.serial_number} pattern={pattern} />
         <Field label="Solution Type" value={device.solution} pattern={pattern} />
         <Field label="Location" value={device.address} pattern={pattern} />
-        <Field label="Capacity" value={capacityKw > 0 && `${capacityKw} kW`} />
       </span>
 
       <span
