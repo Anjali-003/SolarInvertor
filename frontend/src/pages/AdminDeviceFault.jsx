@@ -34,7 +34,7 @@ export default function AdminDeviceFault() {
             maxWidth: 520,
             margin: "0 auto",
             boxSizing: "border-box",
-            paddingTop: 4,
+            paddingTop: 0,
           }}
         >
           <DeviceInfo

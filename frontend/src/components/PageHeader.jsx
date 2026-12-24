@@ -1,6 +1,7 @@
 import P from "../theme/colors";
 import DeviceMenu from "./DeviceMenu";
 import RefreshButton from "./RefreshButton";
+import CompanyLogo from "../assets/logo.png";
 
 
 export default function PageHeader({
@@ -39,7 +40,7 @@ export default function PageHeader({
             ========================= */}
 
             <img
-                src="/src/assets/logo.png"
+                src={CompanyLogo}
                 alt="Company Logo"
                 style={{
                     width: 95,

@@ -24,329 +24,357 @@ import { isValidReading, sanitizeReading } from "../utils/sanitizeReading";
 
 // Output to the grid, in VA
 function getPowerFlowValue(data) {
-  if (data?.deviceType === 7) {
-    const power = Number(data.EXPW);
-    return power >= 0 ? power.toFixed(2) : "--";
-  }
+    if (data?.deviceType === 7) {
+        const power = Number(data.EXPW);
+        return power >= 0 ? power.toFixed(2) : "--";
+    }
 
-  const voltage = Number(data?.DCV1);
-  const current = Number(data?.DCI1);
-  const valid =
-    isValidReading(voltage, "voltage") && isValidReading(current, "current");
+    const voltage = Number(data?.DCV1);
+    const current = Number(data?.DCI1);
+    const valid = isValidReading(voltage, "voltage") && isValidReading(current, "current");
 
-  return valid ? (voltage * current).toFixed(2) : "--";
+    return valid ? (voltage * current).toFixed(2) : "--";
 }
 
 // Power coming from the panels, in W
 function getSolarPower(data) {
-  if (data?.deviceType === 7) {
-    const p1 = Number(data.DCP1);
-    const p2 = Number(data.DCP2);
-    return p1 >= 0 && p2 >= 0 ? (p1 + p2).toFixed(2) : "--";
-  }
+    if (data?.deviceType === 7) {
+        const p1 = Number(data.DCP1);
+        const p2 = Number(data.DCP2);
+        return p1 >= 0 && p2 >= 0 ? (p1 + p2).toFixed(2) : "--";
+    }
 
-  const power = Number(data?.PPOW);
-  return isValidReading(power, "powerW") ? power : "--";
+    const power = Number(data?.PPOW);
+    return isValidReading(power, "powerW") ? power : "--";
 }
 
 export default function AdminDeviceHome() {
-  const navigate = useNavigate();
+    const navigate = useNavigate();
 
-  // =====================================================
-  // CONTEXT
-  // =====================================================
+    // =====================================================
+    // CONTEXT
+    // =====================================================
 
-  const {
-    data,
-    lastUpdated,
+    const {
+        data,
+        lastUpdated,
 
-    energy,
-    cuf,
+        energy,
+        cuf,
 
-    selectedDevice,
+        selectedDevice,
 
-    refreshEnergy,
-    refreshLatest,
+        refreshEnergy,
+        refreshLatest,
 
-    chartData,
-    chartMeta,
-    fetchEnergyChart,
-  } = useAdminDevice();
+        chartData,
+        chartMeta,
+        fetchEnergyChart,
+    } = useAdminDevice();
 
-  const devices = selectedDevice ? [selectedDevice] : [];
-  const selectedDeviceId = selectedDevice?.id;
+    const devices = selectedDevice ? [selectedDevice] : [];
+    const selectedDeviceId = selectedDevice?.id;
 
-  // =====================================================
-  // CHART STATE
-  // =====================================================
+    // =====================================================
+    // CHART STATE
+    // =====================================================
 
-  const [chartMode, setChartMode] = useState("today");
+    const [chartMode, setChartMode] = useState("today");
 
-  const [refreshing, setRefreshing] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
 
-  const [todayOffset, setTodayOffset] = useState(0);
+    const [todayOffset, setTodayOffset] = useState(0);
 
-  const [weekOffset, setWeekOffset] = useState(0);
+    const [weekOffset, setWeekOffset] = useState(0);
 
-  const [monthOffset, setMonthOffset] = useState(0);
+    const [monthOffset, setMonthOffset] = useState(0);
 
-  const [yearOffset, setYearOffset] = useState(0);
+    const [yearOffset, setYearOffset] = useState(0);
 
-  // =====================================================
-  // RESET CHART NAVIGATION WHEN DEVICE CHANGES
-  // =====================================================
+    const [chartDeviceId, setChartDeviceId] = useState(selectedDeviceId);
 
-  useEffect(() => {
-    setChartMode("today");
+    // =====================================================
+    // RESET CHART NAVIGATION WHEN DEVICE CHANGES
+    // =====================================================
 
-    setTodayOffset(0);
-    setWeekOffset(0);
-    setMonthOffset(0);
-    setYearOffset(0);
-  }, [selectedDeviceId]);
+    // useEffect(() => {
+    //     setChartMode("today");
 
-  // =====================================================
-  // CURRENT ACTIVE CHART OFFSET
-  // =====================================================
+    //     setTodayOffset(0);
+    //     setWeekOffset(0);
+    //     setMonthOffset(0);
+    //     setYearOffset(0);
+    // }, [selectedDeviceId]);
 
-  const activeOffset =
-    chartMode === "today"
-      ? todayOffset
-      : chartMode === "week"
-        ? weekOffset
-        : chartMode === "month"
-          ? monthOffset
-          : chartMode === "year"
-            ? yearOffset
-            : 0;
+    useEffect(() => {
+        setChartMode("today");
 
-  // =====================================================
-  // FETCH CHART
-  // =====================================================
+        setTodayOffset(0);
+        setWeekOffset(0);
+        setMonthOffset(0);
+        setYearOffset(0);
 
-  useEffect(() => {
-    if (!selectedDeviceId || !fetchEnergyChart) {
-      return;
+        setChartDeviceId(selectedDeviceId);
+    }, [selectedDeviceId]);
+
+    // =====================================================
+    // CURRENT ACTIVE CHART OFFSET
+    // =====================================================
+
+    const activeOffset =
+        chartMode === "today"
+            ? todayOffset
+            : chartMode === "week"
+              ? weekOffset
+              : chartMode === "month"
+                ? monthOffset
+                : chartMode === "year"
+                  ? yearOffset
+                  : 0;
+
+    // =====================================================
+    // FETCH CHART
+    // =====================================================
+
+    // useEffect(() => {
+    //     if (!selectedDeviceId || !fetchEnergyChart) {
+    //         return;
+    //     }
+
+    //     fetchEnergyChart(chartMode, activeOffset);
+    // }, [chartMode, activeOffset, selectedDeviceId, fetchEnergyChart]);
+
+    useEffect(() => {
+        if (!selectedDeviceId || !fetchEnergyChart || chartDeviceId !== selectedDeviceId) {
+            return;
+        }
+
+        fetchEnergyChart(chartMode, activeOffset);
+    }, [chartMode, activeOffset, selectedDeviceId, chartDeviceId, fetchEnergyChart]);
+
+    // =====================================================
+    // MANUAL REFRESH
+    // =====================================================
+
+    const handleRefreshEnergy = async () => {
+        // if (refreshing) {
+        //     return;
+        // }
+
+        if (refreshing || !selectedDeviceId || chartDeviceId !== selectedDeviceId) {
+            return;
+        }
+
+        try {
+            setRefreshing(true);
+
+            await Promise.all([
+                refreshLatest?.(),
+
+                refreshEnergy?.(),
+
+                fetchEnergyChart?.(chartMode, activeOffset),
+            ]);
+        } catch (err) {
+            console.error("Energy refresh failed:", err);
+        } finally {
+            setRefreshing(false);
+        }
+    };
+
+    // =====================================================
+    // TOTAL GENERATION
+    // =====================================================
+
+    const totalGeneration = sanitizeReading(data?.cumulativeEnergy, "energyKWh");
+
+    // =====================================================
+    // NO DEVICE SELECTED
+    // =====================================================
+
+    if (!selectedDevice) {
+        return (
+            <PageBackground>
+                <div
+                    style={{
+                        minHeight: "100vh",
+                        paddingBottom: 90,
+                        fontFamily: "'Inter', sans-serif",
+                        boxSizing: "border-box",
+                    }}
+                >
+                    <AdminDevicePageHeader title="HOME" />
+
+                    <div
+                        style={{
+                            padding: 20,
+                            textAlign: "center",
+                        }}
+                    >
+                        <p style={{ color: "#fff" }}>
+                            No device selected. Go back and pick a device.
+                        </p>
+
+                        <button
+                            onClick={() => navigate("/admin/devices")}
+                            style={{
+                                marginTop: 12,
+                                padding: "12px 20px",
+                                border: "none",
+                                borderRadius: 50,
+                                background: "#f59e0b",
+                                color: "#fff",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                            }}
+                        >
+                            Go to All Devices
+                        </button>
+                    </div>
+
+                    <AdminDeviceFooter />
+                </div>
+            </PageBackground>
+        );
     }
 
-    fetchEnergyChart(chartMode, activeOffset);
-  }, [chartMode, activeOffset, selectedDeviceId, fetchEnergyChart]);
+    // =====================================================
+    // PAGE
+    // =====================================================
 
-  // =====================================================
-  // MANUAL REFRESH
-  // =====================================================
-
-  const handleRefreshEnergy = async () => {
-    if (refreshing) {
-      return;
-    }
-
-    try {
-      setRefreshing(true);
-
-      await Promise.all([
-        refreshLatest?.(),
-
-        refreshEnergy?.(),
-
-        fetchEnergyChart?.(chartMode, activeOffset),
-      ]);
-    } catch (err) {
-      console.error("Energy refresh failed:", err);
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  // =====================================================
-  // TOTAL GENERATION
-  // =====================================================
-
-  const totalGeneration = sanitizeReading(data?.cumulativeEnergy, "energyKWh");
-
-  // =====================================================
-  // NO DEVICE SELECTED
-  // =====================================================
-
-  if (!selectedDevice) {
     return (
-      <PageBackground>
-        <div
-          style={{
-            minHeight: "100vh",
-            paddingBottom: 90,
-            fontFamily: "'Inter', sans-serif",
-            boxSizing: "border-box",
-          }}
-        >
-          <AdminDevicePageHeader title="HOME" />
+        <PageBackground>
+            <div
+                style={{
+                    minHeight: "100vh",
 
-          <div
-            style={{
-              padding: 20,
-              textAlign: "center",
-            }}
-          >
-            <p style={{ color: "#fff" }}>
-              No device selected. Go back and pick a device.
-            </p>
+                    paddingBottom: "90px",
 
-            <button
-              onClick={() => navigate("/admin/devices")}
-              style={{
-                marginTop: 12,
-                padding: "12px 20px",
-                border: "none",
-                borderRadius: 50,
-                background: "#f59e0b",
-                color: "#fff",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
+                    fontFamily: "'Inter', sans-serif",
+
+                    width: "100%",
+
+                    boxSizing: "border-box",
+
+                    // "clip" instead of "hidden" so the sticky header
+                    // in DeviceInfo keeps working (see PageBackground).
+                    overflowX: "clip",
+                }}
             >
-              Go to All Devices
-            </button>
-          </div>
-
-          <AdminDeviceFooter />
-        </div>
-      </PageBackground>
-    );
-  }
-
-  // =====================================================
-  // PAGE
-  // =====================================================
-
-  return (
-    <PageBackground>
-      <div
-        style={{
-          minHeight: "100vh",
-
-          paddingBottom: "90px",
-
-          fontFamily: "'Inter', sans-serif",
-
-          width: "100%",
-
-          boxSizing: "border-box",
-
-          // "clip" instead of "hidden" so the sticky header
-          // in DeviceInfo keeps working (see PageBackground).
-          overflowX: "clip",
-        }}
-      >
-        {/* =================================================
+                {/* =================================================
                     DEVICE SUMMARY
                 ================================================= */}
 
-        <DeviceInfo
-          data={data}
-          lastUpdated={lastUpdated}
-          devices={devices}
-          selectedDeviceId={selectedDeviceId}
-          stickyTop={0}
-        />
+                <DeviceInfo
+                    data={data}
+                    lastUpdated={lastUpdated}
+                    devices={devices}
+                    selectedDeviceId={selectedDeviceId}
+                    stickyTop={0}
+                />
 
-        {/* =================================================
+                {/* =================================================
                     MAIN CONTENT
                 ================================================= */}
 
-        <div
-          style={{
-            width: "100%",
+                <div
+                    style={{
+                        width: "100%",
 
-            maxWidth: 520,
+                        maxWidth: 520,
 
-            margin: "0 auto",
+                        margin: "0 auto",
 
-            padding: "0 20px 20px",
+                        padding: "0 20px 20px",
 
-            boxSizing: "border-box",
-          }}
-        >
-          {/* =================================================
+                        boxSizing: "border-box",
+                    }}
+                >
+                    {/* =================================================
                         POWER FLOW
                     ================================================= */}
 
-          <PowerFlowCard
-            deviceType={data?.deviceType}
-            ist={data?.IST}
-            powerFlowValue={getPowerFlowValue(data)}
-            solarPower={getSolarPower(data)}
-            st3={data?.ST3}
-            stInterval={data?.STINTERVAL}
-            lastUpdated={lastUpdated}
-          />
+                    <PowerFlowCard
+                        deviceType={data?.deviceType}
+                        ist={data?.IST}
+                        powerFlowValue={getPowerFlowValue(data)}
+                        solarPower={getSolarPower(data)}
+                        st3={data?.ST3}
+                        stInterval={data?.STINTERVAL}
+                        lastUpdated={lastUpdated}
+                    />
 
-          {/* =================================================
+                    {/* =================================================
                         GENERATION SUMMARY
                     ================================================= */}
 
-          <GenerationSummary energy={energy} total={totalGeneration} />
+                    <GenerationSummary energy={energy} total={totalGeneration} />
 
-          {/* =================================================
+                    {/* =================================================
                         CUF SUMMARY
                     ================================================= */}
 
-          <CUFSummary cuf={cuf} />
+                    <CUFSummary cuf={cuf} />
 
-          {/* =================================================
+                    {/* =================================================
                         GENERATION CHART
                     ================================================= */}
 
-          <GenerationChartCard
-            data={data}
-            chartMode={chartMode}
-            setChartMode={setChartMode}
-            chartData={chartData}
-            chartMeta={chartMeta}
-            // ---------------------------------------------
-            // TODAY
-            // ---------------------------------------------
+                    <GenerationChartCard
+                        data={data}
+                        chartMode={chartMode}
+                        setChartMode={setChartMode}
+                        // chartData={chartData}
+                        // chartMeta={chartMeta}
 
-            todayOffset={todayOffset}
-            setTodayOffset={setTodayOffset}
-            // ---------------------------------------------
-            // WEEK
-            // ---------------------------------------------
+                        chartData={chartData}
+                        chartMeta={chartMeta}
+                        chartImei={selectedDevice?.imei}
+                        // ---------------------------------------------
+                        // TODAY
+                        // ---------------------------------------------
 
-            weekOffset={weekOffset}
-            setWeekOffset={setWeekOffset}
-            // ---------------------------------------------
-            // MONTH
-            // ---------------------------------------------
+                        todayOffset={todayOffset}
+                        setTodayOffset={setTodayOffset}
+                        // ---------------------------------------------
+                        // WEEK
+                        // ---------------------------------------------
 
-            monthOffset={monthOffset}
-            setMonthOffset={setMonthOffset}
-            // ---------------------------------------------
-            // YEAR
-            // ---------------------------------------------
+                        weekOffset={weekOffset}
+                        setWeekOffset={setWeekOffset}
+                        // ---------------------------------------------
+                        // MONTH
+                        // ---------------------------------------------
 
-            yearOffset={yearOffset}
-            setYearOffset={setYearOffset}
-            // ---------------------------------------------
-            // REFRESH
-            // ---------------------------------------------
+                        monthOffset={monthOffset}
+                        setMonthOffset={setMonthOffset}
+                        // ---------------------------------------------
+                        // YEAR
+                        // ---------------------------------------------
 
-            refreshing={refreshing}
-            handleRefreshEnergy={handleRefreshEnergy}
-          />
+                        yearOffset={yearOffset}
+                        setYearOffset={setYearOffset}
+                        // ---------------------------------------------
+                        // REFRESH
+                        // ---------------------------------------------
 
-          <GenerationEcoCard totalGenerationKWh={totalGeneration} />
+                        refreshing={refreshing}
+                        handleRefreshEnergy={handleRefreshEnergy}
+                    />
 
-          {/* =================================================
+                    <GenerationEcoCard totalGenerationKWh={totalGeneration} />
+
+                    {/* =================================================
                         CO2 SAVED / TREES PLANTED
                     ================================================= */}
-        </div>
+                </div>
 
-        {/* =================================================
+                {/* =================================================
                     FOOTER
                 ================================================= */}
 
-        <AdminDeviceFooter />
-      </div>
-    </PageBackground>
-  );
+                <AdminDeviceFooter />
+            </div>
+        </PageBackground>
+    );
 }

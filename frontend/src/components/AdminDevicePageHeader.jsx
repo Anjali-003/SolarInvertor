@@ -1,6 +1,6 @@
 import P from "../theme/colors";
 import AdminRefreshButton from "./AdminRefreshButton";
-
+import CompanyLogo from "../assets/logo.png";
 
 export default function AdminDevicePageHeader({
     title,
@@ -38,7 +38,7 @@ export default function AdminDevicePageHeader({
             ========================= */}
 
             <img
-                src="/src/assets/logo.png"
+                src={CompanyLogo}
                 alt="Company Logo"
                 style={{
                     width: 95,

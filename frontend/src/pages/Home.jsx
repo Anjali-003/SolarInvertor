@@ -1688,7 +1688,7 @@ export default function Home() {
                     {/* =================================================
                         GENERATION SUMMARY
                     ================================================= */}
-{/* 
+                    {/* 
                     <GenerationSummary
 
                         energy={
@@ -1722,8 +1722,12 @@ export default function Home() {
                         data={data}
                         chartMode={chartMode}
                         setChartMode={setChartMode}
+                        // chartData={chartData}
+                        // chartMeta={chartMeta}
+
                         chartData={chartData}
                         chartMeta={chartMeta}
+                        chartImei={selectedDeviceId}
                         // ---------------------------------------------
                         // TODAY
                         // ---------------------------------------------
