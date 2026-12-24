@@ -191,10 +191,32 @@ function normalizeVD5(payload) {
     //         ? ppowWatts / 1000
 
     //         : null;
+// OLD CODE
+    // const ppowWatts = toValidNumber(payload.PPOW);
 
-    const ppowWatts = toValidNumber(payload.PPOW);
+    // const solarPowerKw = ppowWatts !== null && ppowWatts >= 0 ? ppowWatts / 1000 : null;
+//OLD CODE END
 
-    const solarPowerKw = ppowWatts !== null && ppowWatts >= 0 ? ppowWatts / 1000 : null;
+// Now the solar power history table will use the calculated value of PI and PV instead of PPOW.
+const pvVoltage = toValidNumber(payload.PV);
+const pvCurrent = toValidNumber(payload.PI);
+
+const ppowWatts =
+    payload.PV != null &&
+    payload.PI != null &&
+    String(payload.PV).trim() !== "" &&
+    String(payload.PI).trim() !== "" &&
+    Number.isFinite(pvVoltage) &&
+    Number.isFinite(pvCurrent) &&
+    pvVoltage >= 0 &&
+    pvCurrent >= 0
+        ? pvVoltage * pvCurrent
+        : null;
+
+        const solarPowerKw =
+    Number.isFinite(ppowWatts) && ppowWatts >= 0
+        ? ppowWatts / 1000
+        : null;
 
     return {
         deviceType: 5,

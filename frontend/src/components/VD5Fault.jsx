@@ -225,7 +225,30 @@ export default function VD5FaultContent({
     //     inverterRunning
     //         ? P.green
     //         : P.red;
+// =====================================================
+// CALCULATED SOLAR POWER (PV × PI)
+// =====================================================
 
+const pvVoltage = getParameterValue(
+    "PV",
+    "--",
+    "voltage"
+);
+
+const pvCurrent = getParameterValue(
+    "PI",
+    "--",
+    "current"
+);
+
+const solarPower =
+    pvVoltage === "--" || pvCurrent === "--"
+        ? "--"
+        : sanitizeReading(
+            Number(pvVoltage) * Number(pvCurrent),
+            "powerW",
+            2
+        );
 
     // =====================================================
 // STATUS DATA AVAILABILITY
@@ -555,8 +578,8 @@ const systemStatusColor =
                     unit="A"
                 />
 
-
-                <ParameterRow
+{/* OLD CODE */}
+                {/* <ParameterRow
                     label="Solar Power"
                     value={
                         getParameterValue(
@@ -566,7 +589,14 @@ const systemStatusColor =
                         )
                     }
                     unit="W"
-                />
+                /> */}
+{/* OLD CODE END */}
+<ParameterRow
+    label="Solar Power"
+    value={solarPower}
+    unit="W"
+/>
+
 
 
                 {/* <ParameterRow
