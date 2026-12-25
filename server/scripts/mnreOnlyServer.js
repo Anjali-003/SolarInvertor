@@ -20,6 +20,8 @@ const mnreRoutes = require("../src/mnre/routes");
 const PORT = Number(process.env.PORT) || 3000;
 
 const app = express();
+// nginx on this machine passes the caller's real IP (needed by the MNRE IP whitelist)
+app.set("trust proxy", "loopback");
 app.use("/pmsgmby/v1", mnreRoutes);
 
 // Express 5 calls this also when listening failed, with the error
