@@ -55,19 +55,33 @@ const LAST_DATA_AT = `(
 // Slabs follow PM Surya Ghar CFA (2 kW, 3 kW), plus 10 kW for big
 // plants. "unknown" = capacity not read from the inverter yet.
 // Any other value = no filter.
+// const CAPACITY_FILTERS = {
+//     upto2: "d.rated_capacity_kw > 0 AND d.rated_capacity_kw <= 2",
+//     "2to3": "d.rated_capacity_kw > 2 AND d.rated_capacity_kw <= 3",
+//     "3to10": "d.rated_capacity_kw > 3 AND d.rated_capacity_kw <= 10",
+//     above10: "d.rated_capacity_kw > 10",
+//     unknown: "(d.rated_capacity_kw IS NULL OR d.rated_capacity_kw <= 0)",
+// };
+
 const CAPACITY_FILTERS = {
-    upto2: "d.rated_capacity_kw > 0 AND d.rated_capacity_kw <= 2",
-    "2to3": "d.rated_capacity_kw > 2 AND d.rated_capacity_kw <= 3",
-    "3to10": "d.rated_capacity_kw > 3 AND d.rated_capacity_kw <= 10",
-    above10: "d.rated_capacity_kw > 10",
-    unknown: "(d.rated_capacity_kw IS NULL OR d.rated_capacity_kw <= 0)",
+    upto2: "i.rated_capacity_kw > 0 AND i.rated_capacity_kw <= 2",
+
+    "2to3": "i.rated_capacity_kw > 2 AND i.rated_capacity_kw <= 3",
+
+    "3to10": "i.rated_capacity_kw > 3 AND i.rated_capacity_kw <= 10",
+
+    above10: "i.rated_capacity_kw > 10",
+
+    unknown: "(i.rated_capacity_kw IS NULL OR i.rated_capacity_kw <= 0)",
 };
 
 // Every word must be found in one of the fields. For each word one
 // JOIN keeps only the devices whose IMEI is in the matching list.
 // IMEI, logger serial and inverter serial ignore dashes: "ssgs-01k2" finds "SSGS01K2...".
 function buildDeviceSearch(search) {
-    const words = String(search || "").slice(0, 100).split(/\s+/);
+    const words = String(search || "")
+        .slice(0, 100)
+        .split(/\s+/);
     let joins = "";
     const params = [];
 
@@ -96,7 +110,6 @@ JOIN (
 
 exports.getAdminDevices = async (req, res) => {
     try {
-
         const { status, beforeAt } = req.query;
 
         // Devices without data have no time to sort by: newest first
@@ -124,19 +137,18 @@ exports.getAdminDevices = async (req, res) => {
 
         if (beforeId && stale && beforeAt) {
             having.push(`(last_at > CAST(? AS DATETIME(6))
-    OR (last_at = CAST(? AS DATETIME(6)) AND id < ?)
+    OR (last_at = CAST(? AS DATETIME(6)) AND d.id < ?)
     OR last_at IS NULL)`);
             params.push(beforeAt, beforeAt, beforeId);
         } else if (beforeId && stale) {
-            having.push("last_at IS NULL AND id < ?");
+            having.push("last_at IS NULL AND d.id < ?");
             params.push(beforeId);
         }
 
         const pageColumns = stale ? `d.id, ${LAST_DATA_AT} AS last_at` : "d.id";
-        const pageOrder = stale ? "last_at IS NULL, last_at, id DESC" : "d.id DESC";
-        const listOrder = stale
-            ? "page.last_at IS NULL, page.last_at, d.id DESC"
-            : "d.id DESC";
+        // const pageOrder = stale ? "last_at IS NULL, last_at, id DESC" : "d.id DESC";
+        const pageOrder = stale ? "last_at IS NULL, last_at, d.id DESC" : "d.id DESC";
+        const listOrder = stale ? "page.last_at IS NULL, page.last_at, d.id DESC" : "d.id DESC";
 
         // "page" picks the ids first, then the details are read for
         // those rows only. One extra row tells if there is a next page.
@@ -155,7 +167,7 @@ SELECT
   d.id,
   d.imei,
   d.solution,
-  d.rated_capacity_kw,
+i.rated_capacity_kw AS rated_capacity_kw,
   il.serial_number,
   di.inv_serial,
   di.plant_name,
@@ -164,8 +176,15 @@ SELECT
   CAST(${LAST_DATA_AT} AS CHAR) AS last_data_at
 FROM (
   SELECT ${pageColumns}
-  FROM devices AS d ${joins}
-  ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+FROM devices AS d ${joins}
+
+LEFT JOIN device_inverters AS di
+    ON di.imei = d.imei
+    AND di.removed_at IS NULL
+
+LEFT JOIN inverters AS i
+    ON i.inv_serial = di.inv_serial
+      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
   ${having.length ? `HAVING ${having.join(" AND ")}` : ""}
   ORDER BY ${pageOrder}
   LIMIT ${DEVICES_PER_PAGE + 1}
@@ -179,31 +198,29 @@ LEFT JOIN device_inverters AS di ON di.id = (
   ORDER BY x.installed_at DESC, x.id DESC
   LIMIT 1
 )
+  LEFT JOIN inverters AS i
+    ON i.inv_serial = di.inv_serial
 ORDER BY ${listOrder}
 `,
-            params
+            params,
         );
 
         res.json({
             devices: rows.slice(0, DEVICES_PER_PAGE),
-            hasMore: rows.length > DEVICES_PER_PAGE
+            hasMore: rows.length > DEVICES_PER_PAGE,
         });
-
     } catch (err) {
-
         console.error(err);
 
         res.status(500).json({
-            error: err.message
+            error: err.message,
         });
-
     }
 };
 
 // Numbers for the filter buttons: search and capacity applied, status not
 exports.getAdminDeviceCounts = async (req, res) => {
     try {
-
         const { joins, params } = buildDeviceSearch(req.query.search);
         const capacity = CAPACITY_FILTERS[req.query.capacity];
 
@@ -213,24 +230,29 @@ SELECT
   COUNT(*) AS total,
   COALESCE(SUM(${HAS_DATA}), 0) AS active
 FROM devices AS d ${joins}
+
+LEFT JOIN device_inverters AS di
+    ON di.imei = d.imei
+    AND di.removed_at IS NULL
+
+LEFT JOIN inverters AS i
+    ON i.inv_serial = di.inv_serial
+
 ${capacity ? `WHERE ${capacity}` : ""}
 `,
-            params
+            params,
         );
 
         const all = Number(row.total);
         const active = Number(row.active);
 
         res.json({ all, active, nodata: all - active });
-
     } catch (err) {
-
         console.error(err);
 
         res.status(500).json({
-            error: err.message
+            error: err.message,
         });
-
     }
 };
 
@@ -270,7 +292,6 @@ ${capacity ? `WHERE ${capacity}` : ""}
 
 // };
 
-
 // Get device info + latest telemetry combined, for the admin device details page
 exports.getAdminDeviceDetails = async (req, res) => {
     try {
@@ -286,19 +307,24 @@ SELECT
   d.imei,
   d.solution,
   d.device_type,
-  d.rated_capacity_kw,
+i.rated_capacity_kw AS rated_capacity_kw,
   il.serial_number,
   di.plant_name,
   di.address
 FROM devices AS d
 LEFT JOIN imei_list AS il ON il.imei = d.imei
 LEFT JOIN device_inverters AS di
-  ON di.imei = d.imei AND di.removed_at IS NULL
+    ON di.imei = d.imei
+    AND di.removed_at IS NULL
+
+LEFT JOIN inverters AS i
+    ON i.inv_serial = di.inv_serial
+
 WHERE d.id = ?
 ORDER BY di.installed_at DESC, di.id DESC
 LIMIT 1
 `,
-            [id]
+            [id],
         );
 
         if (devices.length === 0) {
@@ -316,7 +342,7 @@ LIMIT 1
             ORDER BY created_at DESC
             LIMIT 1
             `,
-            [device.imei]
+            [device.imei],
         );
 
         // 3. No telemetry yet is not a hard error — device still exists
@@ -326,11 +352,7 @@ LIMIT 1
             let payload;
 
             if (rows[0].iv && rows[0].auth_tag) {
-                const decrypted = decrypt(
-                    rows[0].payload,
-                    rows[0].iv,
-                    rows[0].auth_tag
-                );
+                const decrypted = decrypt(rows[0].payload, rows[0].iv, rows[0].auth_tag);
                 payload = JSON.parse(decrypted);
             } else {
                 payload = JSON.parse(rows[0].payload);
@@ -347,7 +369,6 @@ LIMIT 1
             device,
             latest,
         });
-
     } catch (err) {
         console.error("GET ADMIN DEVICE DETAILS ERROR:", err);
         return res.status(500).json({

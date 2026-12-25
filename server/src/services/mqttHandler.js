@@ -1216,9 +1216,6 @@
 
 // });
 
-
-
-
 // #OLD CODE
 
 // const client = require("./mqttClient");
@@ -1710,63 +1707,39 @@
 // });
 // OLD CODE
 
-
-
 const client = require("./mqttClient");
 
 const pool = require("../config/database");
 
 const parseTopic = require("../utils/parseTopic");
 
-const {
-    normalizeInverterPayload
-} = require("../utils/normalizeInverterPayload");
+const { normalizeInverterPayload } = require("../utils/normalizeInverterPayload");
 
-const parseDeviceVersion = require(
-    "../utils/parseDeviceVersion"
-);
+const parseDeviceVersion = require("../utils/parseDeviceVersion");
 
-const {
-    processGenerationReading
-} = require("../services/generationService");
+const { processGenerationReading } = require("../services/generationService");
 
-const {
-    assignInverter
-} = require("../services/inverterAssignmentService");
-
+const { assignInverter } = require("../services/inverterAssignmentService");
 
 // =====================================================
 // MQTT CONNECT
 // =====================================================
 
 client.on("connect", async () => {
-
     try {
-
         console.log("Loading devices...");
-
 
         // =================================================
         // TEST SUBSCRIPTION
         // =================================================
 
         client.subscribe("testt/#", (err) => {
-
             if (err) {
-
-                console.error(
-                    "Failed to subscribe to test:",
-                    err.message
-                );
-
+                console.error("Failed to subscribe to test:", err.message);
             } else {
-
                 console.log("Subscribed: testt/#");
-
             }
-
         });
-
 
         // =================================================
         // LOAD REGISTERED DEVICES
@@ -1780,59 +1753,30 @@ client.on("connect", async () => {
                 solution
 
             FROM devices
-            `
+            `,
         );
-
 
         for (const device of devices) {
-
-            const topic =
-                `${device.device_version}/${device.solution}/${device.imei}/#`;
-
+            const topic = `${device.device_version}/${device.solution}/${device.imei}/#`;
 
             client.subscribe(topic, (err) => {
-
                 if (err) {
-
-                    console.error(
-                        "Failed to subscribe:",
-                        topic,
-                        err.message
-                    );
-
+                    console.error("Failed to subscribe:", topic, err.message);
                 } else {
-
-                    console.log(
-                        "Subscribed:",
-                        topic
-                    );
-
+                    console.log("Subscribed:", topic);
                 }
-
             });
-
         }
-
-
     } catch (err) {
-
-        console.error(
-            "MQTT subscription error:",
-            err.message
-        );
-
+        console.error("MQTT subscription error:", err.message);
     }
-
 });
-
 
 // =====================================================
 // MQTT MESSAGE
 // =====================================================
 
 client.on("message", async (topic, message) => {
-
-
     // =================================================
     // CAPTURE SERVER RECEIPT TIMESTAMP
     //
@@ -1846,39 +1790,24 @@ client.on("message", async (topic, message) => {
 
     const receivedAt = new Date();
 
-
-
-
     const payload = message.toString();
-
 
     // =================================================
     // TEST TOPIC
     // =================================================
 
     if (topic === "testt") {
+        topic = "testt/inverter/863438080130923/data/pub";
 
-        topic =
-            "testt/inverter/863438080130923/data/pub";
-
-
-        console.log(
-            "Test topic detected. Converted topic:",
-            topic
-        );
-
+        console.log("Test topic detected. Converted topic:", topic);
     }
 
-
     try {
-
-
         // =================================================
         // PARSE MQTT TOPIC
         // =================================================
 
         const topicInfo = parseTopic(topic);
-
 
         // =================================================
         // PARSE MQTT PAYLOAD
@@ -1886,123 +1815,85 @@ client.on("message", async (topic, message) => {
 
         let parsed;
 
-
         try {
-
             parsed = JSON.parse(payload);
-
         } catch {
-
             // Support unquoted uppercase payload keys.
 
-            const fixed = payload.replace(
-                /([A-Z0-9_-]+)\s*:/g,
-                '"$1":'
-            );
-
+            const fixed = payload.replace(/([A-Z0-9_-]+)\s*:/g, '"$1":');
 
             parsed = JSON.parse(fixed);
-
         }
-
 
         // =================================================
         // VALIDATE PAYLOAD OBJECT
         // =================================================
 
-        if (
-            !parsed ||
-            typeof parsed !== "object" ||
-            Array.isArray(parsed)
-        ) {
-
-            console.warn(
-                "Invalid MQTT payload object:",
-                topic
-            );
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            console.warn("Invalid MQTT payload object:", topic);
 
             return;
-
         }
-
 
         // =================================================
         // VERIFY IMEI FROM TOPIC
         // =================================================
 
         if (!topicInfo?.imei) {
-
-            console.warn(
-                "No IMEI found in MQTT topic:",
-                topic
-            );
+            console.warn("No IMEI found in MQTT topic:", topic);
 
             return;
-
         }
-
 
         // =================================================
         // VALIDATE PAYLOAD IMEI AGAINST TOPIC IMEI
         // =================================================
 
-        if (
-            parsed.IMEI != null &&
-            String(parsed.IMEI) !== topicInfo.imei
-        ) {
-
-            console.warn(
-                "MQTT payload/topic IMEI mismatch:",
-                {
-                    topicImei: topicInfo.imei,
-                    payloadImei: parsed.IMEI
-                }
-            );
+        if (parsed.IMEI != null && String(parsed.IMEI) !== topicInfo.imei) {
+            console.warn("MQTT payload/topic IMEI mismatch:", {
+                topicImei: topicInfo.imei,
+                payloadImei: parsed.IMEI,
+            });
 
             return;
-
         }
-
 
         // =================================================
         // GET REGISTERED DEVICE
         // =================================================
 
         const [deviceRows] = await pool.execute(
-            `
-            SELECT
+            // `
+            // SELECT
+            //     imei,
+            //     device_type,
+            //     rated_capacity_kw,
+            //     firmware_version,
+            //     firmware_vd
+
+            // FROM devices
+
+            // WHERE imei = ?
+
+            // LIMIT 1
+            // `,
+            ` SELECT
                 imei,
                 device_type,
-                rated_capacity_kw,
                 firmware_version,
                 firmware_vd
-
-            FROM devices
-
-            WHERE imei = ?
-
-            LIMIT 1
-            `,
-            [
-                topicInfo.imei
-            ]
-        );
-
-
-        if (deviceRows.length === 0) {
-
-            console.warn(
-                "Data received for unregistered device:",
-                topicInfo.imei
+                FROM devices
+                WHERE imei = ?
+                LIMIT 1`[topicInfo.imei],
             );
 
-            return;
+        if (deviceRows.length === 0) {
+            console.warn("Data received for unregistered device:", topicInfo.imei);
 
+            return;
         }
 
-
         const device = deviceRows[0];
-
 
         // =================================================
         // PARSE VD AND EXTRACT FIRMWARE VERSION
@@ -2016,67 +1907,41 @@ client.on("message", async (topic, message) => {
         // firmwareVersion = "10"
         // =================================================
 
-        const vdInfo = parseDeviceVersion(
-            parsed.VD
-        );
-
+        const vdInfo = parseDeviceVersion(parsed.VD);
 
         if (!vdInfo) {
-
-            console.warn(
-                `Invalid VD received from ${topicInfo.imei}:`,
-                parsed.VD
-            );
+            console.warn(`Invalid VD received from ${topicInfo.imei}:`, parsed.VD);
 
             return;
-
         }
 
-
-        const {
-            rawVD,
-            deviceType,
-            firmwareVersion
-        } = vdInfo;
-
+        const { rawVD, deviceType, firmwareVersion } = vdInfo;
 
         // =================================================
         // VALIDATE REGISTERED DEVICE TYPE
         // =================================================
 
-        const registeredDeviceType = Number(
-            device.device_type
-        );
+        const registeredDeviceType = Number(device.device_type);
 
-
-        if (
-            device.device_type === null ||
-            !Number.isInteger(registeredDeviceType)
-        ) {
-
+        if (device.device_type === null || !Number.isInteger(registeredDeviceType)) {
             console.warn(
                 `Invalid registered device type for ${topicInfo.imei}:`,
-                device.device_type
+                device.device_type,
             );
 
             return;
-
         }
-
 
         if (deviceType !== registeredDeviceType) {
-
             console.warn(
                 `Device type mismatch for ${topicInfo.imei}. ` +
-                `Registered VD=${registeredDeviceType}, ` +
-                `Received VD=${rawVD}, ` +
-                `Extracted device type=${deviceType}`
+                    `Registered VD=${registeredDeviceType}, ` +
+                    `Received VD=${rawVD}, ` +
+                    `Extracted device type=${deviceType}`,
             );
 
             return;
-
         }
-
 
         // =================================================
         // PRESERVE ORIGINAL VD INFORMATION
@@ -2084,24 +1949,17 @@ client.on("message", async (topic, message) => {
 
         parsed.VD_RAW = rawVD;
 
-        parsed.FIRMWARE_VERSION =
-            firmwareVersion;
-
+        parsed.FIRMWARE_VERSION = firmwareVersion;
 
         // Normalizer receives integer device type.
 
         parsed.VD = deviceType;
 
-
-        console.log(
-            `VD validated for ${topicInfo.imei}:`,
-            {
-                rawVD,
-                deviceType,
-                firmwareVersion
-            }
-        );
-
+        console.log(`VD validated for ${topicInfo.imei}:`, {
+            rawVD,
+            deviceType,
+            firmwareVersion,
+        });
 
         // =================================================
         // NORMALIZE INVERTER PAYLOAD
@@ -2112,30 +1970,18 @@ client.on("message", async (topic, message) => {
 
         let normalized;
 
-
         try {
-
-            normalized = normalizeInverterPayload(
-                parsed
-            );
-
+            normalized = normalizeInverterPayload(parsed);
         } catch (normalizationError) {
-
             console.error(
                 `Payload normalization failed for ${topicInfo.imei}:`,
-                normalizationError.message
+                normalizationError.message,
             );
 
             return;
-
         }
 
-
-        console.log(
-            "Normalized inverter data:",
-            normalized
-        );
-
+        console.log("Normalized inverter data:", normalized);
 
         // =================================================
         // UPDATE DATALOGGER FIRMWARE INFORMATION
@@ -2145,17 +1991,11 @@ client.on("message", async (topic, message) => {
 
         if (
             firmwareVersion !== null &&
-            (
-                device.firmware_version !== firmwareVersion ||
-                device.firmware_vd !== rawVD
-            )
+            (device.firmware_version !== firmwareVersion || device.firmware_vd !== rawVD)
         ) {
-
             try {
-
-                const [firmwareUpdate] =
-                    await pool.execute(
-                        `
+                const [firmwareUpdate] = await pool.execute(
+                    `
                         UPDATE devices
 
                         SET
@@ -2173,44 +2013,25 @@ client.on("message", async (topic, message) => {
                               OR NOT (firmware_vd <=> ?)
                           )
                         `,
-                        [
-                            firmwareVersion,
-                            rawVD,
-                            topicInfo.imei,
-                            firmwareVersion,
-                            rawVD
-                        ]
-                    );
-
-
-                if (firmwareUpdate.affectedRows > 0) {
-
-                    console.log(
-                        `Firmware updated for ${topicInfo.imei}:`,
-                        {
-                            deviceType,
-                            firmwareVersion,
-                            rawVD
-                        }
-                    );
-
-                }
-
-
-            } catch (firmwareError) {
-
-                console.error(
-                    `Firmware update failed for ${topicInfo.imei}:`,
-                    firmwareError.message
+                    [firmwareVersion, rawVD, topicInfo.imei, firmwareVersion, rawVD],
                 );
 
+                if (firmwareUpdate.affectedRows > 0) {
+                    console.log(`Firmware updated for ${topicInfo.imei}:`, {
+                        deviceType,
+                        firmwareVersion,
+                        rawVD,
+                    });
+                }
+            } catch (firmwareError) {
+                console.error(
+                    `Firmware update failed for ${topicInfo.imei}:`,
+                    firmwareError.message,
+                );
 
                 // Continue processing telemetry.
-
             }
-
         }
-
 
         // =================================================
         // AUTOMATIC INVERTER REGISTRATION AND ASSIGNMENT
@@ -2233,73 +2054,41 @@ client.on("message", async (topic, message) => {
 
         let invSerial = null;
 
-
         try {
+            const assignment = await assignInverter({
+                imei: topicInfo.imei,
 
-            const assignment =
-                await assignInverter({
+                invSerial: parsed.INV_SN,
 
-                    imei: topicInfo.imei,
+                ratedCapacityKw: normalized.ratedCapacityKw,
 
-                    invSerial: parsed.INV_SN,
+                receivedAt,
+            });
 
-                    ratedCapacityKw:
-                        normalized.ratedCapacityKw,
-
-                    receivedAt
-
-                });
-
-
-            if (
-                assignment.status === "NEW_PAIR" ||
-                assignment.status === "EXISTING_PAIR"
-            ) {
-
+            if (assignment.status === "NEW_PAIR" || assignment.status === "EXISTING_PAIR") {
                 invSerial = assignment.invSerial;
-
             }
-
 
             if (assignment.status === "NEW_PAIR") {
-
-                console.log(
-                    "New inverter/logger pair:",
-                    {
-                        imei: topicInfo.imei,
-                        invSerial
-                    }
-                );
-
-            } else if (
-                assignment.status !== "EXISTING_PAIR"
-            ) {
-
-                console.warn(
-                    "Telemetry not attributed to inverter:",
-                    {
-                        imei: topicInfo.imei,
-                        status: assignment.status
-                    }
-                );
-
+                console.log("New inverter/logger pair:", {
+                    imei: topicInfo.imei,
+                    invSerial,
+                });
+            } else if (assignment.status !== "EXISTING_PAIR") {
+                console.warn("Telemetry not attributed to inverter:", {
+                    imei: topicInfo.imei,
+                    status: assignment.status,
+                });
             }
-
-
         } catch (assignmentError) {
-
             console.error(
                 "Inverter assignment failed:",
-                assignmentError.code ||
-                assignmentError.message
+                assignmentError.code || assignmentError.message,
             );
-
 
             // Preserve received telemetry for diagnostics.
             // Do not assign generation to an unknown inverter.
-
         }
-
 
         // =================================================
         // SAVE RAW MQTT MESSAGE
@@ -2347,10 +2136,9 @@ client.on("message", async (topic, message) => {
 
                 topicInfo.direction,
 
-                JSON.stringify(parsed)
-            ]
+                JSON.stringify(parsed),
+            ],
         );
-
 
         // =================================================
         // LEGACY DEVICE RATED CAPACITY UPDATE
@@ -2363,78 +2151,47 @@ client.on("message", async (topic, message) => {
         // This can be removed after RMS migration.
         // =================================================
 
-        const incomingCapacity =
-            normalized.ratedCapacityKw;
+        // const incomingCapacity = normalized.ratedCapacityKw;
 
+        // if (
+        //     Number.isFinite(incomingCapacity) &&
+        //     incomingCapacity > 0 &&
+        //     incomingCapacity <= 9999999.999
+        // ) {
+        //     const incomingRounded = Number(incomingCapacity.toFixed(3));
 
-        if (
-            Number.isFinite(incomingCapacity) &&
-            incomingCapacity > 0 &&
-            incomingCapacity <= 9999999.999
-        ) {
+        //     const storedCapacity =
+        //         device.rated_capacity_kw == null ? null : Number(device.rated_capacity_kw);
 
-            const incomingRounded = Number(
-                incomingCapacity.toFixed(3)
-            );
+        //     if (incomingRounded > 0 && incomingRounded !== storedCapacity) {
+        //         try {
+        //             await pool.execute(
+        //                 `
+        //                 UPDATE devices
 
+        //                 SET rated_capacity_kw = ?
 
-            const storedCapacity =
-                device.rated_capacity_kw == null
+        //                 WHERE imei = ?
 
-                    ? null
+        //                   AND NOT (
+        //                       rated_capacity_kw <=> ?
+        //                   )
+        //                 `,
+        //                 [incomingRounded, topicInfo.imei, incomingRounded],
+        //             );
 
-                    : Number(
-                        device.rated_capacity_kw
-                    );
-
-
-            if (
-                incomingRounded > 0 &&
-                incomingRounded !== storedCapacity
-            ) {
-
-                try {
-
-                    await pool.execute(
-                        `
-                        UPDATE devices
-
-                        SET rated_capacity_kw = ?
-
-                        WHERE imei = ?
-
-                          AND NOT (
-                              rated_capacity_kw <=> ?
-                          )
-                        `,
-                        [
-                            incomingRounded,
-                            topicInfo.imei,
-                            incomingRounded
-                        ]
-                    );
-
-
-                    console.log(
-                        `Rated capacity updated for ${topicInfo.imei}: ` +
-                        `${storedCapacity} -> ${incomingRounded} kW`
-                    );
-
-
-                } catch (capacityError) {
-
-                    console.error(
-                        "Device capacity update failed:",
-                        capacityError.code ||
-                        capacityError.message
-                    );
-
-                }
-
-            }
-
-        }
-
+        //             console.log(
+        //                 `Rated capacity updated for ${topicInfo.imei}: ` +
+        //                     `${storedCapacity} -> ${incomingRounded} kW`,
+        //             );
+        //         } catch (capacityError) {
+        //             console.error(
+        //                 "Device capacity update failed:",
+        //                 capacityError.code || capacityError.message,
+        //             );
+        //         }
+        //     }
+        // }
 
         // =================================================
         // SAVE CUMULATIVE ENERGY HISTORY
@@ -2444,15 +2201,9 @@ client.on("message", async (topic, message) => {
         // Invalid, negative or NULL values are ignored.
         // =================================================
 
-        const cumulativeEnergy =
-            normalized.cumulativeEnergy;
+        const cumulativeEnergy = normalized.cumulativeEnergy;
 
-
-        if (
-            Number.isFinite(cumulativeEnergy) &&
-            cumulativeEnergy >= 0
-        ) {
-
+        if (Number.isFinite(cumulativeEnergy) && cumulativeEnergy >= 0) {
             await pool.execute(
                 `
                 INSERT INTO energy_history
@@ -2468,24 +2219,14 @@ client.on("message", async (topic, message) => {
 
                 VALUES (?, ?, ?, ?)
                 `,
-                [
-                    topicInfo.imei,
-
-                    invSerial,
-
-                    cumulativeEnergy,
-
-                    receivedAt
-                ]
+                [topicInfo.imei, invSerial, cumulativeEnergy, receivedAt],
             );
-
 
             console.log(
                 `Energy history saved: ${topicInfo.imei} ` +
-                `| Inverter: ${invSerial ?? "UNASSIGNED"} ` +
-                `| LKWH: ${cumulativeEnergy} kWh`
+                    `| Inverter: ${invSerial ?? "UNASSIGNED"} ` +
+                    `| LKWH: ${cumulativeEnergy} kWh`,
             );
-
 
             // =============================================
             // UPDATE GENERATION STATE
@@ -2498,65 +2239,36 @@ client.on("message", async (topic, message) => {
             // =============================================
 
             if (invSerial !== null) {
-
                 try {
+                    const generationResult = await processGenerationReading(
+                        invSerial,
+                        cumulativeEnergy,
+                        receivedAt,
+                    );
 
-                    const generationResult =
-                        await processGenerationReading(
-                            invSerial,
-                            cumulativeEnergy,
-                            receivedAt
-                        );
-
-
-                    if (
-                        generationResult.status ===
-                        "STALE_READING"
-                    ) {
-
-                        console.warn(
-                            "Stale energy reading ignored:",
-                            invSerial
-                        );
-
+                    if (generationResult.status === "STALE_READING") {
+                        console.warn("Stale energy reading ignored:", invSerial);
                     } else if (
-
                         [
                             "UNKNOWN_INVERTER",
                             "INVALID_BASELINE",
                             "INVALID_TIMESTAMP",
-                            "INVALID_READING"
-                        ].includes(
-                            generationResult.status
-                        )
-
+                            "INVALID_READING",
+                        ].includes(generationResult.status)
                     ) {
-
-                        console.warn(
-                            "Generation reading not applied:",
-                            {
-                                invSerial,
-                                status:
-                                    generationResult.status
-                            }
-                        );
-
+                        console.warn("Generation reading not applied:", {
+                            invSerial,
+                            status: generationResult.status,
+                        });
                     }
-
-
                 } catch (generationError) {
-
                     console.error(
                         `Generation state update failed for ${invSerial}:`,
-                        generationError
+                        generationError,
                     );
-
                 }
-
             }
-
         }
-
 
         // =================================================
         // SAVE SOLAR POWER HISTORY
@@ -2567,15 +2279,9 @@ client.on("message", async (topic, message) => {
         // power is valid, solar power is still saved.
         // =================================================
 
-        const solarPowerKw =
-            normalized.solarPowerKw;
+        const solarPowerKw = normalized.solarPowerKw;
 
-
-        if (
-            Number.isFinite(solarPowerKw) &&
-            solarPowerKw >= 0
-        ) {
-
+        if (Number.isFinite(solarPowerKw) && solarPowerKw >= 0) {
             await pool.execute(
                 `
                 INSERT INTO solar_power_history
@@ -2591,46 +2297,20 @@ client.on("message", async (topic, message) => {
 
                 VALUES (?, ?, ?, ?)
                 `,
-                [
-                    topicInfo.imei,
-
-                    invSerial,
-
-                    solarPowerKw,
-
-                    receivedAt
-                ]
+                [topicInfo.imei, invSerial, solarPowerKw, receivedAt],
             );
-
 
             console.log(
                 `Solar power saved: ${topicInfo.imei} ` +
-                `| Inverter: ${invSerial ?? "UNASSIGNED"} ` +
-                `| Power: ${solarPowerKw} kW`
+                    `| Inverter: ${invSerial ?? "UNASSIGNED"} ` +
+                    `| Power: ${solarPowerKw} kW`,
             );
-
         }
-
-
     } catch (err) {
+        console.error("MQTT HANDLER ERROR:", err.message);
 
-        console.error(
-            "MQTT HANDLER ERROR:",
-            err.message
-        );
+        console.error("SQL ERROR CODE:", err.code);
 
-
-        console.error(
-            "SQL ERROR CODE:",
-            err.code
-        );
-
-
-        console.error(
-            "SQL ERROR MESSAGE:",
-            err.sqlMessage
-        );
-
+        console.error("SQL ERROR MESSAGE:", err.sqlMessage);
     }
-
 });

@@ -511,20 +511,45 @@ exports.lookupDeviceByImei = async (req, res) => {
         // 3. FETCH REGISTERED DEVICE
         // =====================================================
 
+        // const [devices] = await pool.execute(
+        //     `
+        //     SELECT
+        //         id,
+        //         imei,
+        //         device_version,
+        //         solution,
+        //         rated_capacity_kw
+        //     FROM devices
+        //     WHERE imei = ?
+        //     LIMIT 1
+        //     `,
+        //     [resolvedImei]
+        // );
+
         const [devices] = await pool.execute(
-            `
-            SELECT
-                id,
-                imei,
-                device_version,
-                solution,
-                rated_capacity_kw
-            FROM devices
-            WHERE imei = ?
-            LIMIT 1
-            `,
-            [resolvedImei]
-        );
+    `
+    SELECT
+        d.id,
+        d.imei,
+        d.device_version,
+        d.solution,
+        i.rated_capacity_kw AS rated_capacity_kw
+
+    FROM devices AS d
+
+    LEFT JOIN device_inverters AS di
+        ON di.imei = d.imei
+        AND di.removed_at IS NULL
+
+    LEFT JOIN inverters AS i
+        ON i.inv_serial = di.inv_serial
+
+    WHERE d.imei = ?
+
+    LIMIT 1
+    `,
+    [resolvedImei]
+);
 
         if (devices.length === 0) {
 

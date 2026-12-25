@@ -191,7 +191,6 @@ async function findGateways(normalisedSerials) {
 
             d.solution,
 
-            il.model,
             d.firmware_version,
 
             di.plant_name,
