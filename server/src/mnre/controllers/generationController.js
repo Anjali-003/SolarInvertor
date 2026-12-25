@@ -280,17 +280,17 @@ exports.getDailyGeneration = async (req, res) => {
         // PMSG-1202
         // =============================================
 
-        if (
-            inverterSerialNumbers === undefined ||
-            fromDate === undefined ||
-            toDate === undefined
-        ) {
+        const fields = { inverterSerialNumbers, fromDate, toDate };
 
-            const fields = { inverterSerialNumbers, fromDate, toDate };
+        // Absent or empty (Spec 8.2), same rule as API 1
+        const missing = Object.keys(fields).filter(
+            (field) =>
+                fields[field] === undefined ||
+                fields[field] === null ||
+                fields[field] === ""
+        );
 
-            const missing = Object.keys(fields).filter(
-                (field) => fields[field] === undefined
-            );
+        if (missing.length > 0) {
 
             return sendFieldErrors(
                 res,

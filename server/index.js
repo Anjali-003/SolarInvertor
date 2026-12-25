@@ -23,6 +23,8 @@ const reportRoutes =
     );
 
 const app = express();
+// nginx on this machine passes the caller's real IP (needed by the MNRE IP whitelist)
+app.set("trust proxy", "loopback");
 //const server = http.createServer(app);
 
 // ─────────────────────────────────────
