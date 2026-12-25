@@ -2,7 +2,6 @@
 // const pool = require("../config/database");
 // const { decrypt } = require("../utils/encryption");
 
-
 // // =====================================================
 // // ADMIN LATEST MESSAGE
 // //
@@ -97,7 +96,6 @@
 // }
 //   };
 
-
 // exports.getLatestMessage = async (req, res) => {
 
 //     try {
@@ -115,7 +113,6 @@
 //                 error: "Invalid imei"
 //             });
 //         }
-
 
 //         // ============================================
 //         // GET LATEST MESSAGE
@@ -143,14 +140,12 @@
 //                 ]
 //             );
 
-
 //         if (rows.length === 0) {
 
 //             return res.status(404).json({
 //                 error: "No data found"
 //             });
 //         }
-
 
 //         // ============================================
 //         // DECRYPT
@@ -181,7 +176,6 @@
 //                 );
 //         }
 
-
 //         // ============================================
 //         // RESPONSE
 //         // ============================================
@@ -209,23 +203,7 @@
 // };
 //#endregion
 
-
-
-
-
-
-
-
-
-
-
-const pool =
-    require("../config/database");
-
-const {
-    decrypt
-} =
-    require("../utils/encryption");
+const pool = require("../config/database");
 
 
 // =====================================================
@@ -237,34 +215,23 @@ const {
 // 2. Current plain JSON messages
 // =====================================================
 
-function parseMessagePayload(
-    row
-) {
+// function parseMessagePayload(row) {
+//     if (row.iv && row.auth_tag) {
+//         const decrypted = decrypt(row.payload, row.iv, row.auth_tag);
 
-    if (
-        row.iv &&
-        row.auth_tag
-    ) {
+//         return JSON.parse(decrypted);
+//     }
 
-        const decrypted =
-            decrypt(
-                row.payload,
-                row.iv,
-                row.auth_tag
-            );
+//     return JSON.parse(row.payload);
+// }
 
+// =====================================================
+// PARSE PLAIN JSON MESSAGE PAYLOAD
+// =====================================================
 
-        return JSON.parse(
-            decrypted
-        );
-    }
-
-
-    return JSON.parse(
-        row.payload
-    );
+function parseMessagePayload(row) {
+    return JSON.parse(row.payload);
 }
-
 
 // =====================================================
 // PUBLIC LATEST MESSAGE
@@ -273,45 +240,28 @@ function parseMessagePayload(
 // Device identified directly by IMEI.
 // =====================================================
 
-exports.getLatestMessage =
-    async (req, res) => {
+exports.getLatestMessage = async (req, res) => {
+    try {
+        // =============================================
+        // VALIDATE IMEI
+        // =============================================
 
-        try {
+        const imei = String(req.query.imei || "").trim();
 
-            // =============================================
-            // VALIDATE IMEI
-            // =============================================
+        if (!/^\d{15}$/.test(imei)) {
+            return res.status(400).json({
+                error: "Invalid imei",
+            });
+        }
 
-            const imei =
-                String(
-                    req.query.imei || ""
-                ).trim();
+        // =============================================
+        // VERIFY DEVICE
+        //
+        // Also gives us the registered device type.
+        // =============================================
 
-
-            if (
-                !/^\d{15}$/.test(
-                    imei
-                )
-            ) {
-
-                return res
-                    .status(400)
-                    .json({
-                        error:
-                            "Invalid imei"
-                    });
-            }
-
-
-            // =============================================
-            // VERIFY DEVICE
-            //
-            // Also gives us the registered device type.
-            // =============================================
-
-            const [deviceRows] =
-                await pool.execute(
-                    `
+        const [deviceRows] = await pool.execute(
+            `
                     SELECT
                         imei,
                         device_type
@@ -322,42 +272,27 @@ exports.getLatestMessage =
 
                     LIMIT 1
                     `,
-                    [
-                        imei
-                    ]
-                );
+            [imei],
+        );
 
+        if (deviceRows.length === 0) {
+            return res.status(404).json({
+                error: "Device not found",
+            });
+        }
 
-            if (
-                deviceRows.length === 0
-            ) {
+        const device = deviceRows[0];
 
-                return res
-                    .status(404)
-                    .json({
-                        error:
-                            "Device not found"
-                    });
-            }
+        // =============================================
+        // GET LATEST MESSAGE
+        // =============================================
 
-
-            const device =
-                deviceRows[0];
-
-
-            // =============================================
-            // GET LATEST MESSAGE
-            // =============================================
-
-            const [rows] =
-                await pool.execute(
-                    `
+        const [rows] = await pool.execute(
+            `
                     SELECT
                         id,
                         payload,
                         device_type,
-                        iv,
-                        auth_tag,
                         created_at
 
                     FROM messages
@@ -370,78 +305,48 @@ exports.getLatestMessage =
 
                     LIMIT 1
                     `,
-                    [
-                        imei
-                    ]
-                );
+            [imei],
+        );
 
-
-            if (
-                rows.length === 0
-            ) {
-
-                // The device exists, it has just never sent
-                // anything. That is not an error, so no 404.
-                return res.json(null);
-            }
-
-
-            // =============================================
-            // PARSE PAYLOAD
-            // =============================================
-
-            const parsed =
-                parseMessagePayload(
-                    rows[0]
-                );
-
-
-            // =============================================
-            // DEVICE TYPE
-            //
-            // Prefer the type stored with the message.
-            // Fall back to devices.device_type for older
-            // records created before device_type existed
-            // in messages.
-            // =============================================
-
-            const deviceType =
-                Number(
-                    rows[0].device_type ??
-                    device.device_type
-                );
-
-
-            // =============================================
-            // RESPONSE
-            // =============================================
-
-            return res.json({
-
-                device_type:
-                    deviceType,
-
-                payload:
-                    parsed,
-
-                created_at:
-                    rows[0].created_at
-            });
-
-
-        } catch (err) {
-
-            console.error(
-                "GET LATEST MESSAGE ERROR:",
-                err
-            );
-
-
-            return res
-                .status(500)
-                .json({
-                    error:
-                        "Failed to fetch latest device data"
-                });
+        if (rows.length === 0) {
+            // The device exists, it has just never sent
+            // anything. That is not an error, so no 404.
+            return res.json(null);
         }
-    };
+
+        // =============================================
+        // PARSE PAYLOAD
+        // =============================================
+
+        const parsed = parseMessagePayload(rows[0]);
+
+        // =============================================
+        // DEVICE TYPE
+        //
+        // Prefer the type stored with the message.
+        // Fall back to devices.device_type for older
+        // records created before device_type existed
+        // in messages.
+        // =============================================
+
+        const deviceType = Number(rows[0].device_type ?? device.device_type);
+
+        // =============================================
+        // RESPONSE
+        // =============================================
+
+        return res.json({
+            device_type: deviceType,
+
+            payload: parsed,
+
+            created_at: rows[0].created_at,
+        });
+    } catch (err) {
+        console.error("GET LATEST MESSAGE ERROR:", err);
+
+        return res.status(500).json({
+            error: "Failed to fetch latest device data",
+        });
+    }
+};

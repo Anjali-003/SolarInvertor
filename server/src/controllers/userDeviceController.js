@@ -147,8 +147,6 @@
 // //     }
 // // };
 
-
-
 // const pool = require("../config/database");
 // const { decrypt } = require("../utils/encryption");
 
@@ -383,24 +381,7 @@
 //   }
 // };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const pool = require("../config/database");
-const { decrypt } = require("../utils/encryption");
-
 
 // =====================================================
 // PUBLIC DEVICE LOOKUP
@@ -419,31 +400,20 @@ const { decrypt } = require("../utils/encryption");
 // =====================================================
 
 exports.lookupDeviceByImei = async (req, res) => {
-
     res.set("Cache-Control", "no-store");
 
     try {
-
         // =====================================================
         // 1. READ SCANNED CODE
         // =====================================================
 
-        const scannedCode = String(
-            req.params.imei ?? req.query.imei ?? ""
-        ).trim();
+        const scannedCode = String(req.params.imei ?? req.query.imei ?? "").trim();
 
-        if (
-            !scannedCode ||
-            scannedCode.length > 100 ||
-            !/^[A-Za-z0-9_-]+$/.test(scannedCode)
-        ) {
-
+        if (!scannedCode || scannedCode.length > 100 || !/^[A-Za-z0-9_-]+$/.test(scannedCode)) {
             return res.status(400).json({
-                error: "Invalid device code"
+                error: "Invalid device code",
             });
-
         }
-
 
         // =====================================================
         // 2. RESOLVE SERIAL NUMBER OR IMEI
@@ -459,53 +429,36 @@ exports.lookupDeviceByImei = async (req, res) => {
                OR serial_number = ?
             LIMIT 2
             `,
-            [
-                scannedCode,
-                scannedCode
-            ]
+            [scannedCode, scannedCode],
         );
 
         if (inventoryRows.length === 0) {
-
             return res.status(404).json({
-                error: "Device code not found in factory inventory"
+                error: "Device code not found in factory inventory",
             });
-
         }
-
 
         // Prevent ambiguous matches.
 
         if (inventoryRows.length > 1) {
-
             return res.status(409).json({
-                error: "Device code matches multiple inventory records"
+                error: "Device code matches multiple inventory records",
             });
-
         }
 
         const inventory = inventoryRows[0];
 
-        const resolvedImei = String(
-            inventory.imei ?? ""
-        ).trim();
-
+        const resolvedImei = String(inventory.imei ?? "").trim();
 
         // Validate IMEI resolved from inventory.
 
         if (!/^\d{15}$/.test(resolvedImei)) {
-
-            console.error(
-                "Invalid IMEI in factory inventory:",
-                inventory
-            );
+            console.error("Invalid IMEI in factory inventory:", inventory);
 
             return res.status(500).json({
-                error: "Invalid IMEI mapping in factory inventory"
+                error: "Invalid IMEI mapping in factory inventory",
             });
-
         }
-
 
         // =====================================================
         // 3. FETCH REGISTERED DEVICE
@@ -527,7 +480,7 @@ exports.lookupDeviceByImei = async (req, res) => {
         // );
 
         const [devices] = await pool.execute(
-    `
+            `
     SELECT
         d.id,
         d.imei,
@@ -548,19 +501,16 @@ exports.lookupDeviceByImei = async (req, res) => {
 
     LIMIT 1
     `,
-    [resolvedImei]
-);
+            [resolvedImei],
+        );
 
         if (devices.length === 0) {
-
             return res.status(404).json({
-                error: "Device exists in inventory but is not registered"
+                error: "Device exists in inventory but is not registered",
             });
-
         }
 
         const device = devices[0];
-
 
         // =====================================================
         // 4. LATEST TOTAL GENERATION
@@ -574,14 +524,10 @@ exports.lookupDeviceByImei = async (req, res) => {
             ORDER BY recorded_at DESC, id DESC
             LIMIT 1
             `,
-            [resolvedImei]
+            [resolvedImei],
         );
 
-        const totalGenerationKwh =
-            energyRows.length > 0
-                ? energyRows[0].lkwh
-                : null;
-
+        const totalGenerationKwh = energyRows.length > 0 ? energyRows[0].lkwh : null;
 
         // =====================================================
         // 5. LATEST LIVE MESSAGE
@@ -591,55 +537,57 @@ exports.lookupDeviceByImei = async (req, res) => {
             `
             SELECT
                 payload,
-                iv,
-                auth_tag,
                 created_at
             FROM messages
             WHERE imei = ?
             ORDER BY created_at DESC, id DESC
             LIMIT 1
             `,
-            [
-                resolvedImei
-            ]
+            [resolvedImei],
         );
 
         let payload = null;
         let lastUpdated = null;
 
         if (rows.length > 0) {
-
             lastUpdated = rows[0].created_at;
 
-            if (rows[0].iv && rows[0].auth_tag) {
-
-                const decrypted = decrypt(
-                    rows[0].payload,
-                    rows[0].iv,
-                    rows[0].auth_tag
-                );
-
-                payload = JSON.parse(decrypted);
-
-            } else {
-
-                payload = JSON.parse(
-                    rows[0].payload
-                );
-
-            }
-
+            payload = JSON.parse(rows[0].payload);
         }
 
+        // let payload = null;
+        // let lastUpdated = null;
+
+        // if (rows.length > 0) {
+
+        //     lastUpdated = rows[0].created_at;
+
+        //     if (rows[0].iv && rows[0].auth_tag) {
+
+        //         const decrypted = decrypt(
+        //             rows[0].payload,
+        //             rows[0].iv,
+        //             rows[0].auth_tag
+        //         );
+
+        //         payload = JSON.parse(decrypted);
+
+        //     } else {
+
+        //         payload = JSON.parse(
+        //             rows[0].payload
+        //         );
+
+        //     }
+
+        // }
 
         // =====================================================
         // 6. RESPONSE
         // =====================================================
 
         return res.json({
-
             device: {
-
                 id: device.id,
 
                 imei: device.imei,
@@ -652,33 +600,22 @@ exports.lookupDeviceByImei = async (req, res) => {
 
                 rated_capacity_kw: device.rated_capacity_kw,
 
-                total_generation_kwh: totalGenerationKwh
-
+                total_generation_kwh: totalGenerationKwh,
             },
 
             latest: {
-
                 payload,
 
-                created_at: lastUpdated
-
-            }
-
+                created_at: lastUpdated,
+            },
         });
-
     } catch (err) {
-
-        console.error(
-            "LOOKUP DEVICE ERROR:",
-            err
-        );
+        console.error("LOOKUP DEVICE ERROR:", err);
 
         return res.status(500).json({
-            error: "Failed to fetch device details"
+            error: "Failed to fetch device details",
         });
-
     }
-
 };
 
 // =====================================================
@@ -720,11 +657,7 @@ exports.saveDeviceLocation = async (req, res) => {
 
     // 4. Reject a blurry fix
     // if (!Number.isFinite(accuracyM) || accuracyM > MAX_ACCURACY_M) {
-    if (
-    !Number.isFinite(accuracyM) ||
-    accuracyM < 0 ||
-    accuracyM > MAX_ACCURACY_M
-) {
+    if (!Number.isFinite(accuracyM) || accuracyM < 0 || accuracyM > MAX_ACCURACY_M) {
         return res.status(422).json({ error: "Location not accurate enough" });
     }
 
@@ -734,12 +667,12 @@ exports.saveDeviceLocation = async (req, res) => {
             `UPDATE device_inverters
              SET latitude = ?, longitude = ?
              WHERE imei = ? AND removed_at IS NULL`,
-            [latitude, longitude, imei]
+            [latitude, longitude, imei],
         );
 
         if (result.affectedRows === 0) {
             return res.status(409).json({
-                error: "No inverter linked to this Data Logger yet"
+                error: "No inverter linked to this Data Logger yet",
             });
         }
 
@@ -778,13 +711,13 @@ exports.saveDeviceSite = async (req, res) => {
 
     if (!plantName || plantName.length > MAX_PLANT_NAME) {
         return res.status(400).json({
-            error: `Plant name must be 1-${MAX_PLANT_NAME} characters`
+            error: `Plant name must be 1-${MAX_PLANT_NAME} characters`,
         });
     }
 
     if (!address || address.length > MAX_ADDRESS) {
         return res.status(400).json({
-            error: `Address must be 1-${MAX_ADDRESS} characters`
+            error: `Address must be 1-${MAX_ADDRESS} characters`,
         });
     }
 
@@ -794,12 +727,12 @@ exports.saveDeviceSite = async (req, res) => {
             `UPDATE device_inverters
              SET plant_name = ?, address = ?
              WHERE imei = ? AND removed_at IS NULL`,
-            [plantName, address, imei]
+            [plantName, address, imei],
         );
 
         if (result.affectedRows === 0) {
             return res.status(409).json({
-                error: "No inverter linked to this Data Logger yet"
+                error: "No inverter linked to this Data Logger yet",
             });
         }
 

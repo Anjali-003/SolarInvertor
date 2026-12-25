@@ -230,9 +230,24 @@ exports.registerLoggers = async (req, res) => {
         if (waiting.length === 0) return res.json({ registered: 0, loggers: [] });
 
         // One INSERT: either all of them are saved or none
-        await pool.query(
+        // await pool.query(
+        //     `
+        //     INSERT INTO devices (imei, solution, device_version, device_type, mqtt_password)
+        //     VALUES ?
+        //     `,
+        //     [
+        //         waiting.map(({ imei }) => [
+        //             imei,
+        //             solution,
+        //             deviceVersion,
+        //             deviceType,
+        //             createMqttPassword(),
+        //         ]),
+        //     ],
+        // );
+         await pool.query(
             `
-            INSERT INTO devices (imei, solution, device_version, device_type, mqtt_password)
+            INSERT INTO devices (imei, solution, device_version, device_type)
             VALUES ?
             `,
             [
@@ -241,7 +256,6 @@ exports.registerLoggers = async (req, res) => {
                     solution,
                     deviceVersion,
                     deviceType,
-                    createMqttPassword(),
                 ]),
             ],
         );

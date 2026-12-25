@@ -1884,8 +1884,9 @@ client.on("message", async (topic, message) => {
                 firmware_vd
                 FROM devices
                 WHERE imei = ?
-                LIMIT 1`[topicInfo.imei],
-            );
+                LIMIT 1`,
+                [topicInfo.imei],
+        );
 
         if (deviceRows.length === 0) {
             console.warn("Data received for unregistered device:", topicInfo.imei);
@@ -1981,7 +1982,7 @@ client.on("message", async (topic, message) => {
             return;
         }
 
-        console.log("Normalized inverter data:", normalized);
+        // console.log("Normalized inverter data:", normalized);
 
         // =================================================
         // UPDATE DATALOGGER FIRMWARE INFORMATION
@@ -2308,9 +2309,8 @@ client.on("message", async (topic, message) => {
         }
     } catch (err) {
         console.error("MQTT HANDLER ERROR:", err.message);
-
-        console.error("SQL ERROR CODE:", err.code);
-
-        console.error("SQL ERROR MESSAGE:", err.sqlMessage);
+        console.error("ERROR CODE:", err.code);
+        console.error("ERROR STACK:", err.stack);
+        console.error("SQL ERROR MESSAGE:", err.sqlMessage ?? "Not a MySQL error");
     }
 });

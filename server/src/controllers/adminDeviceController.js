@@ -1,5 +1,4 @@
 const pool = require("../config/database");
-const { decrypt } = require("../utils/encryption");
 
 // =====================================================
 // ADMIN DEVICE CONTROLLER
@@ -336,7 +335,7 @@ LIMIT 1
         // 2. Get the latest message for that device's IMEI
         const [rows] = await pool.execute(
             `
-            SELECT payload, iv, auth_tag, created_at
+            SELECT payload, created_at
             FROM messages
             WHERE imei = ?
             ORDER BY created_at DESC
@@ -349,14 +348,7 @@ LIMIT 1
         let latest = null;
 
         if (rows.length > 0) {
-            let payload;
-
-            if (rows[0].iv && rows[0].auth_tag) {
-                const decrypted = decrypt(rows[0].payload, rows[0].iv, rows[0].auth_tag);
-                payload = JSON.parse(decrypted);
-            } else {
-                payload = JSON.parse(rows[0].payload);
-            }
+            const payload = JSON.parse(rows[0].payload);
 
             latest = {
                 payload,

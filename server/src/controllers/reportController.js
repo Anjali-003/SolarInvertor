@@ -2156,7 +2156,6 @@
 // CODE FOR BOTH VD5 AND VD7
 
 const pool = require("../config/database");
-const { decrypt } = require("../utils/encryption");
 const { calculatePeriodCUF } = require("../utils/cufUtils");
 
 // =====================================================
@@ -2270,13 +2269,18 @@ function toMysqlDateTime(date) {
 // PAYLOAD
 // =====================================================
 
+// function parsePayload(row) {
+//     if (row.iv && row.auth_tag) {
+//         const decrypted = decrypt(row.payload, row.iv, row.auth_tag);
+
+//         return JSON.parse(decrypted);
+//     }
+
+//     return JSON.parse(row.payload);
+// }
+
+
 function parsePayload(row) {
-    if (row.iv && row.auth_tag) {
-        const decrypted = decrypt(row.payload, row.iv, row.auth_tag);
-
-        return JSON.parse(decrypted);
-    }
-
     return JSON.parse(row.payload);
 }
 
@@ -4015,8 +4019,6 @@ exports.downloadReport = async (req, res) => {
                 SELECT
                     id,
                     payload,
-                    iv,
-                    auth_tag,
                     created_at
 
                 FROM
@@ -4024,8 +4026,6 @@ exports.downloadReport = async (req, res) => {
                     SELECT
                         m.id,
                         m.payload,
-                        m.iv,
-                        m.auth_tag,
                         m.created_at,
 
                         ROW_NUMBER() OVER (
