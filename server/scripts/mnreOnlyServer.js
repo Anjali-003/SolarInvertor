@@ -12,6 +12,9 @@
 // Do not run it together with npm run dev: same port.
 // =====================================================
 
+// The app always runs on IST, whatever the server is set to. Keep this first.
+process.env.TZ = "Asia/Kolkata";
+
 require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true });
 
 const express = require("express");

@@ -1,3 +1,6 @@
+// The app always runs on IST, whatever the server is set to. Keep this first.
+process.env.TZ = "Asia/Kolkata";
+
 require("dotenv").config();
 const path = require('path');
 const express = require("express");
