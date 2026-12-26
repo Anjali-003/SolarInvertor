@@ -8833,15 +8833,16 @@ if (
 
   // SEND SITE DETAILS
   //
-  // The nickname is the plant name. It and the address are
-  // saved on the server as well as in localStorage. Never
+  // The nickname is the plant name. It, the address and the
+  // product type ("Grid-Tie Inverter", saved as the inverter
+  // model) go to the server as well as localStorage. Never
   // blocks the add-device flow: errors are ignored.
 
-  const sendSiteDetails = (deviceImei, plantName, siteAddress) => {
+  const sendSiteDetails = (deviceImei, plantName, siteAddress, invModel) => {
     fetch(`/api/user/devices/${encodeURIComponent(deviceImei)}/site`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plantName, address: siteAddress }),
+      body: JSON.stringify({ plantName, address: siteAddress, invModel }),
     }).catch(() => {});
   };
 
@@ -8918,7 +8919,7 @@ if (
 
       sendPhoneLocation(verifiedImei);
 
-      sendSiteDetails(verifiedImei, nickname.trim(), address.trim());
+      sendSiteDetails(verifiedImei, nickname.trim(), address.trim(), productType);
 
       const {
     deviceVersion,

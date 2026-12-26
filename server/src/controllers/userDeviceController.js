@@ -691,18 +691,24 @@ exports.saveDeviceLocation = async (req, res) => {
 // name. It and the address are kept in localStorage AND
 // stored here, on the logger's open device_inverters row.
 //
+// invModel is the product type picked in the app
+// ("Grid-Tie Inverter"). It is optional: when it is not
+// sent, the saved inv_model stays.
+//
 // 400 -> bad IMEI, or a field empty / too long
 // 409 -> this logger has no inverter row yet
 // =====================================================
 
 const MAX_PLANT_NAME = 100;
 const MAX_ADDRESS = 500;
+const MAX_INV_MODEL = 50;
 
 exports.saveDeviceSite = async (req, res) => {
     // 1. Read what the app sent
     const imei = String(req.params.imei ?? "").trim();
     const plantName = String(req.body?.plantName ?? "").trim();
     const address = String(req.body?.address ?? "").trim();
+    const invModel = String(req.body?.invModel ?? "").trim();
 
     // 2. Check it
     if (!/^\d{15}$/.test(imei)) {
@@ -721,13 +727,19 @@ exports.saveDeviceSite = async (req, res) => {
         });
     }
 
+    if (invModel.length > MAX_INV_MODEL) {
+        return res.status(400).json({
+            error: `Inverter model must be up to ${MAX_INV_MODEL} characters`,
+        });
+    }
+
     // 3. Write it
     try {
         const [result] = await pool.query(
             `UPDATE device_inverters
-             SET plant_name = ?, address = ?
+             SET plant_name = ?, address = ?, inv_model = COALESCE(?, inv_model)
              WHERE imei = ? AND removed_at IS NULL`,
-            [plantName, address, imei],
+            [plantName, address, invModel || null, imei],
         );
 
         if (result.affectedRows === 0) {
