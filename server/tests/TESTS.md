@@ -10,7 +10,7 @@ First by kind of test, then by what is tested.
 | `api/user/`        | Does the user app's API answer right?           | `npm test -- api/user`                         | Add Device, live data, energy summary and graphs, report. To do: see below |
 | `unit/generation/` | Is the generation calculated right?             | `npm test -- unit/generation`                  | Meter reading, totals, CUF. To do: see below |
 | `integration/mqtt/` | Does a logger's message reach the right tables? | `npm test -- integration/mqtt`                 | VD5 messages, also several at the same moment |
-| `load/mnre/`       | Do the MNRE APIs hold the traffic?              | `npm run k6:smoke`, `k6:load`, `k6:stress` | API 2. To do: API 3               |
+| `load/mnre/`       | Do the MNRE APIs hold the traffic?              | `npm run k6:smoke`, `k6:load`, `k6:stress` | API 1, 2 and 3 (daily and backfill), alone or together |
 | `load/mqtt/`       | Does the server hold thousands of Data Loggers? |                                                  | Empty                             |
 | `uat/`             | Is the UAT server ready for the MNRE tests?     |                                                  | Empty                             |
 
@@ -48,11 +48,11 @@ the first test is written.
     month (31 March: from 3 March)
 - `unit/generation/`: a sudden very big jump of the meter reading. There is no
   rule for it now, it is counted in full. Decide the rule first
-- `load/mnre/`: API 3, 1,000 requests a minute with 1,000 serials each.
-  95% of the answers for a single day within 3 seconds
+- `load/mnre/`: run it on the UAT server. On a laptop it only shows that the code is fast enough
 
 ## Time zone
 
-The energy summary and graphs use the time zone of the server, the generation is
-saved in IST. On a server that is not on IST, "today" is wrong from midnight to
-05:30 IST. To see it: `TZ=UTC npm test -- api/user` (Git Bash), 4 tests fail.
+The energy summary and graphs use the time zone of the process, the generation is
+saved in IST. `index.js` sets `process.env.TZ` to IST in its first line, so the real
+server is right on any machine. The tests do not load `index.js`: with
+`TZ=UTC npm test -- api/user` (Git Bash) 4 of them still fail.

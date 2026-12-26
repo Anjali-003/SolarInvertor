@@ -6,6 +6,7 @@
 
 START TRANSACTION; -- all or nothing
 
+DELETE FROM daily_energy     WHERE inv_serial LIKE 'LOADINV%';
 DELETE FROM device_inverters WHERE imei LIKE '9900000000%';
 DELETE FROM generation_state WHERE inv_serial LIKE 'LOADINV%';
 DELETE FROM imei_list        WHERE imei LIKE '9900000000%';

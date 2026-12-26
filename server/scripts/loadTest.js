@@ -1,61 +1,31 @@
-// =====================================================
-// Short way to run the k6 load test of MNRE API 2.
+// Starts the k6 load test of the MNRE APIs (tests/load/mnre/mnre.k6.js).
 //
-//   npm run k6:smoke     smoke  (5 requests: is everything connected?)
-//   npm run k6:load      load   (300/min for 2 min: the spec minimum)
-//   npm run k6:stress    stress (up to 900/min: past our limit, 429 expected)
+//   npm run k6:smoke | k6:load | k6:stress      all three APIs
+//   npm run k6:load -- daily                    only one: token | verify | daily | backfill
 //
-// The client comes from server/.env (local only, never in git):
-//   MNRE_LOADTEST_CLIENT_ID=k6-local
-//   MNRE_LOADTEST_CLIENT_SECRET=<secret from npm run client>
-//
-// Uses the load-seed serials (npm run k6:seed), and
-// BASE_URL from .env if set (default http://localhost:3000).
-// The secret is passed to k6 as an environment variable,
-// not on the command line, so it is not in terminal history.
-// =====================================================
+// Needs in server/.env: MNRE_LOADTEST_CLIENT_ID, MNRE_LOADTEST_CLIENT_SECRET
+// (from npm run client), and BASE_URL if not http://localhost:3000.
 
-require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true });
-
+require("dotenv").config({ quiet: true });
 const { spawnSync } = require("child_process");
 
-const TEST_TYPES = ["smoke", "load", "stress"];
-const testType = process.argv[2] || "load";
+const testType = process.argv[2];
+const api = process.argv[3] || "all";
 
-const clientId = process.env.MNRE_LOADTEST_CLIENT_ID;
-const clientSecret = process.env.MNRE_LOADTEST_CLIENT_SECRET;
+// k6 reads these as __ENV.CLIENT_ID and so on.
+// Not on the command line, so the secret is not in terminal history.
+const env = {
+    ...process.env,
+    CLIENT_ID: process.env.MNRE_LOADTEST_CLIENT_ID,
+    CLIENT_SECRET: process.env.MNRE_LOADTEST_CLIENT_SECRET,
+    TEST_TYPE: testType,
+    API: api,
+    USE_LOAD_SEED: "true"
+};
 
-if (!TEST_TYPES.includes(testType)) {
-    console.log(`Unknown test "${testType}". Use: npm run k6:smoke | k6:load | k6:stress`);
-    process.exit(1);
-}
-
-if (!clientId || !clientSecret) {
-    console.log("Add these two lines to server/.env first (client from npm run client):");
-    console.log("  MNRE_LOADTEST_CLIENT_ID=k6-local");
-    console.log("  MNRE_LOADTEST_CLIENT_SECRET=<its secret>");
-    process.exit(1);
-}
-
-console.log(`k6 ${testType} test, client ${clientId}. Is npm run k6:seed done and npm run mnre-only running?`);
-
-// k6 reads these as __ENV.CLIENT_ID and so on
-const k6 = spawnSync("k6", ["run", "tests/load/mnre/api2-verify.k6.js"], {
-    cwd: require("path").join(__dirname, ".."),
-    stdio: "inherit",
-    env: {
-        ...process.env,
-        CLIENT_ID: clientId,
-        CLIENT_SECRET: clientSecret,
-        TEST_TYPE: testType,
-        USE_LOAD_SEED: "true"
-    }
-});
+const k6 = spawnSync("k6", ["run", "tests/load/mnre/mnre.k6.js"], { stdio: "inherit", env });
 
 if (k6.error) {
-    console.log("Could not start k6. Is it installed? (k6 version)");
-    process.exit(1);
+    console.log("Could not start k6. Is it installed?");
 }
-
-// k6 exits with an error code when a threshold fails
-process.exit(k6.status);
+process.exit(k6.status ?? 1); // not 0 when a limit was crossed
